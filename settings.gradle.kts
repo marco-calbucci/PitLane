@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PitLane"
-include(":app")
+include(":app", ":domain", ":data")
