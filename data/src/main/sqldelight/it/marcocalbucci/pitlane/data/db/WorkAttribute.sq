@@ -1,0 +1,54 @@
+-- Attributi liberi di un lavoro. "km" e "ore" sono nomi riservati.
+
+CREATE TABLE work_attribute (
+    id TEXT NOT NULL PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    value_type TEXT NOT NULL,
+    value_date TEXT,
+    value_number REAL,
+    value_text TEXT,
+    unit TEXT,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (work_id) REFERENCES work(id),
+    CHECK (length(trim(name)) > 0),
+    CHECK (lower(trim(name)) NOT IN ('km', 'ore')),
+    CHECK (value_type IN ('date', 'number', 'text')),
+    CHECK (
+        (value_type = 'date' AND value_date IS NOT NULL AND value_number IS NULL AND value_text IS NULL)
+        OR (value_type = 'number' AND value_number IS NOT NULL AND value_date IS NULL AND value_text IS NULL)
+        OR (value_type = 'text' AND value_text IS NOT NULL AND value_date IS NULL AND value_number IS NULL)
+    ),
+    CHECK (value_date IS NULL OR length(value_date) = 10),
+    CHECK (position >= 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX work_attribute_work_position ON work_attribute(work_id, position);
+
+insert:
+INSERT INTO work_attribute(id, work_id, name, value_type, value_date, value_number, value_text, unit, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM work_attribute WHERE id = :id;
+
+selectByWork:
+SELECT * FROM work_attribute
+WHERE work_id = :work_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+softDelete:
+UPDATE work_attribute SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByWork:
+UPDATE work_attribute SET deleted_at = :now, updated_at = :now
+WHERE work_id = :work_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM work_attribute;

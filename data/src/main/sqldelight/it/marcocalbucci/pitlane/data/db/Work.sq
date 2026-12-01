@@ -1,0 +1,80 @@
+-- Lavori. archived_at (archiviazione) e' distinto da deleted_at (eliminazione logica).
+
+CREATE TABLE work (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    folder_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    notes TEXT,
+    status TEXT NOT NULL DEFAULT 'todo',
+    km_m INTEGER NOT NULL,
+    hours_s INTEGER,
+    work_date TEXT,
+    archived_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    FOREIGN KEY (folder_id) REFERENCES folder(id),
+    CHECK (length(trim(title)) > 0),
+    CHECK (status IN ('todo', 'in_progress', 'done')),
+    CHECK (km_m >= 0),
+    CHECK (hours_s IS NULL OR hours_s >= 0),
+    CHECK (work_date IS NULL OR length(work_date) = 10),
+    CHECK (archived_at IS NULL OR length(archived_at) = 24),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX work_folder_deleted ON work(folder_id, deleted_at);
+CREATE INDEX work_motorcycle_status ON work(motorcycle_id, status);
+CREATE INDEX work_motorcycle_archived ON work(motorcycle_id, archived_at);
+
+insert:
+INSERT INTO work(id, motorcycle_id, folder_id, title, notes, status, km_m, hours_s, work_date, archived_at, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM work WHERE id = :id;
+
+-- Elenco di una cartella: i lavori archiviati sono nascosti.
+selectByFolder:
+SELECT * FROM work
+WHERE folder_id = :folder_id AND deleted_at IS NULL AND archived_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+-- Contenuto della cartella: gli archiviati contano.
+countByFolder:
+SELECT count(*) FROM work WHERE folder_id = :folder_id AND deleted_at IS NULL;
+
+-- Lavori in sospeso della Home.
+selectPending:
+SELECT * FROM work
+WHERE motorcycle_id = :motorcycle_id AND status IN ('todo', 'in_progress')
+  AND deleted_at IS NULL AND archived_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+selectArchived:
+SELECT * FROM work
+WHERE motorcycle_id = :motorcycle_id AND archived_at IS NOT NULL AND deleted_at IS NULL
+ORDER BY archived_at DESC, id DESC;
+
+setArchived:
+UPDATE work SET archived_at = :archived_at, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+setStatus:
+UPDATE work SET status = :status, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+moveToFolder:
+UPDATE work SET folder_id = :folder_id, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE work SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByMotorcycle:
+UPDATE work SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM work;

@@ -1,0 +1,41 @@
+-- Sezioni di smontaggio di un lavoro.
+
+CREATE TABLE disassembly_section (
+    id TEXT NOT NULL PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (work_id) REFERENCES work(id),
+    CHECK (length(trim(title)) > 0),
+    CHECK (position >= 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX disassembly_section_work_position ON disassembly_section(work_id, position);
+
+insert:
+INSERT INTO disassembly_section(id, work_id, title, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM disassembly_section WHERE id = :id;
+
+selectByWork:
+SELECT * FROM disassembly_section
+WHERE work_id = :work_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+softDelete:
+UPDATE disassembly_section SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByWork:
+UPDATE disassembly_section SET deleted_at = :now, updated_at = :now
+WHERE work_id = :work_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM disassembly_section;

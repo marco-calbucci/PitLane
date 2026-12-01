@@ -1,0 +1,51 @@
+-- Scadenze di una manutenzione: una riga per unita' (date / km / hours).
+
+CREATE TABLE maintenance_due (
+    id TEXT NOT NULL PRIMARY KEY,
+    maintenance_id TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    target_date TEXT,
+    target_amount INTEGER,
+    warning INTEGER NOT NULL,
+    interval_amount INTEGER,
+    interval_date_unit TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (maintenance_id) REFERENCES maintenance(id),
+    CHECK (unit IN ('date', 'km', 'hours')),
+    CHECK (unit <> 'date' OR (target_date IS NOT NULL AND target_amount IS NULL)),
+    CHECK (unit = 'date' OR (target_date IS NULL AND target_amount IS NOT NULL)),
+    CHECK (target_date IS NULL OR length(target_date) = 10),
+    CHECK (warning >= 0),
+    CHECK (interval_amount IS NULL OR interval_amount > 0),
+    CHECK (interval_date_unit IS NULL OR interval_date_unit IN ('days', 'months', 'years')),
+    CHECK ((interval_date_unit IS NOT NULL) = (unit = 'date' AND interval_amount IS NOT NULL)),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE UNIQUE INDEX maintenance_due_unit_unique ON maintenance_due(maintenance_id, unit) WHERE deleted_at IS NULL;
+
+insert:
+INSERT INTO maintenance_due(id, maintenance_id, unit, target_date, target_amount, warning, interval_amount, interval_date_unit, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM maintenance_due WHERE id = :id;
+
+selectByMaintenance:
+SELECT * FROM maintenance_due
+WHERE maintenance_id = :maintenance_id AND deleted_at IS NULL
+ORDER BY unit, id;
+
+softDelete:
+UPDATE maintenance_due SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByMaintenance:
+UPDATE maintenance_due SET deleted_at = :now, updated_at = :now
+WHERE maintenance_id = :maintenance_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM maintenance_due;

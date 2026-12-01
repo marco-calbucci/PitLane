@@ -1,0 +1,24 @@
+-- Impostazioni sincronizzate (eccezione alle convenzioni). Riga assente = valore predefinito.
+-- Le chiavi ammesse e i valori validi sono controllati dal dominio.
+
+CREATE TABLE app_setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    CHECK (length(updated_at) = 24)
+);
+
+selectValue:
+SELECT value FROM app_setting WHERE key = :key;
+
+selectAll:
+SELECT * FROM app_setting ORDER BY key;
+
+upsert:
+INSERT OR REPLACE INTO app_setting(key, value, updated_at) VALUES (?, ?, ?);
+
+delete:
+DELETE FROM app_setting WHERE key = :key;
+
+countAll:
+SELECT count(*) FROM app_setting;

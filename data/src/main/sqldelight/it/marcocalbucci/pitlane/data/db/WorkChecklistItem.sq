@@ -1,0 +1,46 @@
+-- Checklist semplice di un lavoro (passi senza allegati ne' gerarchia).
+
+CREATE TABLE work_checklist_item (
+    id TEXT NOT NULL PRIMARY KEY,
+    work_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    is_done INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (work_id) REFERENCES work(id),
+    CHECK (length(trim(text)) > 0),
+    CHECK (is_done IN (0, 1)),
+    CHECK (position >= 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX work_checklist_item_work_position ON work_checklist_item(work_id, position);
+
+insert:
+INSERT INTO work_checklist_item(id, work_id, text, is_done, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM work_checklist_item WHERE id = :id;
+
+selectByWork:
+SELECT * FROM work_checklist_item
+WHERE work_id = :work_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+setDone:
+UPDATE work_checklist_item SET is_done = :is_done, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE work_checklist_item SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByWork:
+UPDATE work_checklist_item SET deleted_at = :now, updated_at = :now
+WHERE work_id = :work_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM work_checklist_item;

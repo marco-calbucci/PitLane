@@ -1,0 +1,71 @@
+-- Allegati (foto e video) di un lavoro o di un passo di smontaggio: un solo proprietario.
+
+CREATE TABLE attachment (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    work_id TEXT,
+    step_id TEXT,
+    kind TEXT NOT NULL,
+    file_name TEXT NOT NULL UNIQUE,
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    width INTEGER,
+    height INTEGER,
+    duration_s INTEGER,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    FOREIGN KEY (work_id) REFERENCES work(id),
+    FOREIGN KEY (step_id) REFERENCES disassembly_step(id),
+    CHECK ((work_id IS NOT NULL AND step_id IS NULL) OR (work_id IS NULL AND step_id IS NOT NULL)),
+    CHECK (kind IN ('photo', 'video')),
+    CHECK (kind = 'video' OR duration_s IS NULL),
+    CHECK (size_bytes >= 0),
+    CHECK (width IS NULL OR width > 0),
+    CHECK (height IS NULL OR height > 0),
+    CHECK (duration_s IS NULL OR duration_s >= 0),
+    CHECK (position >= 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX attachment_work_position ON attachment(work_id, position);
+CREATE INDEX attachment_step_position ON attachment(step_id, position);
+CREATE INDEX attachment_motorcycle ON attachment(motorcycle_id);
+
+insert:
+INSERT INTO attachment(id, motorcycle_id, work_id, step_id, kind, file_name, mime_type, size_bytes, width, height, duration_s, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM attachment WHERE id = :id;
+
+selectByWork:
+SELECT * FROM attachment
+WHERE work_id = :work_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+selectByStep:
+SELECT * FROM attachment
+WHERE step_id = :step_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+selectByMotorcycle:
+SELECT * FROM attachment
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY created_at, id;
+
+-- Solo gli allegati con work_id diretto; quelli dei passi si eliminano con softDeleteByStep.
+softDeleteByWork:
+UPDATE attachment SET deleted_at = :now, updated_at = :now
+WHERE work_id = :work_id AND deleted_at IS NULL;
+
+softDeleteByStep:
+UPDATE attachment SET deleted_at = :now, updated_at = :now
+WHERE step_id = :step_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM attachment;

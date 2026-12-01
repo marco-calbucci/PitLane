@@ -1,0 +1,32 @@
+-- Percorsi preferiti (globali, validi per tutte le moto).
+
+CREATE TABLE favorite_route (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    CHECK (length(trim(name)) > 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+insert:
+INSERT INTO favorite_route(id, name, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM favorite_route WHERE id = :id;
+
+selectActive:
+SELECT * FROM favorite_route WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE, id;
+
+rename:
+UPDATE favorite_route SET name = :name, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE favorite_route SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM favorite_route;

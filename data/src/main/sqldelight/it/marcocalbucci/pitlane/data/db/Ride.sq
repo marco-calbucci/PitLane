@@ -1,0 +1,129 @@
+-- Giri GPS. status = 'recording': riepilogo tutto NULL; status = 'saved': riepilogo tutto NOT NULL.
+
+CREATE TABLE ride (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    ride_folder_id TEXT NOT NULL,
+    favorite_route_id TEXT,
+    status TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    ride_date TEXT NOT NULL,
+    distance_m INTEGER,
+    total_s INTEGER,
+    moving_s INTEGER,
+    elevation_gain_m INTEGER,
+    point_count INTEGER,
+    max_speed_mps REAL,
+    update_odometer INTEGER NOT NULL DEFAULT 1,
+    odometer_reading_id TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    FOREIGN KEY (ride_folder_id) REFERENCES ride_folder(id),
+    FOREIGN KEY (favorite_route_id) REFERENCES favorite_route(id),
+    FOREIGN KEY (odometer_reading_id) REFERENCES odometer_reading(id),
+    CHECK (status IN ('recording', 'saved')),
+    CHECK (update_odometer IN (0, 1)),
+    CHECK (status = 'saved' OR deleted_at IS NULL),
+    CHECK (
+        status <> 'saved' OR (
+            ended_at IS NOT NULL AND distance_m IS NOT NULL AND total_s IS NOT NULL
+            AND moving_s IS NOT NULL AND elevation_gain_m IS NOT NULL
+            AND point_count IS NOT NULL AND max_speed_mps IS NOT NULL
+        )
+    ),
+    CHECK (
+        status <> 'recording' OR (
+            ended_at IS NULL AND distance_m IS NULL AND total_s IS NULL
+            AND moving_s IS NULL AND elevation_gain_m IS NULL
+            AND point_count IS NULL AND max_speed_mps IS NULL
+        )
+    ),
+    CHECK (distance_m IS NULL OR distance_m >= 0),
+    CHECK (total_s IS NULL OR total_s >= 0),
+    CHECK (moving_s IS NULL OR moving_s >= 0),
+    CHECK (elevation_gain_m IS NULL OR elevation_gain_m >= 0),
+    CHECK (point_count IS NULL OR point_count >= 0),
+    CHECK (max_speed_mps IS NULL OR max_speed_mps >= 0),
+    CHECK (moving_s IS NULL OR total_s IS NULL OR moving_s <= total_s),
+    CHECK (ended_at IS NULL OR ended_at >= started_at),
+    CHECK (odometer_reading_id IS NULL OR update_odometer = 1),
+    CHECK (length(started_at) = 24),
+    CHECK (ended_at IS NULL OR length(ended_at) = 24),
+    CHECK (length(ride_date) = 10),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX ride_motorcycle_date ON ride(motorcycle_id, ride_date);
+CREATE INDEX ride_folder_deleted ON ride(ride_folder_id, deleted_at);
+CREATE INDEX ride_favorite_route ON ride(favorite_route_id);
+CREATE UNIQUE INDEX ride_single_recording ON ride(status) WHERE status = 'recording';
+
+insert:
+INSERT INTO ride(id, motorcycle_id, ride_folder_id, favorite_route_id, status, started_at, ended_at, ride_date, distance_m, total_s, moving_s, elevation_gain_m, point_count, max_speed_mps, update_odometer, odometer_reading_id, notes, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM ride WHERE id = :id;
+
+selectRecording:
+SELECT * FROM ride WHERE status = 'recording';
+
+-- I giri 'recording' sono esclusi da elenchi, statistiche e backup.
+selectSavedByMotorcycle:
+SELECT * FROM ride
+WHERE motorcycle_id = :motorcycle_id AND status = 'saved' AND deleted_at IS NULL
+ORDER BY started_at DESC, id DESC;
+
+selectSavedByFolder:
+SELECT * FROM ride
+WHERE ride_folder_id = :ride_folder_id AND status = 'saved' AND deleted_at IS NULL
+ORDER BY started_at DESC, id DESC;
+
+-- Tragitto di riferimento di un preferito: primo giro salvato per started_at.
+selectReferenceRide:
+SELECT * FROM ride
+WHERE favorite_route_id = :favorite_route_id AND status = 'saved' AND deleted_at IS NULL
+ORDER BY started_at, id
+LIMIT 1;
+
+markSaved:
+UPDATE ride
+SET status = 'saved', ended_at = :ended_at, distance_m = :distance_m, total_s = :total_s,
+    moving_s = :moving_s, elevation_gain_m = :elevation_gain_m, point_count = :point_count,
+    max_speed_mps = :max_speed_mps, updated_at = :now
+WHERE id = :id AND status = 'recording';
+
+setFavorite:
+UPDATE ride SET favorite_route_id = :favorite_route_id, updated_at = :now
+WHERE id = :id AND status = 'saved' AND deleted_at IS NULL;
+
+clearFavorite:
+UPDATE ride SET favorite_route_id = NULL, updated_at = :now WHERE favorite_route_id = :favorite_route_id;
+
+-- Scarto di un giro in corso: prima si eliminano i punti (ride_point.deleteByRide).
+deleteRecording:
+DELETE FROM ride WHERE id = :id AND status = 'recording';
+
+softDelete:
+UPDATE ride SET deleted_at = :now, updated_at = :now
+WHERE id = :id AND status = 'saved' AND deleted_at IS NULL;
+
+softDeleteByFolder:
+UPDATE ride SET deleted_at = :now, updated_at = :now
+WHERE ride_folder_id = :ride_folder_id AND status = 'saved' AND deleted_at IS NULL;
+
+softDeleteByMotorcycle:
+UPDATE ride SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND status = 'saved' AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM ride;
+
+countSaved:
+SELECT count(*) FROM ride WHERE status = 'saved' AND deleted_at IS NULL;

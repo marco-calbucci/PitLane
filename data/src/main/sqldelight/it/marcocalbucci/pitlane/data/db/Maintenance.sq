@@ -1,0 +1,55 @@
+-- Manutenzioni (promemoria). Le scadenze stanno in maintenance_due.
+
+CREATE TABLE maintenance (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    notes TEXT,
+    status TEXT NOT NULL,
+    periodicity_state TEXT NOT NULL,
+    ask_keep_periodicity INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    CHECK (length(trim(title)) > 0),
+    CHECK (status IN ('open', 'closed')),
+    CHECK (periodicity_state IN ('none', 'active', 'suspended')),
+    CHECK (ask_keep_periodicity IN (0, 1)),
+    CHECK (periodicity_state <> 'active' OR status = 'open'),
+    CHECK (periodicity_state <> 'suspended' OR status = 'closed'),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+insert:
+INSERT INTO maintenance(id, motorcycle_id, title, notes, status, periodicity_state, ask_keep_periodicity, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM maintenance WHERE id = :id;
+
+selectByMotorcycle:
+SELECT * FROM maintenance
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+selectOpenByMotorcycle:
+SELECT * FROM maintenance
+WHERE motorcycle_id = :motorcycle_id AND status = 'open' AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+updateState:
+UPDATE maintenance SET status = :status, periodicity_state = :periodicity_state, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE maintenance SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByMotorcycle:
+UPDATE maintenance SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM maintenance;

@@ -1,0 +1,43 @@
+-- Moto. Vedi _ai/modello-dati.md, tabella `motorcycle`.
+
+CREATE TABLE motorcycle (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    brand TEXT,
+    model TEXT,
+    plate TEXT,
+    year INTEGER,
+    uses_hours INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    CHECK (uses_hours IN (0, 1)),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+insert:
+INSERT INTO motorcycle(id, name, brand, model, plate, year, uses_hours, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM motorcycle WHERE id = :id;
+
+selectActive:
+SELECT * FROM motorcycle WHERE deleted_at IS NULL ORDER BY created_at, id;
+
+updateDetails:
+UPDATE motorcycle
+SET name = :name, brand = :brand, model = :model, plate = :plate, year = :year,
+    uses_hours = :uses_hours, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE motorcycle SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM motorcycle;
+
+countActive:
+SELECT count(*) FROM motorcycle WHERE deleted_at IS NULL;

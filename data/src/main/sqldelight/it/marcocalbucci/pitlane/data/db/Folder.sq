@@ -1,0 +1,60 @@
+-- Cartelle dei lavori (albero per moto). is_system = 1 e' la cartella fissa "Manutenzioni".
+
+CREATE TABLE folder (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    parent_id TEXT,
+    name TEXT NOT NULL,
+    is_system INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    FOREIGN KEY (parent_id) REFERENCES folder(id),
+    CHECK (length(trim(name)) > 0),
+    CHECK (is_system IN (0, 1)),
+    CHECK (is_system = 0 OR parent_id IS NULL),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX folder_motorcycle_parent ON folder(motorcycle_id, parent_id);
+CREATE UNIQUE INDEX folder_system_unique ON folder(motorcycle_id) WHERE is_system = 1 AND deleted_at IS NULL;
+
+insert:
+INSERT INTO folder(id, motorcycle_id, parent_id, name, is_system, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM folder WHERE id = :id;
+
+selectRoots:
+SELECT * FROM folder
+WHERE motorcycle_id = :motorcycle_id AND parent_id IS NULL AND deleted_at IS NULL
+ORDER BY is_system DESC, name COLLATE NOCASE, id;
+
+selectChildren:
+SELECT * FROM folder
+WHERE parent_id = :parent_id AND deleted_at IS NULL
+ORDER BY name COLLATE NOCASE, id;
+
+selectSystem:
+SELECT * FROM folder
+WHERE motorcycle_id = :motorcycle_id AND is_system = 1 AND deleted_at IS NULL;
+
+rename:
+UPDATE folder SET name = :name, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+move:
+UPDATE folder SET parent_id = :parent_id, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE folder SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByMotorcycle:
+UPDATE folder SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM folder;

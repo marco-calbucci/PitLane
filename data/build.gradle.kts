@@ -1,6 +1,7 @@
-// Android library: database, backup, files. SQLDelight arrives in Step 3.
+// Android library: database (SQLDelight), backup, files.
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.sqldelight)
 }
 
 android {
@@ -19,6 +20,22 @@ android {
     }
 }
 
+sqldelight {
+    databases {
+        create("PitlaneDatabase") {
+            packageName.set("it.marcocalbucci.pitlane.data.db")
+            // Schema snapshots (1.db, 2.db, ...) used to verify hand-written migrations.
+            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            verifyMigrations.set(true)
+        }
+    }
+}
+
 dependencies {
     implementation(project(":domain"))
+    implementation(libs.sqldelight.android.driver)
+
+    // JVM/JDBC tests only: no androidTest dependencies in :data.
+    testImplementation(libs.junit)
+    testImplementation(libs.sqldelight.sqlite.driver)
 }

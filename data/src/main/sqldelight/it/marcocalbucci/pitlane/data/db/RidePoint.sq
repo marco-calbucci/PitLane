@@ -1,0 +1,36 @@
+-- Punti GPS di un giro. Eccezione alle convenzioni: niente UUID, timestamp ne' deleted_at.
+
+CREATE TABLE ride_point (
+    ride_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    t_ms INTEGER NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    altitude_m REAL,
+    speed_mps REAL,
+    accuracy_m REAL,
+    PRIMARY KEY (ride_id, seq),
+    FOREIGN KEY (ride_id) REFERENCES ride(id),
+    CHECK (seq >= 0),
+    CHECK (t_ms >= 0),
+    CHECK (lat >= -90 AND lat <= 90),
+    CHECK (lon >= -180 AND lon <= 180),
+    CHECK (speed_mps IS NULL OR speed_mps >= 0),
+    CHECK (accuracy_m IS NULL OR accuracy_m >= 0)
+) WITHOUT ROWID;
+
+insert:
+INSERT INTO ride_point(ride_id, seq, t_ms, lat, lon, altitude_m, speed_mps, accuracy_m)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectByRide:
+SELECT * FROM ride_point WHERE ride_id = :ride_id ORDER BY seq;
+
+selectSeqs:
+SELECT seq FROM ride_point WHERE ride_id = :ride_id ORDER BY seq;
+
+countByRide:
+SELECT count(*) FROM ride_point WHERE ride_id = :ride_id;
+
+deleteByRide:
+DELETE FROM ride_point WHERE ride_id = :ride_id;

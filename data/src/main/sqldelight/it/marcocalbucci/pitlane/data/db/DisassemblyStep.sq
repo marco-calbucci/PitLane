@@ -1,0 +1,42 @@
+-- Passi di smontaggio. Lavoro e moto si ricavano dalla sezione.
+
+CREATE TABLE disassembly_step (
+    id TEXT NOT NULL PRIMARY KEY,
+    section_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    notes TEXT,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (section_id) REFERENCES disassembly_section(id),
+    CHECK (length(trim(title)) > 0),
+    CHECK (position >= 0),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX disassembly_step_section_position ON disassembly_step(section_id, position);
+
+insert:
+INSERT INTO disassembly_step(id, section_id, title, notes, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM disassembly_step WHERE id = :id;
+
+selectBySection:
+SELECT * FROM disassembly_step
+WHERE section_id = :section_id AND deleted_at IS NULL
+ORDER BY position, id;
+
+softDelete:
+UPDATE disassembly_step SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteBySection:
+UPDATE disassembly_step SET deleted_at = :now, updated_at = :now
+WHERE section_id = :section_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM disassembly_step;

@@ -1,0 +1,64 @@
+-- Letture del contatore. Il totale e' derivato dalle letture, mai salvato.
+
+CREATE TABLE odometer_reading (
+    id TEXT NOT NULL PRIMARY KEY,
+    motorcycle_id TEXT NOT NULL,
+    reading_date TEXT NOT NULL,
+    km_m INTEGER NOT NULL,
+    hours_s INTEGER,
+    notes TEXT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    FOREIGN KEY (motorcycle_id) REFERENCES motorcycle(id),
+    CHECK (length(reading_date) = 10),
+    CHECK (km_m >= 0),
+    CHECK (hours_s IS NULL OR hours_s >= 0),
+    CHECK (source IN ('manual', 'gps')),
+    CHECK (length(created_at) = 24),
+    CHECK (length(updated_at) = 24),
+    CHECK (deleted_at IS NULL OR length(deleted_at) = 24)
+);
+
+CREATE INDEX odometer_reading_motorcycle_date ON odometer_reading(motorcycle_id, reading_date);
+
+insert:
+INSERT INTO odometer_reading(id, motorcycle_id, reading_date, km_m, hours_s, notes, source, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectById:
+SELECT * FROM odometer_reading WHERE id = :id;
+
+-- Ordine ufficiale della lettura attuale: data, poi creazione, poi id (mai updated_at).
+selectByMotorcycle:
+SELECT * FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY reading_date DESC, created_at DESC, id DESC;
+
+selectByDate:
+SELECT * FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND reading_date = :reading_date AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+selectCurrentKm:
+SELECT km_m FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY reading_date DESC, created_at DESC, id DESC
+LIMIT 1;
+
+selectCurrentHours:
+SELECT hours_s FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL AND hours_s IS NOT NULL
+ORDER BY reading_date DESC, created_at DESC, id DESC
+LIMIT 1;
+
+softDelete:
+UPDATE odometer_reading SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+softDeleteByMotorcycle:
+UPDATE odometer_reading SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
+
+countAll:
+SELECT count(*) FROM odometer_reading;
