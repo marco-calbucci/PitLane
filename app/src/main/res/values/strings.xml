@@ -1,3 +1,46 @@
 <resources>
     <string name="app_name">PitLane</string>
+
+    <!-- Navigazione -->
+    <string name="nav_home">Home</string>
+    <string name="nav_maintenance">Manutenzioni</string>
+    <string name="nav_works">Lavori</string>
+    <string name="nav_rides">Giri</string>
+    <string name="nav_counters">Contatori</string>
+    <string name="title_settings">Impostazioni</string>
+
+    <!-- Descrizioni per l'accessibilita -->
+    <string name="cd_change_moto">Cambia moto</string>
+    <string name="cd_open_settings">Apri le impostazioni</string>
+    <string name="cd_back">Indietro</string>
+
+    <!-- Azioni -->
+    <string name="action_cancel">Annulla</string>
+    <string name="action_update_counters">Aggiorna contatori</string>
+    <string name="action_start_ride">Inizia giro</string>
+    <string name="hold_to_confirm">%1$s (tieni premuto)</string>
+
+    <!-- Segnaposto dello scheletro (Step 2) -->
+    <string name="placeholder_moto_name">La mia moto</string>
+    <string name="placeholder_coming_soon">Sezione in arrivo nei prossimi step.</string>
+    <string name="empty_all_good">Tutto in regola</string>
+    <string name="preview_components_title">Anteprima componenti</string>
+    <string name="preview_counter_value">12.430 km</string>
+    <string name="preview_warning_stale">Dato vecchio: contatori aggiornati 45 giorni fa</string>
+    <string name="settings_version">Versione %1$s</string>
+
+    <!-- Stati -->
+    <string name="status_overdue">SCADUTA</string>
+    <string name="status_due_soon">IN SCADENZA</string>
+    <string name="status_on_time">NEI TEMPI</string>
+    <string name="status_not_computable">—</string>
+    <string name="status_not_computable_desc">Non calcolabile</string>
+    <string name="work_todo">DA FARE</string>
+    <string name="work_in_progress">IN CORSO</string>
+    <string name="work_done">FATTO</string>
+    <string name="gps_recording">REG</string>
+    <string name="gps_recording_desc">Registrazione in corso</string>
+    <string name="gps_good">GPS buono</string>
+    <string name="gps_weak">GPS scarso</string>
+    <string name="gps_absent">GPS assente</string>
 </resources>

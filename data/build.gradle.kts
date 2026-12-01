@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "it.marcocalbucci.it.marcocalbucci.pitlane.data"
+    namespace = "it.marcocalbucci.pitlane.data"
     compileSdk {
         version = release(37)
     }
