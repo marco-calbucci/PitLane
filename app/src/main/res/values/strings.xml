@@ -8,26 +8,63 @@
     <string name="nav_rides">Giri</string>
     <string name="nav_counters">Contatori</string>
     <string name="title_settings">Impostazioni</string>
+    <string name="title_motorcycles">Moto</string>
+    <string name="title_new_motorcycle">Nuova moto</string>
+    <string name="title_motorcycle_detail">Dettaglio moto</string>
 
     <!-- Descrizioni per l'accessibilita -->
     <string name="cd_change_moto">Cambia moto</string>
     <string name="cd_open_settings">Apri le impostazioni</string>
     <string name="cd_back">Indietro</string>
+    <string name="cd_more_options">Altre opzioni</string>
 
     <!-- Azioni -->
     <string name="action_cancel">Annulla</string>
-    <string name="action_update_counters">Aggiorna contatori</string>
-    <string name="action_start_ride">Inizia giro</string>
     <string name="hold_to_confirm">%1$s (tieni premuto)</string>
 
-    <!-- Segnaposto dello scheletro (Step 2) -->
-    <string name="placeholder_moto_name">La mia moto</string>
+    <!-- Segnaposto -->
     <string name="placeholder_coming_soon">Sezione in arrivo nei prossimi step.</string>
     <string name="empty_all_good">Tutto in regola</string>
-    <string name="preview_components_title">Anteprima componenti</string>
-    <string name="preview_counter_value">12.430 km</string>
-    <string name="preview_warning_stale">Dato vecchio: contatori aggiornati 45 giorni fa</string>
+
+    <!-- Impostazioni -->
     <string name="settings_version">Versione %1$s</string>
+    <string name="settings_motorcycles">Moto</string>
+    <string name="settings_motorcycles_hint">Aggiungi, modifica o elimina le tue moto</string>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Come il sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
+
+    <!-- Cartelle di sistema create con ogni moto -->
+    <string name="folder_system_maintenance">Manutenzioni</string>
+    <string name="folder_system_rides">Senza cartella</string>
+
+    <!-- Benvenuto -->
+    <string name="welcome_title">Benvenuto in PitLane</string>
+    <string name="welcome_message">Per iniziare aggiungi la tua prima moto. Potrai modificarla o aggiungerne altre in seguito.</string>
+    <string name="welcome_create">Crea moto</string>
+
+    <!-- Moto: selettore, form, eliminazione -->
+    <string name="moto_selector_title">Scegli la moto</string>
+    <string name="moto_active_label">Attiva</string>
+    <string name="moto_add">Aggiungi moto</string>
+    <string name="moto_save">Salva</string>
+    <string name="moto_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="moto_field_name">Nome</string>
+    <string name="moto_field_brand">Marca (facoltativa)</string>
+    <string name="moto_field_model">Modello (facoltativo)</string>
+    <string name="moto_field_year">Anno (facoltativo)</string>
+    <string name="moto_field_plate">Targa (facoltativa)</string>
+    <string name="moto_uses_hours">Conta anche le ore</string>
+    <string name="moto_uses_hours_hint">Attivalo se questa moto ha un contaore</string>
+    <string name="moto_error_name_empty">Inserisci un nome</string>
+    <string name="moto_error_name_too_long">Il nome può avere al massimo %1$d caratteri</string>
+    <string name="moto_error_year">Anno non valido</string>
+    <string name="moto_delete">Elimina moto</string>
+    <string name="moto_delete_title">Eliminare %1$s?</string>
+    <string name="moto_delete_message">Verranno eliminati anche tutti i dati collegati a questa moto: manutenzioni, lavori, letture di km e ore, giri e allegati. Per confermare tieni premuto il pulsante per 5 secondi.</string>
+    <string name="moto_delete_confirm">Elimina</string>
 
     <!-- Stati -->
     <string name="status_overdue">SCADUTA</string>

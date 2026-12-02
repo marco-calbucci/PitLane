@@ -10,3 +10,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object RidesRoute
 @Serializable data object CountersRoute
 @Serializable data object SettingsRoute
+
+/** Impostazioni → Moto: list of all the motorcycles. */
+@Serializable data object MotorcyclesRoute
+
+/** Motorcycle form: [id] null = new motorcycle, otherwise detail/edit of that motorcycle. */
+@Serializable data class MotorcycleEditRoute(val id: String? = null)

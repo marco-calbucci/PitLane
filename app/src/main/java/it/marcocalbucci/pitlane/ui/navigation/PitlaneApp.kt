@@ -1,7 +1,9 @@
 package it.marcocalbucci.pitlane.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -10,8 +12,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -21,21 +28,60 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import it.marcocalbucci.pitlane.AppContainer
+import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
+import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
+import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
+import it.marcocalbucci.pitlane.ui.moto.MotoSessionViewModel
+import it.marcocalbucci.pitlane.ui.moto.SettingsViewModel
 import it.marcocalbucci.pitlane.ui.screens.HomeScreen
+import it.marcocalbucci.pitlane.ui.screens.MotorcycleEditScreen
+import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
+import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import java.util.UUID
 
 /**
- * App root: bottom bar with the 5 sections (shown only on them) and the navigation graph.
- * Each screen draws its own top bar.
+ * App root. Shows, depending on the motorcycles: nothing while loading, the mandatory Welcome screen
+ * when there is no motorcycle, or the app (bottom bar with the 5 sections and the navigation graph).
  */
 @Composable
 fun PitlaneApp(container: AppContainer) {
+    // Owned by the activity: one instance for the whole app.
+    val session: MotoSessionViewModel = viewModel(factory = MotoSessionViewModel.factory(container))
+    val sessionState by session.state.collectAsStateWithLifecycle()
+
+    when (val current = sessionState) {
+        MotoSessionState.Loading -> Box(modifier = Modifier.fillMaxSize())
+
+        MotoSessionState.NoMotorcycle -> {
+            // The key survives rotation but is new each time this branch is entered again
+            // (e.g. after deleting the last motorcycle), so the form always starts blank.
+            val formKey = rememberSaveable { UUID.randomUUID().toString() }
+            val formViewModel: MotoFormViewModel = viewModel(
+                key = "welcome-$formKey",
+                factory = MotoFormViewModel.factory(container, null),
+            )
+            WelcomeScreen(viewModel = formViewModel)
+        }
+
+        is MotoSessionState.Ready -> MainContent(container = container, session = session, state = current)
+    }
+}
+
+@Composable
+private fun MainContent(
+    container: AppContainer,
+    session: MotoSessionViewModel,
+    state: MotoSessionState.Ready,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
+    var selectorOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         // Insets are handled by the bottom bar and by each screen's top bar.
@@ -69,27 +115,97 @@ fun PitlaneApp(container: AppContainer) {
                 .consumeWindowInsets(innerPadding),
         ) {
             composable<HomeRoute> {
-                HomeScreen(onOpenSettings = { navController.navigate(SettingsRoute) })
+                HomeScreen(
+                    motorcycle = state.active,
+                    onOpenSelector = { selectorOpen = true },
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                )
             }
             composable<MaintenanceRoute> {
-                SectionPlaceholderScreen(TopLevelDestination.Maintenance)
+                SectionPlaceholderScreen(
+                    destination = TopLevelDestination.Maintenance,
+                    motoName = state.active.name,
+                    onOpenSelector = { selectorOpen = true },
+                )
             }
             composable<WorksRoute> {
-                SectionPlaceholderScreen(TopLevelDestination.Works)
+                SectionPlaceholderScreen(
+                    destination = TopLevelDestination.Works,
+                    motoName = state.active.name,
+                    onOpenSelector = { selectorOpen = true },
+                )
             }
             composable<RidesRoute> {
-                SectionPlaceholderScreen(TopLevelDestination.Rides)
+                SectionPlaceholderScreen(
+                    destination = TopLevelDestination.Rides,
+                    motoName = state.active.name,
+                    onOpenSelector = { selectorOpen = true },
+                )
             }
             composable<CountersRoute> {
-                SectionPlaceholderScreen(TopLevelDestination.Counters)
+                SectionPlaceholderScreen(
+                    destination = TopLevelDestination.Counters,
+                    motoName = state.active.name,
+                    onOpenSelector = { selectorOpen = true },
+                )
             }
             composable<SettingsRoute> {
+                val settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
+                val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
                 SettingsScreen(
                     appVersionName = container.appVersionName,
+                    themeMode = themeMode,
+                    onThemeModeChange = settingsViewModel::setThemeMode,
+                    onOpenMotorcycles = { navController.navigate(MotorcyclesRoute) },
                     onBack = { navController.popBackStack() },
                 )
             }
+            composable<MotorcyclesRoute> {
+                MotorcyclesScreen(
+                    motorcycles = state.motorcycles,
+                    activeId = state.active.id,
+                    onOpenMotorcycle = { id -> navController.navigate(MotorcycleEditRoute(id)) },
+                    onAdd = { navController.navigate(MotorcycleEditRoute()) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<MotorcycleEditRoute> { entry ->
+                val route = entry.toRoute<MotorcycleEditRoute>()
+                // Default scope: the ViewModel belongs to this back stack entry, so a new motorcycle
+                // and the detail of an existing one never share leftover state.
+                val formViewModel: MotoFormViewModel = viewModel(
+                    factory = MotoFormViewModel.factory(container, route.id),
+                )
+                MotorcycleEditScreen(
+                    viewModel = formViewModel,
+                    isEdit = route.id != null,
+                    onClose = { navController.popBackStack() },
+                    onDelete = {
+                        val id = route.id
+                        if (id != null) {
+                            navController.popBackStack()
+                            session.delete(id)
+                        }
+                    },
+                )
+            }
         }
+    }
+
+    if (selectorOpen) {
+        MotoSelectorSheet(
+            motorcycles = state.motorcycles,
+            activeId = state.active.id,
+            onSelect = { id ->
+                session.select(id)
+                selectorOpen = false
+            },
+            onAdd = {
+                selectorOpen = false
+                navController.navigate(MotorcycleEditRoute())
+            },
+            onDismissRequest = { selectorOpen = false },
+        )
     }
 }
 

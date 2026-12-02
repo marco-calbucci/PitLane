@@ -2,21 +2,13 @@ package it.marcocalbucci.pitlane.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,27 +20,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
-import it.marcocalbucci.pitlane.ui.components.BadgeStatus
-import it.marcocalbucci.pitlane.ui.components.BigActionButton
-import it.marcocalbucci.pitlane.ui.components.EmptyState
+import it.marcocalbucci.pitlane.domain.model.Motorcycle
 import it.marcocalbucci.pitlane.ui.components.MotoTitle
-import it.marcocalbucci.pitlane.ui.components.StatusBadge
-import it.marcocalbucci.pitlane.ui.components.WarningBanner
+import it.marcocalbucci.pitlane.ui.moto.motorcycleSummary
 
 /**
- * Home placeholder (Step 2): real top bar and quick actions, plus a quick preview
- * of the shared components to check how they render in light and dark theme.
+ * Home (Step 4c): top bar with the moto selector and Settings, and the summary of the active
+ * motorcycle. Counters and quick actions arrive with block 4d.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    motorcycle: Motorcycle,
+    onOpenSelector: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val summary = motorcycleSummary(motorcycle)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    // Moto selector arrives with Step 4.
-                    MotoTitle(name = stringResource(R.string.placeholder_moto_name), onClick = {})
-                },
+                title = { MotoTitle(name = motorcycle.name, onClick = onOpenSelector) },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(
@@ -69,36 +60,20 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.preview_counter_value),
-                style = MaterialTheme.typography.displaySmall,
+                text = motorcycle.name,
+                style = MaterialTheme.typography.headlineSmall,
             )
-            WarningBanner(message = stringResource(R.string.preview_warning_stale), onClick = {})
-
-            HorizontalDivider()
-            Text(
-                text = stringResource(R.string.preview_components_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                BadgeStatus.entries.forEach { StatusBadge(status = it) }
+            if (summary != null) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            EmptyState(title = stringResource(R.string.empty_all_good))
-
-            Spacer(Modifier.height(8.dp))
-            BigActionButton(
-                text = stringResource(R.string.action_update_counters),
-                onClick = {},
-                icon = Icons.Filled.Speed,
-                emphasized = false,
-            )
-            BigActionButton(
-                text = stringResource(R.string.action_start_ride),
-                onClick = {},
-                icon = Icons.Filled.PlayArrow,
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                text = stringResource(R.string.placeholder_coming_soon),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

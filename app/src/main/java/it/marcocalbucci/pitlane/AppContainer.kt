@@ -1,10 +1,24 @@
 package it.marcocalbucci.pitlane
 
 import android.content.Context
+import it.marcocalbucci.pitlane.data.PitlaneData
+import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
+import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
+import it.marcocalbucci.pitlane.domain.service.IdGenerator
+import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
+import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
+import it.marcocalbucci.pitlane.domain.service.TimeProvider
+import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
+import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
 
 /**
  * Manual dependency wiring (stack-v1.md): one instance, created by [PitlaneApplication].
- * Database, repositories and use cases are added here from Step 3 on.
+ * `:data` is reached only through [PitlaneData], which hands out `:domain` interfaces; the screens
+ * get the use cases from here. The odometer use cases are added with the Contatori block.
  */
 class AppContainer(context: Context) {
 
@@ -14,4 +28,23 @@ class AppContainer(context: Context) {
     @Suppress("DEPRECATION")
     val appVersionName: String =
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
+
+    private val data = PitlaneData(appContext)
+    private val timeProvider: TimeProvider = SystemTimeProvider()
+    private val idGenerator: IdGenerator = RandomUuidGenerator()
+
+    val localPreferences: LocalPreferences get() = data.localPreferences
+
+    /** Names of the two system folders created with every motorcycle (user-facing text lives here). */
+    val systemFolderNames = SystemFolderNames(
+        maintenance = appContext.getString(R.string.folder_system_maintenance),
+        rides = appContext.getString(R.string.folder_system_rides),
+    )
+
+    val observeMotorcycles = ObserveMotorcycles(data.motorcycleRepository)
+    val observeActiveMotorcycle = ObserveActiveMotorcycle(data.motorcycleRepository, data.localPreferences)
+    val setActiveMotorcycle = SetActiveMotorcycle(data.motorcycleRepository, data.localPreferences)
+    val createMotorcycle = CreateMotorcycle(data.motorcycleRepository, data.localPreferences, idGenerator, timeProvider)
+    val updateMotorcycle = UpdateMotorcycle(data.motorcycleRepository, timeProvider)
+    val deleteMotorcycle = DeleteMotorcycle(data.motorcycleRepository, data.localPreferences, timeProvider)
 }

@@ -16,16 +16,18 @@ import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.components.MotoTitle
 import it.marcocalbucci.pitlane.ui.navigation.TopLevelDestination
 
-/** Placeholder for a main section not built yet: same top bar as the real one. */
+/** Placeholder for a main section not built yet: same top bar as the real one, with the moto selector. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SectionPlaceholderScreen(destination: TopLevelDestination) {
+fun SectionPlaceholderScreen(
+    destination: TopLevelDestination,
+    motoName: String,
+    onOpenSelector: () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    MotoTitle(name = stringResource(R.string.placeholder_moto_name), onClick = {})
-                },
+                title = { MotoTitle(name = motoName, onClick = onOpenSelector) },
             )
         },
     ) { padding ->

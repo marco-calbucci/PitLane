@@ -8,9 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
-
-/** Local preference (not in backup); default follows the system. */
-enum class ThemeMode { System, Light, Dark }
+import it.marcocalbucci.pitlane.domain.model.ThemeMode
 
 // Neutral greys everywhere: no tinted Material defaults. Dynamic color is off on purpose.
 private val LightColors = lightColorScheme(
