@@ -30,6 +30,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import it.marcocalbucci.pitlane.AppContainer
+import it.marcocalbucci.pitlane.ui.counters.CountersScreen
+import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
+import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
+import it.marcocalbucci.pitlane.ui.counters.NewReadingSheet
+import it.marcocalbucci.pitlane.ui.counters.ReadingFormViewModel
 import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
 import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
@@ -82,6 +87,11 @@ private fun MainContent(
     val currentDestination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
     var selectorOpen by rememberSaveable { mutableStateOf(false) }
+    // Token of the open new-reading panel (null = closed): a new one at every opening, so the panel's
+    // ViewModel is new each time and the fields always start empty; it survives rotation.
+    var readingSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val today = container.timeProvider.today()
+    val openReadingSheet = { readingSheetKey = UUID.randomUUID().toString() }
 
     Scaffold(
         // Insets are handled by the bottom bar and by each screen's top bar.
@@ -115,10 +125,19 @@ private fun MainContent(
                 .consumeWindowInsets(innerPadding),
         ) {
             composable<HomeRoute> {
+                // Keyed on the moto id and on usesHours: the use case captures both when it is built.
+                val homeViewModel: HomeViewModel = viewModel(
+                    key = "home-${state.active.id}-${state.active.usesHours}",
+                    factory = HomeViewModel.factory(container, state.active),
+                )
+                val overview by homeViewModel.overview.collectAsStateWithLifecycle()
                 HomeScreen(
                     motorcycle = state.active,
+                    overview = overview,
+                    today = today,
                     onOpenSelector = { selectorOpen = true },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onUpdateCounters = openReadingSheet,
                 )
             }
             composable<MaintenanceRoute> {
@@ -143,10 +162,17 @@ private fun MainContent(
                 )
             }
             composable<CountersRoute> {
-                SectionPlaceholderScreen(
-                    destination = TopLevelDestination.Counters,
-                    motoName = state.active.name,
+                val countersViewModel: CountersViewModel = viewModel(
+                    key = "counters-${state.active.id}-${state.active.usesHours}",
+                    factory = CountersViewModel.factory(container, state.active),
+                )
+                val countersState by countersViewModel.state.collectAsStateWithLifecycle()
+                CountersScreen(
+                    motorcycle = state.active,
+                    state = countersState,
+                    today = today,
                     onOpenSelector = { selectorOpen = true },
+                    onAddReading = openReadingSheet,
                 )
             }
             composable<SettingsRoute> {
@@ -205,6 +231,19 @@ private fun MainContent(
                 navController.navigate(MotorcycleEditRoute())
             },
             onDismissRequest = { selectorOpen = false },
+        )
+    }
+
+    readingSheetKey?.let { sheetKey ->
+        // Activity scope + key (moto id and opening token): see readingSheetKey.
+        val readingViewModel: ReadingFormViewModel = viewModel(
+            key = "reading-${state.active.id}-$sheetKey",
+            factory = ReadingFormViewModel.factory(container, state.active),
+        )
+        NewReadingSheet(
+            viewModel = readingViewModel,
+            usesHours = state.active.usesHours,
+            onDismissRequest = { readingSheetKey = null },
         )
     }
 }

@@ -20,6 +20,7 @@
 
     <!-- Azioni -->
     <string name="action_cancel">Annulla</string>
+    <string name="action_ok">OK</string>
     <string name="hold_to_confirm">%1$s (tieni premuto)</string>
 
     <!-- Segnaposto -->
@@ -65,6 +66,45 @@
     <string name="moto_delete_title">Eliminare %1$s?</string>
     <string name="moto_delete_message">Verranno eliminati anche tutti i dati collegati a questa moto: manutenzioni, lavori, letture di km e ore, giri e allegati. Per confermare tieni premuto il pulsante per 5 secondi.</string>
     <string name="moto_delete_confirm">Elimina</string>
+
+    <!-- Contatori e letture -->
+    <string name="unit_km">km</string>
+    <string name="unit_hours">h</string>
+    <string name="value_km">%1$s km</string>
+    <string name="value_hours">%1$s h</string>
+    <string name="counters_no_readings">Nessuna lettura. Aggiungi la prima.</string>
+    <string name="counters_updated">agg. %1$s</string>
+    <string name="counters_stale_km">Km non aggiornati da %1$d giorni</string>
+    <string name="counters_stale_hours">Ore non aggiornate da %1$d giorni</string>
+    <string name="counters_history">Storico</string>
+    <string name="counters_add_reading">Aggiungi lettura</string>
+    <string name="counters_update_action">Aggiorna contatori</string>
+    <string name="reading_source_gps">GPS</string>
+    <string name="reading_title">Nuova lettura</string>
+    <string name="reading_field_date">Data</string>
+    <string name="reading_pick_date">Scegli la data</string>
+    <string name="reading_field_km">Km</string>
+    <string name="reading_field_hours">Ore (facoltative)</string>
+    <string name="reading_field_notes">Nota (facoltativa)</string>
+    <string name="reading_save">Salva</string>
+    <string name="reading_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="reading_error_km_empty">Inserisci i km</string>
+    <string name="reading_error_km_invalid">Km non validi</string>
+    <string name="reading_error_km_too_high">Km troppo alti</string>
+    <string name="reading_error_hours_invalid">Ore non valide (esempio: 214,5)</string>
+    <string name="reading_error_hours_too_high">Ore troppo alte</string>
+    <string name="reading_error_date_future">La data non può essere nel futuro</string>
+    <string name="reading_confirm_title">Controlla la lettura</string>
+    <string name="reading_same_date_message">Per il %1$s esistono già queste letture:</string>
+    <string name="reading_add">Aggiungi</string>
+    <string name="reading_overwrite">Sovrascrivi</string>
+    <string name="reading_save_anyway">Salva comunque</string>
+    <string name="reading_lower_only">Il valore è più basso dell\'ultima lettura (%1$s). Salvare comunque?</string>
+    <string name="reading_lower_add">Aggiungendola, il valore risulta più basso dell\'attuale: %1$s.</string>
+    <string name="reading_lower_overwrite">Sovrascrivendo, il valore risulta più basso dell\'attuale: %1$s.</string>
+    <string name="reading_flag_km">km</string>
+    <string name="reading_flag_hours">ore</string>
+    <string name="reading_flag_both">km e ore</string>
 
     <!-- Stati -->
     <string name="status_overdue">SCADUTA</string>

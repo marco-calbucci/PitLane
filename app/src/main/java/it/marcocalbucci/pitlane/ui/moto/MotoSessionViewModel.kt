@@ -40,8 +40,9 @@ class MotoSessionViewModel(
             when {
                 all.isEmpty() -> MotoSessionState.NoMotorcycle
                 active != null && all.any { it.id == active.id } -> MotoSessionState.Ready(active, all)
-                // The two flows are briefly out of step (e.g. just after a deletion): wait for the next value.
-                else -> MotoSessionState.Loading
+                // The two flows are briefly out of step (e.g. just after a deletion or a creation): same
+                // fallback as ObserveActiveMotorcycle (the first motorcycle), so the app is never torn down.
+                else -> MotoSessionState.Ready(all.first(), all)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MotoSessionState.Loading)
 

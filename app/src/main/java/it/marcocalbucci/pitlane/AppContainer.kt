@@ -8,17 +8,20 @@ import it.marcocalbucci.pitlane.domain.service.IdGenerator
 import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
 import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
+import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
+import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
 
 /**
  * Manual dependency wiring (stack-v1.md): one instance, created by [PitlaneApplication].
  * `:data` is reached only through [PitlaneData], which hands out `:domain` interfaces; the screens
- * get the use cases from here. The odometer use cases are added with the Contatori block.
+ * get the use cases from here.
  */
 class AppContainer(context: Context) {
 
@@ -30,7 +33,9 @@ class AppContainer(context: Context) {
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
 
     private val data = PitlaneData(appContext)
-    private val timeProvider: TimeProvider = SystemTimeProvider()
+
+    /** "Today" for the screens (default date of a reading, age of the data): same clock as the use cases. */
+    val timeProvider: TimeProvider = SystemTimeProvider()
     private val idGenerator: IdGenerator = RandomUuidGenerator()
 
     val localPreferences: LocalPreferences get() = data.localPreferences
@@ -47,4 +52,8 @@ class AppContainer(context: Context) {
     val createMotorcycle = CreateMotorcycle(data.motorcycleRepository, data.localPreferences, idGenerator, timeProvider)
     val updateMotorcycle = UpdateMotorcycle(data.motorcycleRepository, timeProvider)
     val deleteMotorcycle = DeleteMotorcycle(data.motorcycleRepository, data.localPreferences, timeProvider)
+
+    val observeOdometer = ObserveOdometer(data.odometerRepository, timeProvider)
+    val checkNewReading = CheckNewReading(data.motorcycleRepository, data.odometerRepository, timeProvider)
+    val saveReading = SaveReading(data.motorcycleRepository, data.odometerRepository, idGenerator, timeProvider)
 }

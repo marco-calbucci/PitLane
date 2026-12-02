@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,19 +22,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.Motorcycle
+import it.marcocalbucci.pitlane.domain.usecase.OdometerOverview
+import it.marcocalbucci.pitlane.ui.components.BigActionButton
 import it.marcocalbucci.pitlane.ui.components.MotoTitle
+import it.marcocalbucci.pitlane.ui.counters.CurrentCounters
 import it.marcocalbucci.pitlane.ui.moto.motorcycleSummary
+import java.time.LocalDate
 
 /**
- * Home (Step 4c): top bar with the moto selector and Settings, and the summary of the active
- * motorcycle. Counters and quick actions arrive with block 4d.
+ * Home (Step 4d): top bar with the moto selector and Settings, the summary of the active motorcycle,
+ * its current km (and hours, if it uses them) with the "old data" warning, and the shortcut that
+ * opens the new-reading panel in the thumb zone. [overview] is null until the first value arrives.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     motorcycle: Motorcycle,
+    overview: OdometerOverview?,
+    today: LocalDate,
     onOpenSelector: () -> Unit,
     onOpenSettings: () -> Unit,
+    onUpdateCounters: () -> Unit,
 ) {
     val summary = motorcycleSummary(motorcycle)
     Scaffold(
@@ -55,25 +64,39 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = motorcycle.name,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            if (summary != null) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = motorcycle.name,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
+                if (summary != null) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (overview != null) {
+                    CurrentCounters(
+                        overview = overview,
+                        usesHours = motorcycle.usesHours,
+                        today = today,
+                        onStaleClick = onUpdateCounters,
+                    )
+                }
             }
-            Text(
-                text = stringResource(R.string.placeholder_coming_soon),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            BigActionButton(
+                text = stringResource(R.string.counters_update_action),
+                onClick = onUpdateCounters,
+                icon = Icons.Filled.Speed,
             )
         }
     }
