@@ -69,3 +69,9 @@ WHERE step_id = :step_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM attachment;
+
+-- Cascata di eliminazione di una moto: copre sia gli allegati di lavoro sia quelli di passo.
+-- I file restano su disco fino alla purga.
+softDeleteByMotorcycle:
+UPDATE attachment SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;

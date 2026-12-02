@@ -34,6 +34,8 @@ sqldelight {
 dependencies {
     implementation(project(":domain"))
     implementation(libs.sqldelight.android.driver)
+    implementation(libs.sqldelight.coroutines.extensions)
+    implementation(libs.kotlinx.coroutines.core)
 
     // JVM/JDBC tests only: no androidTest dependencies in :data.
     testImplementation(libs.junit)

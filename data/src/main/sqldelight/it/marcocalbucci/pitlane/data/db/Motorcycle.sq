@@ -41,3 +41,7 @@ SELECT count(*) FROM motorcycle;
 
 countActive:
 SELECT count(*) FROM motorcycle WHERE deleted_at IS NULL;
+
+-- Una moto viva (null se non esiste o e' eliminata logicamente).
+selectLiveById:
+SELECT * FROM motorcycle WHERE id = :id AND deleted_at IS NULL;

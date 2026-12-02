@@ -49,3 +49,8 @@ WHERE maintenance_id = :maintenance_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM maintenance_due;
+
+-- Cascata di eliminazione di una moto.
+softDeleteByMotorcycle:
+UPDATE maintenance_due SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND maintenance_id IN (SELECT id FROM maintenance WHERE motorcycle_id = :motorcycle_id);

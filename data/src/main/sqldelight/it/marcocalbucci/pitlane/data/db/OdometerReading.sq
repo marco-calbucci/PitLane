@@ -62,3 +62,21 @@ WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM odometer_reading;
+
+-- Lettura attuale intera (km e ore, ciascuna con la propria data), stesso ordine ufficiale.
+selectCurrentKmReading:
+SELECT * FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY reading_date DESC, created_at DESC, id DESC
+LIMIT 1;
+
+selectCurrentHoursReading:
+SELECT * FROM odometer_reading
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL AND hours_s IS NOT NULL
+ORDER BY reading_date DESC, created_at DESC, id DESC
+LIMIT 1;
+
+-- "Sovrascrivi": elimina logicamente tutte le letture vive di quella data, di qualsiasi origine.
+softDeleteByDate:
+UPDATE odometer_reading SET deleted_at = :now, updated_at = :now
+WHERE motorcycle_id = :motorcycle_id AND reading_date = :reading_date AND deleted_at IS NULL;

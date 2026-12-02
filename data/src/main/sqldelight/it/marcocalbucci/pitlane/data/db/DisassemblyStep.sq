@@ -40,3 +40,11 @@ WHERE section_id = :section_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM disassembly_step;
+
+-- Cascata di eliminazione di una moto (il passo arriva alla moto tramite sezione e lavoro).
+softDeleteByMotorcycle:
+UPDATE disassembly_step SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND section_id IN (
+    SELECT s.id FROM disassembly_section s JOIN work w ON w.id = s.work_id
+    WHERE w.motorcycle_id = :motorcycle_id
+);

@@ -52,3 +52,8 @@ WHERE work_id = :work_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM work_attribute;
+
+-- Cascata di eliminazione di una moto.
+softDeleteByMotorcycle:
+UPDATE work_attribute SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND work_id IN (SELECT id FROM work WHERE motorcycle_id = :motorcycle_id);
