@@ -61,6 +61,12 @@ interface MaintenanceRepository {
     suspend fun clearPeriodicity(id: String, now: Instant)
 
     /**
+     * Number of open maintenances of the motorcycle with a live deadline in hours: they become not
+     * computable if "Uso le ore" is switched off (non blocking warning of the motorcycle detail).
+     */
+    suspend fun countOpenWithHoursDue(motorcycleId: String): Int
+
+    /**
      * Closes the maintenance and writes history, renewal and reading in one transaction.
      * Returns false, writing nothing, if the maintenance is not open any more.
      */

@@ -4,9 +4,11 @@ import android.content.Context
 import it.marcocalbucci.pitlane.data.db.DatabaseDriverFactory
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.data.preferences.SharedPreferencesLocalPreferences
+import it.marcocalbucci.pitlane.data.repository.SqlDelightMaintenanceRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightMotorcycleRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightOdometerRepository
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
+import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
 import it.marcocalbucci.pitlane.domain.repository.MotorcycleRepository
 import it.marcocalbucci.pitlane.domain.repository.OdometerRepository
 
@@ -25,6 +27,8 @@ class PitlaneData(context: Context) {
     val motorcycleRepository: MotorcycleRepository by lazy { SqlDelightMotorcycleRepository(database) }
 
     val odometerRepository: OdometerRepository by lazy { SqlDelightOdometerRepository(database) }
+
+    val maintenanceRepository: MaintenanceRepository by lazy { SqlDelightMaintenanceRepository(database) }
 
     val localPreferences: LocalPreferences by lazy {
         SharedPreferencesLocalPreferences(

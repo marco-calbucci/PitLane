@@ -63,3 +63,15 @@ WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM maintenance_history;
+
+-- Righe complete per `HistoryEntry`. Il lavoro collegato e' vivo se la join trova una riga non eliminata
+-- (work_row_id non nullo e work_deleted_at nullo); `workDeleted` lo deriva il dominio
+-- (had_linked_work = 1 e lavoro non vivo, anche dopo la purga fisica con work_id NULL).
+selectEntriesByMotorcycle:
+SELECT h.id, h.motorcycle_id, h.maintenance_id, h.title, h.closed_on, h.km_m, h.hours_s, h.work_id,
+       h.had_linked_work, h.periodicity_choice, h.created_at,
+       w.id AS work_row_id, w.deleted_at AS work_deleted_at
+FROM maintenance_history h
+LEFT JOIN work w ON w.id = h.work_id
+WHERE h.motorcycle_id = :motorcycle_id AND h.deleted_at IS NULL
+ORDER BY h.closed_on DESC, h.created_at DESC, h.id DESC;

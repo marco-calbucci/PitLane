@@ -53,3 +53,55 @@ WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM maintenance;
+
+-- Manutenzione viva con le sue scadenze vive in una sola query (istantanea coerente, un solo flusso).
+-- d.deleted_at sta nella ON, non nel WHERE: una manutenzione senza scadenze vive non sparisce.
+-- Le colonne della scadenza sono nullable (LEFT JOIN). Stesso elenco di colonne nelle tre query:
+-- un solo mapper in `:data`. Ordine per unita' fatto in Kotlin (enum, non alfabetico).
+selectLiveWithDues:
+SELECT m.id, m.motorcycle_id, m.title, m.notes, m.status, m.periodicity_state, m.ask_keep_periodicity, m.created_at,
+       d.id AS due_id, d.unit AS due_unit, d.target_date AS due_target_date, d.target_amount AS due_target_amount,
+       d.warning AS due_warning, d.interval_amount AS due_interval_amount, d.interval_date_unit AS due_interval_date_unit
+FROM maintenance m
+LEFT JOIN maintenance_due d ON d.maintenance_id = m.id AND d.deleted_at IS NULL
+WHERE m.id = :id AND m.deleted_at IS NULL
+ORDER BY d.id;
+
+selectOpenWithDues:
+SELECT m.id, m.motorcycle_id, m.title, m.notes, m.status, m.periodicity_state, m.ask_keep_periodicity, m.created_at,
+       d.id AS due_id, d.unit AS due_unit, d.target_date AS due_target_date, d.target_amount AS due_target_amount,
+       d.warning AS due_warning, d.interval_amount AS due_interval_amount, d.interval_date_unit AS due_interval_date_unit
+FROM maintenance m
+LEFT JOIN maintenance_due d ON d.maintenance_id = m.id AND d.deleted_at IS NULL
+WHERE m.motorcycle_id = :motorcycle_id AND m.status = 'open' AND m.deleted_at IS NULL
+ORDER BY m.created_at DESC, m.id DESC, d.id;
+
+selectSuspendedWithDues:
+SELECT m.id, m.motorcycle_id, m.title, m.notes, m.status, m.periodicity_state, m.ask_keep_periodicity, m.created_at,
+       d.id AS due_id, d.unit AS due_unit, d.target_date AS due_target_date, d.target_amount AS due_target_amount,
+       d.warning AS due_warning, d.interval_amount AS due_interval_amount, d.interval_date_unit AS due_interval_date_unit
+FROM maintenance m
+LEFT JOIN maintenance_due d ON d.maintenance_id = m.id AND d.deleted_at IS NULL
+WHERE m.motorcycle_id = :motorcycle_id AND m.periodicity_state = 'suspended' AND m.deleted_at IS NULL
+ORDER BY m.created_at DESC, m.id DESC, d.id;
+
+-- Stato e periodicita' della riga viva, per i controlli dentro le transazioni.
+selectLiveStatus:
+SELECT status, periodicity_state FROM maintenance WHERE id = :id AND deleted_at IS NULL;
+
+-- Solo i campi modificabili; mai `status`. Scrive solo se la manutenzione e' ancora aperta.
+updateEditable:
+UPDATE maintenance SET title = :title, notes = :notes, periodicity_state = :periodicity_state,
+    ask_keep_periodicity = :ask_keep_periodicity, updated_at = :now
+WHERE id = :id AND status = 'open' AND deleted_at IS NULL;
+
+setPeriodicity:
+UPDATE maintenance SET periodicity_state = :periodicity_state, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL;
+
+-- Manutenzioni aperte con almeno una scadenza a ore viva (una riga per unita': nessun doppione).
+countOpenWithHoursDue:
+SELECT count(*) FROM maintenance m
+JOIN maintenance_due d ON d.maintenance_id = m.id
+WHERE m.motorcycle_id = :motorcycle_id AND m.status = 'open' AND m.deleted_at IS NULL
+  AND d.unit = 'hours' AND d.deleted_at IS NULL;

@@ -113,6 +113,13 @@ class FakeMaintenanceRepository(
         }
     }
 
+    override suspend fun countOpenWithHoursDue(motorcycleId: String): Int =
+        entries.value.count { entry ->
+            entry.maintenance.motorcycleId == motorcycleId &&
+                entry.maintenance.status == MaintenanceStatus.Open &&
+                entry.dues.any { it.unit == DueUnit.Hours }
+        }
+
     override suspend fun applyClosure(plan: ClosurePlan): Boolean {
         if (rejectPlans) return false
         val old = byId(plan.maintenanceId) ?: return false

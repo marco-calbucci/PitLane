@@ -81,7 +81,7 @@ class SqlDelightOdometerRepository(
     }
 }
 
-private fun ReadingSource.toDbValue(): String = when (this) {
+internal fun ReadingSource.toDbValue(): String = when (this) {
     ReadingSource.Manual -> "manual"
     ReadingSource.Gps -> "gps"
 }

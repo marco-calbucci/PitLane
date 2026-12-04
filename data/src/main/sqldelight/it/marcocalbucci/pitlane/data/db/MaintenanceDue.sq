@@ -50,6 +50,12 @@ WHERE maintenance_id = :maintenance_id AND deleted_at IS NULL;
 countAll:
 SELECT count(*) FROM maintenance_due;
 
+-- Non cambia mai l'unita' di una riga: una scadenza con un'altra unita' e' una riga nuova.
+updateRow:
+UPDATE maintenance_due SET target_date = :target_date, target_amount = :target_amount, warning = :warning,
+    interval_amount = :interval_amount, interval_date_unit = :interval_date_unit, updated_at = :now
+WHERE id = :id AND maintenance_id = :maintenance_id AND deleted_at IS NULL;
+
 -- Cascata di eliminazione di una moto.
 softDeleteByMotorcycle:
 UPDATE maintenance_due SET deleted_at = :now, updated_at = :now
