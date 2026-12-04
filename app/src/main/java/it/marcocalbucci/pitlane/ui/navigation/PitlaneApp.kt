@@ -35,6 +35,10 @@ import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
 import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
 import it.marcocalbucci.pitlane.ui.counters.NewReadingSheet
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormSheet
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceListViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceScreen
 import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
 import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
@@ -92,6 +96,9 @@ private fun MainContent(
     var readingSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
     val today = container.timeProvider.today()
     val openReadingSheet = { readingSheetKey = UUID.randomUUID().toString() }
+    // Same pattern for the new-maintenance sheet (5c-1): a new token at every opening.
+    var maintenanceSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val openMaintenanceSheet = { maintenanceSheetKey = UUID.randomUUID().toString() }
 
     Scaffold(
         // Insets are handled by the bottom bar and by each screen's top bar.
@@ -141,10 +148,16 @@ private fun MainContent(
                 )
             }
             composable<MaintenanceRoute> {
-                SectionPlaceholderScreen(
-                    destination = TopLevelDestination.Maintenance,
-                    motoName = state.active.name,
+                val listViewModel: MaintenanceListViewModel = viewModel(
+                    key = "maintenance-list-${state.active.id}-${state.active.usesHours}",
+                    factory = MaintenanceListViewModel.factory(container, state.active),
+                )
+                val items by listViewModel.items.collectAsStateWithLifecycle()
+                MaintenanceScreen(
+                    motorcycleName = state.active.name,
+                    entries = items,
                     onOpenSelector = { selectorOpen = true },
+                    onAdd = openMaintenanceSheet,
                 )
             }
             composable<WorksRoute> {
@@ -244,6 +257,18 @@ private fun MainContent(
             viewModel = readingViewModel,
             usesHours = state.active.usesHours,
             onDismissRequest = { readingSheetKey = null },
+        )
+    }
+
+    maintenanceSheetKey?.let { sheetKey ->
+        val formViewModel: MaintenanceFormViewModel = viewModel(
+            key = "maintenance-form-${state.active.id}-$sheetKey",
+            factory = MaintenanceFormViewModel.factory(container, state.active),
+        )
+        MaintenanceFormSheet(
+            viewModel = formViewModel,
+            usesHours = state.active.usesHours,
+            onDismissRequest = { maintenanceSheetKey = null },
         )
     }
 }

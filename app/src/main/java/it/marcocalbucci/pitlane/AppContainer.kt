@@ -9,9 +9,11 @@ import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
 import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
+import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
@@ -56,4 +58,7 @@ class AppContainer(context: Context) {
     val observeOdometer = ObserveOdometer(data.odometerRepository, timeProvider)
     val checkNewReading = CheckNewReading(data.motorcycleRepository, data.odometerRepository, timeProvider)
     val saveReading = SaveReading(data.motorcycleRepository, data.odometerRepository, idGenerator, timeProvider)
+
+    val observeMaintenances = ObserveMaintenances(data.maintenanceRepository, data.odometerRepository, timeProvider)
+    val createMaintenance = CreateMaintenance(data.motorcycleRepository, data.maintenanceRepository, idGenerator, timeProvider)
 }

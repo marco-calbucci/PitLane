@@ -120,4 +120,55 @@
     <string name="gps_good">GPS buono</string>
     <string name="gps_weak">GPS scarso</string>
     <string name="gps_absent">GPS assente</string>
+    <!-- Manutenzioni: lista e form (5c-1) -->
+    <string name="maintenance_add">Nuova manutenzione</string>
+    <string name="maintenance_form_title">Nuova manutenzione</string>
+    <string name="maintenance_empty_title">Nessuna manutenzione da fare</string>
+    <string name="maintenance_empty_message">Aggiungi un promemoria con il pulsante +.</string>
+    <string name="maintenance_field_title">Titolo</string>
+    <string name="maintenance_field_notes">Note (facoltative)</string>
+    <string name="maintenance_periodic">Periodica</string>
+    <string name="maintenance_ask_keep">Chiedi se mantenere la periodicità</string>
+    <string name="maintenance_section_dues">Scadenze</string>
+    <string name="maintenance_due_date">Data</string>
+    <string name="maintenance_due_km">Km</string>
+    <string name="maintenance_due_hours">Ore</string>
+    <string name="maintenance_target_date">Data della scadenza (GG-MM-AAAA)</string>
+    <string name="maintenance_target_km">Km alla scadenza</string>
+    <string name="maintenance_target_hours">Ore alla scadenza</string>
+    <string name="maintenance_warning_days">Preavviso (giorni)</string>
+    <string name="maintenance_warning_km">Preavviso (km)</string>
+    <string name="maintenance_warning_hours">Preavviso (ore)</string>
+    <string name="maintenance_interval_date">Ripeti ogni</string>
+    <string name="maintenance_interval_km">Ripeti ogni (km)</string>
+    <string name="maintenance_interval_hours">Ripeti ogni (ore)</string>
+    <string name="maintenance_unit_days">Giorni</string>
+    <string name="maintenance_unit_months">Mesi</string>
+    <string name="maintenance_unit_years">Anni</string>
+    <string name="maintenance_save">Salva</string>
+    <string name="maintenance_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="maintenance_error_title_empty">Inserisci un titolo</string>
+    <string name="maintenance_error_title_too_long">Il titolo può avere al massimo 80 caratteri</string>
+    <string name="maintenance_error_no_due">Aggiungi almeno una scadenza</string>
+    <string name="maintenance_error_duplicate_unit">Hai inserito due volte la stessa unità</string>
+    <string name="maintenance_error_hours_not_allowed">Le ore non sono attive per questa moto</string>
+    <string name="maintenance_error_missing_target">Inserisci il valore della scadenza</string>
+    <string name="maintenance_error_unexpected_target">Valore non ammesso per questa unità</string>
+    <string name="maintenance_error_target_out_of_range">Valore della scadenza non valido</string>
+    <string name="maintenance_error_warning_negative">Preavviso non valido</string>
+    <string name="maintenance_error_warning_too_high">Preavviso troppo alto</string>
+    <string name="maintenance_error_interval_not_positive">Ripetizione non valida</string>
+    <string name="maintenance_error_interval_too_high">Ripetizione troppo alta</string>
+    <string name="maintenance_error_missing_interval_unit">Scegli l\'unità della ripetizione</string>
+    <string name="maintenance_error_no_interval">Una periodica richiede almeno una ripetizione</string>
+
+    <!-- Scadenze nella lista -->
+    <string name="due_none">Nessuna scadenza calcolabile</string>
+    <string name="due_date_today">scade oggi</string>
+    <string name="due_date_overdue">scaduta da %1$s gg</string>
+    <string name="due_date_upcoming">tra %1$s gg</string>
+    <string name="due_km_overdue">superati di %1$s km</string>
+    <string name="due_km_upcoming">tra %1$s km</string>
+    <string name="due_hours_overdue">superate di %1$s h</string>
+    <string name="due_hours_upcoming">tra %1$s h</string>
 </resources>
