@@ -176,10 +176,28 @@ private fun MainContent(
                     factory = MaintenanceDetailViewModel.factory(container, state.active, route.id),
                 )
                 val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                // Token of the open edit panel (null = closed): a new one at every opening.
+                var editSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
                 MaintenanceDetailScreen(
                     state = detailState,
                     onBack = { navController.popBackStack() },
+                    onEdit = { editSheetKey = UUID.randomUUID().toString() },
+                    onDelete = detailViewModel::delete,
+                    // By route, so it cannot pop a second screen if the user already went back.
+                    onDeleted = { navController.popBackStack<MaintenanceDetailRoute>(inclusive = true) },
                 )
+                editSheetKey?.let { sheetKey ->
+                    // Scope: this back stack entry; the token keeps every opening clean.
+                    val editViewModel: MaintenanceFormViewModel = viewModel(
+                        key = "maintenance-edit-${state.active.id}-${state.active.usesHours}-${route.id}-$sheetKey",
+                        factory = MaintenanceFormViewModel.factory(container, state.active, route.id),
+                    )
+                    MaintenanceFormSheet(
+                        viewModel = editViewModel,
+                        usesHours = state.active.usesHours,
+                        onDismissRequest = { editSheetKey = null },
+                    )
+                }
             }
             composable<WorksRoute> {
                 SectionPlaceholderScreen(

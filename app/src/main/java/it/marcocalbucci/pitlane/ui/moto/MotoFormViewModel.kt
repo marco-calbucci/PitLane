@@ -9,6 +9,7 @@ import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.rules.MotorcycleError
 import it.marcocalbucci.pitlane.domain.rules.Validation
+import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
@@ -29,6 +30,7 @@ class MotoFormViewModel(
     private val observeMotorcycles: ObserveMotorcycles,
     private val createMotorcycle: CreateMotorcycle,
     private val updateMotorcycle: UpdateMotorcycle,
+    private val countOpenHoursDue: CountOpenHoursDue,
     private val folderNames: SystemFolderNames,
 ) : ViewModel() {
 
@@ -42,11 +44,23 @@ class MotoFormViewModel(
                 _state.value = if (found == null) {
                     MotoFormState(notFound = true)
                 } else {
-                    found.toFormState()
+                    found.toFormState().copy(
+                        openHoursDueCount = if (found.usesHours) hoursDueCount(found.id) else 0,
+                    )
                 }
             }
         }
     }
+
+    /** The warning is only informative: if the count cannot be read the form works without it. */
+    private suspend fun hoursDueCount(id: String): Int =
+        try {
+            countOpenHoursDue(id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            0
+        }
 
     fun onNameChange(value: String) = _state.update { it.withName(value) }
 
@@ -110,6 +124,7 @@ class MotoFormViewModel(
                         observeMotorcycles = container.observeMotorcycles,
                         createMotorcycle = container.createMotorcycle,
                         updateMotorcycle = container.updateMotorcycle,
+                        countOpenHoursDue = container.countOpenHoursDue,
                         folderNames = container.systemFolderNames,
                     )
                 }

@@ -17,5 +17,5 @@ import kotlinx.serialization.Serializable
 /** Motorcycle form: [id] null = new motorcycle, otherwise detail/edit of that motorcycle. */
 @Serializable data class MotorcycleEditRoute(val id: String? = null)
 
-/** Read-only detail of the maintenance [id] of the active motorcycle (secondary screen, no bottom bar). */
+/** Detail of the maintenance [id] of the active motorcycle (secondary screen, no bottom bar). */
 @Serializable data class MaintenanceDetailRoute(val id: String)

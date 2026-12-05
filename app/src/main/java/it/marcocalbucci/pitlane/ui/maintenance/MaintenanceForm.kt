@@ -26,9 +26,9 @@ import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceErrorCode
 
 /**
- * Fields of the maintenance form, without the container (sheet or screen): reused by the creation
- * sheet and, in 5d, by the edit screen. Each domain error is shown on its own field or unit block
- * ([MaintenanceFormErrors]); the form only parses the text.
+ * Fields of the maintenance form, without the container: used by the sheet for both creation and
+ * edit. Each domain error is shown on its own field or unit block ([MaintenanceFormErrors]); the
+ * form only parses the text.
  */
 @Composable
 fun MaintenanceForm(
@@ -86,13 +86,12 @@ fun MaintenanceForm(
             onEnabledChange = { on -> onEdit { it.copy(date = it.date.copy(enabled = on)) } },
             unitErrorRes = message(FormField.Unit, DueUnit.Date),
         ) {
-            NumberField(
+            MaintenanceDateField(
                 label = stringResource(R.string.maintenance_target_date),
                 value = state.date.target,
-                onValueChange = { value ->
-                    onEdit { it.copy(date = it.date.copy(target = value, targetTouched = value.isNotBlank())) }
+                onDatePicked = { value ->
+                    onEdit { it.copy(date = it.date.copy(target = value, targetTouched = true)) }
                 },
-                keyboardType = KeyboardType.Text,
                 errorRes = message(FormField.Target, DueUnit.Date),
             )
             NumberField(

@@ -13,6 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,6 +25,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -33,25 +41,41 @@ import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
 import it.marcocalbucci.pitlane.domain.model.MaintenanceDue
+import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
 import it.marcocalbucci.pitlane.domain.usecase.MaintenanceDetail
+import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.components.StatusBadge
 import it.marcocalbucci.pitlane.ui.counters.currentLocale
 import java.util.Locale
 
 /**
- * Read-only detail of one maintenance (secondary screen: back arrow, no bottom bar, no menu yet).
- * An open maintenance shows its state and every deadline with target, distance, warning and
- * repetition; a closed one (no overview) shows the deadlines without state.
+ * Detail of one maintenance (secondary screen: back arrow, no bottom bar). An open maintenance
+ * shows its state and every deadline with target, distance, warning and repetition, and has the
+ * menu ⋮ (Modifica, Elimina with confirmation); a closed one (no overview) shows the deadlines
+ * without state and has no menu. [onDeleted] is called once the deletion is written.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaintenanceDetailScreen(
     state: MaintenanceDetailState,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDeleted: () -> Unit,
 ) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    // The loaded maintenance, only if it can be edited and deleted.
+    val open = (state as? MaintenanceDetailState.Loaded)
+        ?.takeIf { it.detail.entry.maintenance.status == MaintenanceStatus.Open }
+
+    LaunchedEffect(state == MaintenanceDetailState.Deleted) {
+        if (state == MaintenanceDetailState.Deleted) onDeleted()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -64,11 +88,38 @@ fun MaintenanceDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    if (open != null) {
+                        IconButton(onClick = { menuOpen = true }, enabled = !open.deleting) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.cd_more_options),
+                            )
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.maintenance_action_edit)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onEdit()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.maintenance_action_delete)) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmingDelete = true
+                                },
+                            )
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
         when (state) {
-            MaintenanceDetailState.Loading -> Box(modifier = Modifier.fillMaxSize().padding(padding))
+            MaintenanceDetailState.Loading,
+            MaintenanceDetailState.Deleted -> Box(modifier = Modifier.fillMaxSize().padding(padding))
 
             MaintenanceDetailState.NotFound -> Box(
                 modifier = Modifier
@@ -86,16 +137,44 @@ fun MaintenanceDetailScreen(
 
             is MaintenanceDetailState.Loaded -> DetailContent(
                 detail = state.detail,
+                deleteFailed = state.deleteFailed,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
             )
         }
     }
+
+    if (confirmingDelete && open != null) {
+        ConfirmSheet(
+            title = stringResource(R.string.maintenance_delete_title),
+            message = deleteMessageText(open.detail),
+            confirmLabel = stringResource(R.string.maintenance_delete_confirm),
+            onConfirm = {
+                confirmingDelete = false
+                onDelete()
+            },
+            onDismissRequest = { confirmingDelete = false },
+            destructive = true,
+        )
+    }
 }
 
 @Composable
-private fun DetailContent(detail: MaintenanceDetail, modifier: Modifier = Modifier) {
+private fun deleteMessageText(detail: MaintenanceDetail): String {
+    val message = MaintenanceDeleteMessage.of(detail)
+    val base = stringResource(R.string.maintenance_delete_message, detail.entry.maintenance.title)
+    val periodic = if (message.periodic) stringResource(R.string.maintenance_delete_message_periodic) else null
+    val history = if (message.ownHistory) stringResource(R.string.maintenance_delete_message_history) else null
+    return listOfNotNull(base, periodic, history).joinToString(" ")
+}
+
+@Composable
+private fun DetailContent(
+    detail: MaintenanceDetail,
+    deleteFailed: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val locale = currentLocale()
     val maintenance = detail.entry.maintenance
     val overview = detail.overview
@@ -109,6 +188,13 @@ private fun DetailContent(detail: MaintenanceDetail, modifier: Modifier = Modifi
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (deleteFailed) {
+            Text(
+                text = stringResource(R.string.maintenance_delete_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = maintenance.title, style = MaterialTheme.typography.headlineSmall)
             if (overview != null) {

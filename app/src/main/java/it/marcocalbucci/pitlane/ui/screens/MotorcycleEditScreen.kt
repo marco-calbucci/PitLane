@@ -32,11 +32,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
+import it.marcocalbucci.pitlane.ui.components.WarningBanner
 import it.marcocalbucci.pitlane.ui.moto.MotoFormFields
 import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
 
@@ -137,6 +139,13 @@ fun MotorcycleEditScreen(
                     onPlateChange = viewModel::onPlateChange,
                     onUsesHoursChange = viewModel::onUsesHoursChange,
                 )
+                // Right under the "uses hours" switch (the last field); it does not block saving.
+                val hoursOffCount = state.hoursOffWarningCount
+                if (hoursOffCount > 0) {
+                    WarningBanner(
+                        message = pluralStringResource(R.plurals.moto_hours_off_warning, hoursOffCount, hoursOffCount),
+                    )
+                }
                 if (state.failed) {
                     Text(
                         text = stringResource(R.string.moto_save_failed),

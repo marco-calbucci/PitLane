@@ -39,7 +39,18 @@ data class MotoFormState(
     val notFound: Boolean = false,
     /** Name of the motorcycle as saved, for the delete confirmation. */
     val loadedName: String = "",
+    /** Edit mode: "uses hours" as saved. */
+    val savedUsesHours: Boolean = false,
+    /** Edit mode: open maintenances with a deadline in hours, read when the form is loaded. */
+    val openHoursDueCount: Int = 0,
 ) {
+    /**
+     * Maintenances to warn about (non blocking): more than 0 only while the hours, saved as used,
+     * are being switched off.
+     */
+    val hoursOffWarningCount: Int
+        get() = if (savedUsesHours && !usesHours) openHoursDueCount else 0
+
     fun withName(value: String) = copy(
         name = value,
         errors = errors - setOf(MotoFormError.NameEmpty, MotoFormError.NameTooLong),
@@ -86,6 +97,7 @@ fun Motorcycle.toFormState() = MotoFormState(
     plate = plate.orEmpty(),
     usesHours = usesHours,
     loadedName = name,
+    savedUsesHours = usesHours,
 )
 
 /** Second line of a motorcycle in lists: brand, model, year and plate that are present; null if none. */

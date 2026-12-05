@@ -66,6 +66,10 @@
     <string name="moto_delete_title">Eliminare %1$s?</string>
     <string name="moto_delete_message">Verranno eliminati anche tutti i dati collegati a questa moto: manutenzioni, lavori, letture di km e ore, giri e allegati. Per confermare tieni premuto il pulsante per 5 secondi.</string>
     <string name="moto_delete_confirm">Elimina</string>
+    <plurals name="moto_hours_off_warning">
+        <item quantity="one">%d manutenzione da fare ha una scadenza a ore: quella scadenza non sarà più calcolata.</item>
+        <item quantity="other">%d manutenzioni da fare hanno una scadenza a ore: quelle scadenze non saranno più calcolate.</item>
+    </plurals>
 
     <!-- Contatori e letture -->
     <string name="unit_km">km</string>
@@ -133,7 +137,7 @@
     <string name="maintenance_due_date">Data</string>
     <string name="maintenance_due_km">Km</string>
     <string name="maintenance_due_hours">Ore</string>
-    <string name="maintenance_target_date">Data della scadenza (GG-MM-AAAA)</string>
+    <string name="maintenance_target_date">Data della scadenza</string>
     <string name="maintenance_target_km">Km alla scadenza</string>
     <string name="maintenance_target_hours">Ore alla scadenza</string>
     <string name="maintenance_warning_days">Preavviso (giorni)</string>
@@ -210,6 +214,20 @@
     <string name="maintenance_detail_keep_auto">Alla chiusura mantiene la periodicità in automatico</string>
     <string name="maintenance_detail_not_found_title">Manutenzione non trovata</string>
     <string name="maintenance_detail_not_found_message">Potrebbe essere stata eliminata.</string>
+
+    <!-- Manutenzioni: modifica ed eliminazione (5d) -->
+    <string name="maintenance_action_edit">Modifica</string>
+    <string name="maintenance_action_delete">Elimina</string>
+    <string name="maintenance_form_edit_title">Modifica manutenzione</string>
+    <string name="maintenance_edit_not_editable">Questa manutenzione non è più aperta e non si può modificare.</string>
+    <string name="maintenance_edit_not_found">Questa manutenzione non esiste più.</string>
+    <string name="maintenance_edit_load_failed">Lettura non riuscita. Chiudi e riprova.</string>
+    <string name="maintenance_delete_title">Eliminare la manutenzione?</string>
+    <string name="maintenance_delete_message">«%1$s» verrà eliminata. Non potrai annullare.</string>
+    <string name="maintenance_delete_message_periodic">La periodicità si interrompe: non verrà creata la scadenza successiva.</string>
+    <string name="maintenance_delete_message_history">Verrà eliminato anche lo storico collegato.</string>
+    <string name="maintenance_delete_confirm">Elimina</string>
+    <string name="maintenance_delete_failed">Eliminazione non riuscita. Riprova.</string>
 
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>

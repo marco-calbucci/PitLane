@@ -7,6 +7,7 @@ import it.marcocalbucci.pitlane.domain.fakes.FixedTimeProvider
 import it.marcocalbucci.pitlane.domain.fakes.SequentialIdGenerator
 import it.marcocalbucci.pitlane.domain.fakes.TEST_NOW
 import it.marcocalbucci.pitlane.domain.fakes.TEST_TODAY
+import it.marcocalbucci.pitlane.domain.fakes.dateDue
 import it.marcocalbucci.pitlane.domain.fakes.hoursDue
 import it.marcocalbucci.pitlane.domain.fakes.kmDue
 import it.marcocalbucci.pitlane.domain.fakes.testMaintenance
@@ -123,6 +124,41 @@ class MaintenanceUseCasesTest {
         val world = World(listOf(testMaintenance(kmDue(1))))
         assertEquals(DeleteMaintenanceResult.Deleted, world.delete("m-1"))
         assertTrue(world.repository.all.isEmpty())
+    }
+
+    @Test
+    fun updateAddsAndRemovesUnitsKeepingTheIdsOfTheOthers() = runBlocking {
+        val world = World(listOf(testMaintenance(dateDue(today), kmDue(10))))
+        val input = MaintenanceInput(
+            title = "Candela",
+            periodic = false,
+            dues = listOf(
+                DueInput(DueUnit.Km, targetAmount = 7_000, warning = 1),
+                DueInput(DueUnit.Hours, targetAmount = 3_600, warning = 0),
+            ),
+        )
+
+        val saved = (world.update("m-1", input) as SaveMaintenanceResult.Saved).entry
+
+        assertEquals(listOf(DueUnit.Km, DueUnit.Hours), saved.dues.map { it.unit })
+        assertEquals("due-km", saved.dues.first().id)
+        assertTrue(saved.dues.last().id !in setOf("due-date", "due-km"))
+        assertEquals(listOf(saved), world.repository.all)
+    }
+
+    @Test
+    fun onlyOpenMaintenancesOfTheMotorcycleWithAnHoursDueAreCounted() = runBlocking {
+        val world = World(
+            listOf(
+                testMaintenance(hoursDue(10), id = "hours"),
+                testMaintenance(kmDue(1), hoursDue(10), id = "both"),
+                testMaintenance(kmDue(1), id = "km"),
+                testMaintenance(hoursDue(10), id = "closed", status = MaintenanceStatus.Closed),
+                testMaintenance(hoursDue(10), id = "other", motorcycleId = "moto-2"),
+            ),
+        )
+
+        assertEquals(2, CountOpenHoursDue(world.repository)("moto-1"))
     }
 
     // --- closure ---

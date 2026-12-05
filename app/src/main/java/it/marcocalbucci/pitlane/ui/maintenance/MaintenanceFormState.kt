@@ -1,8 +1,11 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
+import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
+import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceDefaults
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceError
+import it.marcocalbucci.pitlane.domain.usecase.SaveMaintenanceResult
 
 /**
  * One deadline block of the form, as typed. [target] and [warning] are in the unit of the block
@@ -22,7 +25,10 @@ data class DueFieldState(
     val targetTouched: Boolean = false,
 )
 
-/** State of the new-maintenance form. Plain data: no Android types. */
+/** Why the form of an existing maintenance cannot be used: the fields are hidden, nothing is saved. */
+enum class MaintenanceFormBlock { NotEditable, NotFound, LoadFailed }
+
+/** State of the maintenance form (creation and edit). Plain data: no Android types. */
 data class MaintenanceFormState(
     val title: String = "",
     val notes: String = "",
@@ -46,4 +52,28 @@ data class MaintenanceFormState(
     val busy: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
-)
+    /** Edit only: the maintenance is being read. */
+    val loading: Boolean = false,
+    val blocked: MaintenanceFormBlock? = null,
+) {
+    val canSave: Boolean get() = !busy && !saved && !loading && blocked == null
+
+    /** State after the answer of the save use case. */
+    fun afterSave(result: SaveMaintenanceResult): MaintenanceFormState = when (result) {
+        is SaveMaintenanceResult.Saved -> copy(busy = false, saved = true)
+        is SaveMaintenanceResult.Invalid -> copy(busy = false, errors = result.errors)
+        SaveMaintenanceResult.NotEditable -> copy(busy = false, blocked = MaintenanceFormBlock.NotEditable)
+        SaveMaintenanceResult.MaintenanceNotFound -> copy(busy = false, blocked = MaintenanceFormBlock.NotFound)
+        SaveMaintenanceResult.MotorcycleNotFound -> copy(busy = false, failed = true)
+    }
+
+    companion object {
+        /** First state of the edit form, once the maintenance has been read (null = it does not exist). */
+        fun forEdit(entry: MaintenanceWithDues?): MaintenanceFormState = when {
+            entry == null -> MaintenanceFormState(blocked = MaintenanceFormBlock.NotFound)
+            entry.maintenance.status != MaintenanceStatus.Open ->
+                MaintenanceFormState(blocked = MaintenanceFormBlock.NotEditable)
+            else -> MaintenanceFormInverseMapper.toState(entry)
+        }
+    }
+}

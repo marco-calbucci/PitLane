@@ -98,10 +98,23 @@ class MotoFormTest {
                 plate = "AB123CD",
                 usesHours = true,
                 loadedName = "Mia",
+                savedUsesHours = true,
             ),
             full.toFormState(),
         )
         assertEquals(MotoFormState(name = "Solo nome", loadedName = "Solo nome"), bare.toFormState())
+    }
+
+    @Test
+    fun hoursOffWarningAppearsOnlyWhileSwitchingOffSavedHours() {
+        val loaded = MotoFormState(usesHours = true, savedUsesHours = true, openHoursDueCount = 2)
+
+        assertEquals(0, loaded.hoursOffWarningCount)
+        assertEquals(2, loaded.withUsesHours(false).hoursOffWarningCount)
+        assertEquals(0, loaded.withUsesHours(false).withUsesHours(true).hoursOffWarningCount)
+        assertEquals(0, loaded.copy(openHoursDueCount = 0).withUsesHours(false).hoursOffWarningCount)
+        // Hours already off when saved: nothing changes by leaving them off.
+        assertEquals(0, MotoFormState(openHoursDueCount = 2).hoursOffWarningCount)
     }
 
     @Test
