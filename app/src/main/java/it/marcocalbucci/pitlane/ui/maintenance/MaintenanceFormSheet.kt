@@ -7,6 +7,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
@@ -43,6 +44,8 @@ fun MaintenanceFormSheet(
             state = state,
             usesHours = usesHours,
             onEdit = viewModel::edit,
+            // The fields scroll, the summary and the actions below stay visible (also with the keyboard open).
+            modifier = Modifier.weight(1f, fill = false),
         )
         if (state.errors.isNotEmpty()) {
             Text(
