@@ -7,7 +7,7 @@ import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
 import it.marcocalbucci.pitlane.domain.rules.DueState
 import it.marcocalbucci.pitlane.ui.components.BadgeStatus
-import java.util.Locale
+import it.marcocalbucci.pitlane.ui.counters.currentLocale
 
 /**
  * A deadline in words, shared by the list and the detail: "tra 800 km", "superati di 120 km",
@@ -16,7 +16,7 @@ import java.util.Locale
 @Composable
 internal fun dueLine(evaluation: DueEvaluation?): String {
     if (evaluation == null) return stringResource(R.string.due_none)
-    val amount = MaintenanceFormat.amount(evaluation, Locale.getDefault()) ?: return stringResource(R.string.due_none)
+    val amount = MaintenanceFormat.amount(evaluation, currentLocale()) ?: return stringResource(R.string.due_none)
     val overdue = evaluation.state == DueState.Overdue
     return when (evaluation.due.unit) {
         DueUnit.Date -> when {

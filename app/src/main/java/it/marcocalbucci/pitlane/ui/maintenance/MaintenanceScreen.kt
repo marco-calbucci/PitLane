@@ -83,8 +83,9 @@ fun MaintenanceScreen(
     }
 }
 
+/** One open maintenance: title, state badge and the leading deadline. Shared by the list and the Home. */
 @Composable
-private fun MaintenanceRow(item: MaintenanceListItem, onClick: () -> Unit) {
+internal fun MaintenanceRow(item: MaintenanceListItem, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

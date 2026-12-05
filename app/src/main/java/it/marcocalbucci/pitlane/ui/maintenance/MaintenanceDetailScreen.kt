@@ -24,8 +24,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.DueUnit
@@ -36,6 +38,7 @@ import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
 import it.marcocalbucci.pitlane.domain.usecase.MaintenanceDetail
 import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.components.StatusBadge
+import it.marcocalbucci.pitlane.ui.counters.currentLocale
 import java.util.Locale
 
 /**
@@ -93,7 +96,7 @@ fun MaintenanceDetailScreen(
 
 @Composable
 private fun DetailContent(detail: MaintenanceDetail, modifier: Modifier = Modifier) {
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     val maintenance = detail.entry.maintenance
     val overview = detail.overview
     // Open: rows from the most to the least urgent, with their state. Closed: plain rows.
@@ -166,6 +169,7 @@ private fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.semantics { heading() },
     )
 }
 
@@ -173,8 +177,11 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun DueRow(due: MaintenanceDue, evaluation: DueEvaluation?, locale: Locale) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    // One focus stop for the whole deadline, read as a single item by the screen reader.
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -242,5 +249,5 @@ private fun intervalText(due: MaintenanceDue, locale: Locale): String? {
 @Composable
 private fun quantityText(@PluralsRes id: Int, value: Long): String {
     val count = value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-    return LocalContext.current.resources.getQuantityString(id, count, count)
+    return pluralStringResource(id, count, count)
 }

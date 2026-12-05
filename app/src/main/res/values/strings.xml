@@ -210,4 +210,9 @@
     <string name="maintenance_detail_keep_auto">Alla chiusura mantiene la periodicità in automatico</string>
     <string name="maintenance_detail_not_found_title">Manutenzione non trovata</string>
     <string name="maintenance_detail_not_found_message">Potrebbe essere stata eliminata.</string>
+
+    <!-- Home: sezioni delle manutenzioni (5c-3) -->
+    <string name="home_section_overdue">SCADUTE</string>
+    <string name="home_section_due_soon">IN SCADENZA</string>
+    <string name="home_section_upcoming">PROSSIME</string>
 </resources>

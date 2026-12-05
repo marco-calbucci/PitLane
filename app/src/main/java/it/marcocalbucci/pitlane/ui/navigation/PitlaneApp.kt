@@ -98,6 +98,10 @@ private fun MainContent(
     var readingSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
     val today = container.timeProvider.today()
     val openReadingSheet = { readingSheetKey = UUID.randomUUID().toString() }
+    // Opened from the list and from the Home: a double tap never stacks two copies of the detail.
+    val openMaintenance: (String) -> Unit = { id ->
+        navController.navigate(MaintenanceDetailRoute(id)) { launchSingleTop = true }
+    }
     // Same pattern for the new-maintenance sheet (5c-1): a new token at every opening.
     var maintenanceSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
     val openMaintenanceSheet = { maintenanceSheetKey = UUID.randomUUID().toString() }
@@ -139,14 +143,15 @@ private fun MainContent(
                     key = "home-${state.active.id}-${state.active.usesHours}",
                     factory = HomeViewModel.factory(container, state.active),
                 )
-                val overview by homeViewModel.overview.collectAsStateWithLifecycle()
+                val homeState by homeViewModel.state.collectAsStateWithLifecycle()
                 HomeScreen(
                     motorcycle = state.active,
-                    overview = overview,
+                    state = homeState,
                     today = today,
                     onOpenSelector = { selectorOpen = true },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onUpdateCounters = openReadingSheet,
+                    onOpenMaintenance = openMaintenance,
                 )
             }
             composable<MaintenanceRoute> {
@@ -160,7 +165,7 @@ private fun MainContent(
                     entries = items,
                     onOpenSelector = { selectorOpen = true },
                     onAdd = openMaintenanceSheet,
-                    onOpen = { id -> navController.navigate(MaintenanceDetailRoute(id)) },
+                    onOpen = openMaintenance,
                 )
             }
             composable<MaintenanceDetailRoute> { entry ->
@@ -199,7 +204,6 @@ private fun MainContent(
                 CountersScreen(
                     motorcycle = state.active,
                     state = countersState,
-                    today = today,
                     onOpenSelector = { selectorOpen = true },
                     onAddReading = openReadingSheet,
                 )

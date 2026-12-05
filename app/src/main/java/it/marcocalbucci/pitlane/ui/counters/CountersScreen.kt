@@ -37,15 +37,15 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * Contatori: current km (and hours, if the motorcycle uses them) with the "old data" warnings,
- * the full history of readings, and a button to add a new one.
+ * Contatori: current km (and hours, if the motorcycle uses them), the full history of readings,
+ * and a button to add a new one. The "old data" warnings are not here: they live in the Home,
+ * restricted to the quantities used by an open maintenance.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CountersScreen(
     motorcycle: Motorcycle,
     state: CountersState,
-    today: LocalDate,
     onOpenSelector: () -> Unit,
     onAddReading: () -> Unit,
 ) {
@@ -76,8 +76,6 @@ fun CountersScreen(
                     CurrentCounters(
                         overview = state.overview,
                         usesHours = motorcycle.usesHours,
-                        today = today,
-                        onStaleClick = onAddReading,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -117,15 +115,13 @@ private fun HistoryRow(reading: OdometerReading, usesHours: Boolean) {
 }
 
 /**
- * Current km and hours with the date of their reading, then one discreet warning per "old" value.
- * Tapping a warning opens the new-reading panel. Hours are shown only for a motorcycle that uses them.
+ * Current km and hours with the date of their reading. Hours are shown only for a motorcycle that
+ * uses them. Used by Contatori and by the Home; the "old data" warnings are [StaleWarnings].
  */
 @Composable
 internal fun CurrentCounters(
     overview: OdometerOverview,
     usesHours: Boolean,
-    today: LocalDate,
-    onStaleClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -151,22 +147,44 @@ internal fun CurrentCounters(
                 updated = stringResource(R.string.counters_updated, OdometerFormat.formatDate(hours.readingDate)),
             )
         }
-        if (overview.stale.km && km != null) {
+    }
+}
+
+/**
+ * One discreet warning per "old" value of [overview] (the flags are already restricted by the
+ * caller). Tapping a warning calls [onClick] (the new-reading panel). Nothing is drawn when no
+ * value is old.
+ */
+@Composable
+internal fun StaleWarnings(
+    overview: OdometerOverview,
+    usesHours: Boolean,
+    today: LocalDate,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val km = overview.current.km
+    val hours = if (usesHours) overview.current.hours else null
+    val showKm = overview.stale.km && km != null
+    val showHours = overview.stale.hours && hours != null
+    if (!showKm && !showHours) return
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showKm && km != null) {
             WarningBanner(
                 message = stringResource(
                     R.string.counters_stale_km,
                     OdometerFormat.daysBetween(km.readingDate, today).toInt(),
                 ),
-                onClick = onStaleClick,
+                onClick = onClick,
             )
         }
-        if (overview.stale.hours && hours != null) {
+        if (showHours && hours != null) {
             WarningBanner(
                 message = stringResource(
                     R.string.counters_stale_hours,
                     OdometerFormat.daysBetween(hours.readingDate, today).toInt(),
                 ),
-                onClick = onStaleClick,
+                onClick = onClick,
             )
         }
     }
