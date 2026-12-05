@@ -25,6 +25,9 @@ object MaintenanceFormMapper {
     private val dateFormat: DateTimeFormatter =
         DateTimeFormatter.ofPattern("dd-MM-uuuu").withResolverStyle(ResolverStyle.STRICT)
 
+    /** Up to 5 integer digits and up to 4 decimals, comma or point. */
+    private val hoursPattern = Regex("""\d{1,5}([.,]\d{1,4})?""")
+
     fun toInput(state: MaintenanceFormState, usesHours: Boolean): MaintenanceInput {
         val dues = buildList {
             if (state.date.enabled) {
@@ -97,7 +100,10 @@ object MaintenanceFormMapper {
     /** Hours with a comma or a point, converted to seconds rounded half up. */
     internal fun parseOptionalHours(text: String): Long? {
         if (text.isBlank()) return null
-        val hours = text.trim().replace(',', '.').toBigDecimalOrNull() ?: return INVALID
+        val trimmed = text.trim()
+        // Plain digits only: "1e3" or a pasted "1e999999999" must not reach BigDecimal.
+        if (!hoursPattern.matches(trimmed)) return INVALID
+        val hours = trimmed.replace(',', '.').toBigDecimalOrNull() ?: return INVALID
         if (hours.signum() < 0) return INVALID
         return try {
             hours.multiply(BigDecimal(SECONDS_PER_HOUR)).setScale(0, RoundingMode.HALF_UP).longValueExact()

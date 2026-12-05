@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
+import it.marcocalbucci.pitlane.domain.rules.MaintenanceDefaults
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceError
 
 /**
@@ -14,6 +15,11 @@ data class DueFieldState(
     val target: String = "",
     val warning: String = "",
     val interval: String = "",
+    /**
+     * True when the user typed the target: it is then never replaced by the suggestion of
+     * [MaintenanceFormPrefill]. A blank target is not "touched".
+     */
+    val targetTouched: Boolean = false,
 )
 
 /** State of the new-maintenance form. Plain data: no Android types. */
@@ -23,10 +29,19 @@ data class MaintenanceFormState(
     val periodic: Boolean = false,
     /** Visible only when periodic; on by default. */
     val askKeepPeriodicity: Boolean = true,
-    val date: DueFieldState = DueFieldState(enabled = false, warning = "30"),
+    val date: DueFieldState = DueFieldState(
+        enabled = false,
+        warning = MaintenanceDefaults.WARNING_DAYS.toString(),
+    ),
     val dateIntervalUnit: IntervalDateUnit = IntervalDateUnit.Months,
-    val km: DueFieldState = DueFieldState(enabled = true, warning = "500"),
-    val hours: DueFieldState = DueFieldState(enabled = false, warning = "5"),
+    val km: DueFieldState = DueFieldState(
+        enabled = true,
+        warning = (MaintenanceDefaults.WARNING_KM_M / 1_000L).toString(),
+    ),
+    val hours: DueFieldState = DueFieldState(
+        enabled = false,
+        warning = (MaintenanceDefaults.WARNING_HOURS_S / 3_600L).toString(),
+    ),
     val errors: List<MaintenanceError> = emptyList(),
     val busy: Boolean = false,
     val saved: Boolean = false,

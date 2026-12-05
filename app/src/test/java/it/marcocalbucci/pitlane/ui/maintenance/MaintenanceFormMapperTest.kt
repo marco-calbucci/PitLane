@@ -100,4 +100,76 @@ class MaintenanceFormMapperTest {
         )
         assertTrue(validate(state, usesHours = false).contains(MaintenanceErrorCode.NoInterval))
     }
+
+    @Test
+    fun invalidNumbersBecomeOutOfDomainValues() {
+        listOf("abc", "-5", "12,5", "12.430").forEach { text ->
+            val state = MaintenanceFormState(
+                title = "Olio",
+                km = DueFieldState(enabled = true, target = text, warning = "500"),
+            )
+            assertTrue(text, validate(state, usesHours = false).contains(MaintenanceErrorCode.TargetOutOfRange))
+        }
+    }
+
+    @Test
+    fun hoursAcceptOnlyPlainDecimalsAndRoundHalfUp() {
+        assertEquals(1L, MaintenanceFormMapper.parseOptionalHours("0,0002")) // 0,72 s
+        assertEquals(5_400L, MaintenanceFormMapper.parseOptionalHours("1.5"))
+        assertNull(MaintenanceFormMapper.parseOptionalHours("  "))
+        listOf("1e3", "1e999999999", "-1", "1,2,3", "123456", "1,23456").forEach { text ->
+            assertEquals(text, -1L, MaintenanceFormMapper.parseOptionalHours(text))
+        }
+    }
+
+    @Test
+    fun blankWarningIsRejectedByTheDomain() {
+        val state = MaintenanceFormState(
+            title = "Olio",
+            km = DueFieldState(enabled = true, target = "100", warning = ""),
+        )
+        assertTrue(validate(state, usesHours = false).contains(MaintenanceErrorCode.WarningNegative))
+    }
+
+    @Test
+    fun intervalsAreConvertedToMetersAndSeconds() {
+        val state = MaintenanceFormState(
+            title = "Olio",
+            periodic = true,
+            km = DueFieldState(enabled = true, target = "5000", warning = "500", interval = "1000"),
+            hours = DueFieldState(enabled = true, target = "10", warning = "5", interval = "50"),
+        )
+        val dues = MaintenanceFormMapper.toInput(state, usesHours = true).dues.associateBy { it.unit }
+
+        assertEquals(1_000_000L, dues.getValue(DueUnit.Km).intervalAmount)
+        assertEquals(180_000L, dues.getValue(DueUnit.Hours).intervalAmount)
+    }
+
+    @Test
+    fun dateIntervalUnitIsDroppedWhenTheIntervalIsBlank() {
+        val state = MaintenanceFormState(
+            title = "Revisione",
+            periodic = true,
+            km = DueFieldState(enabled = false),
+            date = DueFieldState(enabled = true, target = "01-06-2027", warning = "30", interval = ""),
+        )
+        val due = MaintenanceFormMapper.toInput(state, usesHours = false).dues.single()
+
+        assertNull(due.intervalAmount)
+        assertNull(due.intervalDateUnit)
+    }
+
+    @Test
+    fun askKeepPeriodicityIsPassedThrough() {
+        val state = MaintenanceFormState(title = "Olio", periodic = true, askKeepPeriodicity = false)
+        assertEquals(false, MaintenanceFormMapper.toInput(state, usesHours = false).askKeepPeriodicity)
+    }
+
+    @Test
+    fun defaultsMatchTheDomainDefaults() {
+        val state = MaintenanceFormState()
+        assertEquals("30", state.date.warning)
+        assertEquals("500", state.km.warning)
+        assertEquals("5", state.hours.warning)
+    }
 }

@@ -161,6 +161,9 @@
     <string name="maintenance_error_interval_too_high">Ripetizione troppo alta</string>
     <string name="maintenance_error_missing_interval_unit">Scegli l\'unità della ripetizione</string>
     <string name="maintenance_error_no_interval">Una periodica richiede almeno una ripetizione</string>
+    <string name="maintenance_error_date_invalid">Data non valida (GG-MM-AAAA)</string>
+    <string name="maintenance_error_date_missing">Inserisci la data</string>
+    <string name="maintenance_errors_summary">Controlla i campi evidenziati.</string>
 
     <!-- Scadenze nella lista -->
     <string name="due_none">Nessuna scadenza calcolabile</string>

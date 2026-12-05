@@ -262,7 +262,7 @@ private fun MainContent(
 
     maintenanceSheetKey?.let { sheetKey ->
         val formViewModel: MaintenanceFormViewModel = viewModel(
-            key = "maintenance-form-${state.active.id}-$sheetKey",
+            key = "maintenance-form-${state.active.id}-${state.active.usesHours}-$sheetKey",
             factory = MaintenanceFormViewModel.factory(container, state.active),
         )
         MaintenanceFormSheet(
