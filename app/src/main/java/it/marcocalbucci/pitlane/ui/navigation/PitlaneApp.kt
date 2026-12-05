@@ -35,6 +35,8 @@ import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
 import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
 import it.marcocalbucci.pitlane.ui.counters.NewReadingSheet
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailScreen
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormSheet
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceListViewModel
@@ -158,6 +160,20 @@ private fun MainContent(
                     entries = items,
                     onOpenSelector = { selectorOpen = true },
                     onAdd = openMaintenanceSheet,
+                    onOpen = { id -> navController.navigate(MaintenanceDetailRoute(id)) },
+                )
+            }
+            composable<MaintenanceDetailRoute> { entry ->
+                val route = entry.toRoute<MaintenanceDetailRoute>()
+                // Scope: this back stack entry. Keyed like the list: the use case captures the moto.
+                val detailViewModel: MaintenanceDetailViewModel = viewModel(
+                    key = "maintenance-detail-${state.active.id}-${state.active.usesHours}-${route.id}",
+                    factory = MaintenanceDetailViewModel.factory(container, state.active, route.id),
+                )
+                val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                MaintenanceDetailScreen(
+                    state = detailState,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<WorksRoute> {

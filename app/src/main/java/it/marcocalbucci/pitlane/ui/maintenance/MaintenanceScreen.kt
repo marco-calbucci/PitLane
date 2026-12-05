@@ -1,5 +1,6 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,19 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
-import it.marcocalbucci.pitlane.domain.model.DueUnit
-import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
-import it.marcocalbucci.pitlane.domain.rules.DueState
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceListItem
-import it.marcocalbucci.pitlane.ui.components.BadgeStatus
 import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.components.MotoTitle
 import it.marcocalbucci.pitlane.ui.components.StatusBadge
-import java.util.Locale
 
 /**
- * "Manutenzioni" section, list only (5c-1): open maintenances, most urgent first. Rows are not
- * clickable yet (detail comes in 5c-2).
+ * "Manutenzioni" section, list only: open maintenances, most urgent first. A row opens the
+ * read-only detail ([onOpen] gets the maintenance id).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +43,7 @@ fun MaintenanceScreen(
     entries: List<MaintenanceListItem>,
     onOpenSelector: () -> Unit,
     onAdd: () -> Unit,
+    onOpen: (String) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -78,7 +75,7 @@ fun MaintenanceScreen(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
                 items(entries, key = { it.entry.id }) { item ->
-                    MaintenanceRow(item)
+                    MaintenanceRow(item = item, onClick = { onOpen(item.entry.id) })
                     HorizontalDivider()
                 }
             }
@@ -87,10 +84,11 @@ fun MaintenanceScreen(
 }
 
 @Composable
-private fun MaintenanceRow(item: MaintenanceListItem) {
+private fun MaintenanceRow(item: MaintenanceListItem, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.maintenance_open_detail), onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -113,36 +111,4 @@ private fun MaintenanceRow(item: MaintenanceListItem) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** The leading deadline in words: "tra 800 km", "superati di 120 km", "scade oggi"… */
-@Composable
-private fun dueLine(leading: DueEvaluation?): String {
-    if (leading == null) return stringResource(R.string.due_none)
-    val amount = MaintenanceFormat.amount(leading, Locale.getDefault()) ?: return stringResource(R.string.due_none)
-    val overdue = leading.state == DueState.Overdue
-    return when (leading.due.unit) {
-        DueUnit.Date -> when {
-            leading.distance == 0L -> stringResource(R.string.due_date_today)
-            overdue -> stringResource(R.string.due_date_overdue, amount)
-            else -> stringResource(R.string.due_date_upcoming, amount)
-        }
-        DueUnit.Km -> if (overdue) {
-            stringResource(R.string.due_km_overdue, amount)
-        } else {
-            stringResource(R.string.due_km_upcoming, amount)
-        }
-        DueUnit.Hours -> if (overdue) {
-            stringResource(R.string.due_hours_overdue, amount)
-        } else {
-            stringResource(R.string.due_hours_upcoming, amount)
-        }
-    }
-}
-
-private fun DueState.toBadge(): BadgeStatus = when (this) {
-    DueState.Overdue -> BadgeStatus.Overdue
-    DueState.DueSoon -> BadgeStatus.DueSoon
-    DueState.OnTime -> BadgeStatus.OnTime
-    DueState.NotComputable -> BadgeStatus.NotComputable
 }

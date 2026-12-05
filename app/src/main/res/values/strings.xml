@@ -174,4 +174,40 @@
     <string name="due_km_upcoming">tra %1$s km</string>
     <string name="due_hours_overdue">superate di %1$s h</string>
     <string name="due_hours_upcoming">tra %1$s h</string>
+
+    <!-- Manutenzioni: dettaglio (5c-2) -->
+    <string name="maintenance_open_detail">Apri il dettaglio</string>
+    <string name="maintenance_detail_screen_title">Manutenzione</string>
+    <string name="maintenance_detail_notes_title">Note</string>
+    <string name="maintenance_detail_periodicity_title">Periodicità</string>
+    <string name="maintenance_detail_target_date">Entro il %1$s</string>
+    <string name="maintenance_detail_target_km">Ai %1$s km</string>
+    <string name="maintenance_detail_target_hours">Alle %1$s h</string>
+    <string name="maintenance_detail_warning_km">Preavviso: %1$s km</string>
+    <string name="maintenance_detail_warning_hours">Preavviso: %1$s h</string>
+    <plurals name="maintenance_detail_warning_days">
+        <item quantity="one">Preavviso: %d giorno</item>
+        <item quantity="other">Preavviso: %d giorni</item>
+    </plurals>
+    <string name="maintenance_detail_interval_km">Si ripete ogni %1$s km</string>
+    <string name="maintenance_detail_interval_hours">Si ripete ogni %1$s h</string>
+    <plurals name="maintenance_detail_interval_days">
+        <item quantity="one">Si ripete ogni giorno</item>
+        <item quantity="other">Si ripete ogni %d giorni</item>
+    </plurals>
+    <plurals name="maintenance_detail_interval_months">
+        <item quantity="one">Si ripete ogni mese</item>
+        <item quantity="other">Si ripete ogni %d mesi</item>
+    </plurals>
+    <plurals name="maintenance_detail_interval_years">
+        <item quantity="one">Si ripete ogni anno</item>
+        <item quantity="other">Si ripete ogni %d anni</item>
+    </plurals>
+    <string name="maintenance_detail_not_periodic">Non periodica</string>
+    <string name="maintenance_detail_periodic_active">Periodica</string>
+    <string name="maintenance_detail_periodic_suspended">Periodica sospesa</string>
+    <string name="maintenance_detail_keep_ask">Alla chiusura chiede se mantenere la periodicità</string>
+    <string name="maintenance_detail_keep_auto">Alla chiusura mantiene la periodicità in automatico</string>
+    <string name="maintenance_detail_not_found_title">Manutenzione non trovata</string>
+    <string name="maintenance_detail_not_found_message">Potrebbe essere stata eliminata.</string>
 </resources>
