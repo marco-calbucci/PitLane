@@ -8,7 +8,9 @@ import it.marcocalbucci.pitlane.domain.service.IdGenerator
 import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
 import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
+import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
+import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
@@ -69,4 +71,6 @@ class AppContainer(context: Context) {
     val updateMaintenance = UpdateMaintenance(data.motorcycleRepository, data.maintenanceRepository, idGenerator, timeProvider)
     val deleteMaintenance = DeleteMaintenance(data.maintenanceRepository, timeProvider)
     val countOpenHoursDue = CountOpenHoursDue(data.maintenanceRepository)
+    val checkClosure = CheckClosure(data.motorcycleRepository, data.maintenanceRepository, data.odometerRepository, timeProvider)
+    val closeMaintenance = CloseMaintenance(checkClosure, data.maintenanceRepository, idGenerator, timeProvider)
 }

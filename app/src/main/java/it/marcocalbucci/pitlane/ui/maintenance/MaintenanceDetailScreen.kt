@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,7 @@ import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
 import it.marcocalbucci.pitlane.domain.usecase.MaintenanceDetail
+import it.marcocalbucci.pitlane.ui.components.BigActionButton
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.components.StatusBadge
@@ -54,13 +56,18 @@ import java.util.Locale
 /**
  * Detail of one maintenance (secondary screen: back arrow, no bottom bar). An open maintenance
  * shows its state and every deadline with target, distance, warning and repetition, and has the
- * menu ⋮ (Modifica, Elimina with confirmation); a closed one (no overview) shows the deadlines
- * without state and has no menu. [onDeleted] is called once the deletion is written.
+ * button "Chiudi" and the menu ⋮ (Modifica, Elimina with confirmation); a closed one (no overview)
+ * shows the deadlines without state and has neither. Hours rows are hidden when the motorcycle does
+ * not use hours. [onDeleted] is called once the deletion is written. With [closureStarted] a
+ * maintenance that turns closed is not drawn: the screen is about to be left.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaintenanceDetailScreen(
     state: MaintenanceDetailState,
+    usesHours: Boolean,
+    closureStarted: Boolean,
+    onCloseMaintenance: () -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -116,6 +123,17 @@ fun MaintenanceDetailScreen(
                 },
             )
         },
+        bottomBar = {
+            if (open != null && !open.deleting) {
+                BigActionButton(
+                    text = stringResource(R.string.maintenance_action_close),
+                    onClick = onCloseMaintenance,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        },
     ) { padding ->
         when (state) {
             MaintenanceDetailState.Loading,
@@ -135,13 +153,19 @@ fun MaintenanceDetailScreen(
                 )
             }
 
-            is MaintenanceDetailState.Loaded -> DetailContent(
-                detail = state.detail,
-                deleteFailed = state.deleteFailed,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            )
+            is MaintenanceDetailState.Loaded ->
+                if (closureStarted && state.detail.entry.maintenance.status == MaintenanceStatus.Closed) {
+                    Box(modifier = Modifier.fillMaxSize().padding(padding))
+                } else {
+                    DetailContent(
+                        detail = state.detail,
+                        usesHours = usesHours,
+                        deleteFailed = state.deleteFailed,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                    )
+                }
         }
     }
 
@@ -172,6 +196,7 @@ private fun deleteMessageText(detail: MaintenanceDetail): String {
 @Composable
 private fun DetailContent(
     detail: MaintenanceDetail,
+    usesHours: Boolean,
     deleteFailed: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -179,8 +204,10 @@ private fun DetailContent(
     val maintenance = detail.entry.maintenance
     val overview = detail.overview
     // Open: rows from the most to the least urgent, with their state. Closed: plain rows.
-    val rows: List<Pair<MaintenanceDue, DueEvaluation?>> =
+    val allRows: List<Pair<MaintenanceDue, DueEvaluation?>> =
         overview?.dues?.map { it.due to it } ?: detail.entry.dues.map { it to null }
+    // Hours switched off: their rows stay saved but are not shown.
+    val rows = allRows.filter { (due, _) -> usesHours || due.unit != DueUnit.Hours }
 
     Column(
         modifier = modifier
@@ -207,11 +234,13 @@ private fun DetailContent(
             }
         }
 
-        SectionTitle(stringResource(R.string.maintenance_section_dues))
-        Column {
-            rows.forEachIndexed { index, (due, evaluation) ->
-                if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                DueRow(due = due, evaluation = evaluation, locale = locale)
+        if (rows.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.maintenance_section_dues))
+            Column {
+                rows.forEachIndexed { index, (due, evaluation) ->
+                    if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    DueRow(due = due, evaluation = evaluation, locale = locale)
+                }
             }
         }
 

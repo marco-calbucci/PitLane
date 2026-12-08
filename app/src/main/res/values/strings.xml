@@ -229,6 +229,30 @@
     <string name="maintenance_delete_confirm">Elimina</string>
     <string name="maintenance_delete_failed">Eliminazione non riuscita. Riprova.</string>
 
+    <!-- Manutenzioni: chiusura (5e-1) -->
+    <string name="maintenance_action_close">Chiudi</string>
+    <string name="closure_title">Chiudi manutenzione</string>
+    <string name="closure_confirm_title">Conferma chiusura</string>
+    <string name="closure_field_date">Data di chiusura</string>
+    <string name="closure_next">Avanti</string>
+    <string name="closure_summary_date">Fatta il %1$s</string>
+    <string name="closure_next_if_kept">Prossima scadenza, se mantieni</string>
+    <string name="closure_next_auto">Prossima scadenza</string>
+    <string name="closure_lost_hours_missing_ask">Non hai inserito le ore: se mantieni la periodicità, la ripetizione a ore andrà persa.</string>
+    <string name="closure_lost_hours_missing_auto">Non hai inserito le ore: la ripetizione a ore andrà persa.</string>
+    <string name="closure_lost_hours_unused_ask">Questa moto non conta le ore: se mantieni la periodicità, la ripetizione a ore andrà persa.</string>
+    <string name="closure_lost_hours_unused_auto">Questa moto non conta le ore: la ripetizione a ore andrà persa.</string>
+    <string name="closure_no_next_missing">Senza le ore non si può calcolare la prossima scadenza. Inseriscile, oppure chiudi e sospendi la periodicità.</string>
+    <string name="closure_no_next_unused">Questa moto non conta le ore, quindi non si può calcolare la prossima scadenza. Puoi chiudere e sospendere la periodicità.</string>
+    <string name="closure_update_counter">Aggiorna anche il contatore</string>
+    <string name="closure_counter_lower">Valore più basso dell\'ultima lettura: %1$s.</string>
+    <string name="closure_keep">Chiudi e mantieni</string>
+    <string name="closure_suspend">Chiudi e sospendi</string>
+    <string name="closure_back">Indietro</string>
+    <string name="closure_back_add_hours">Inserisci le ore</string>
+    <string name="closure_not_open">Questa manutenzione non è più aperta.</string>
+    <string name="closure_failed">Chiusura non riuscita. Riprova.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

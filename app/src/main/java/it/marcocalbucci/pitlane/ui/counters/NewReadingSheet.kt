@@ -213,8 +213,9 @@ private fun ReadingFormContent(
     }
 }
 
+/** Date picker without future dates, shared with the closure of a maintenance. */
 @Composable
-private fun ReadingDatePickerDialog(
+internal fun ReadingDatePickerDialog(
     selected: LocalDate,
     today: LocalDate,
     onConfirm: (LocalDate) -> Unit,
@@ -333,13 +334,13 @@ private fun lowerFlagsText(flags: LowerFlags): String = stringResource(
     },
 )
 
-private fun kmErrorText(error: ReadingFormError): Int = when (error) {
+internal fun kmErrorText(error: ReadingFormError): Int = when (error) {
     ReadingFormError.KmTooHigh -> R.string.reading_error_km_too_high
     ReadingFormError.KmInvalid -> R.string.reading_error_km_invalid
     else -> R.string.reading_error_km_empty
 }
 
-private fun hoursErrorText(error: ReadingFormError): Int = when (error) {
+internal fun hoursErrorText(error: ReadingFormError): Int = when (error) {
     ReadingFormError.HoursTooHigh -> R.string.reading_error_hours_too_high
     else -> R.string.reading_error_hours_invalid
 }

@@ -35,6 +35,8 @@ import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
 import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
 import it.marcocalbucci.pitlane.ui.counters.NewReadingSheet
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.ClosureSheet
+import it.marcocalbucci.pitlane.ui.maintenance.ClosureViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailScreen
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormSheet
@@ -178,8 +180,17 @@ private fun MainContent(
                 val detailState by detailViewModel.state.collectAsStateWithLifecycle()
                 // Token of the open edit panel (null = closed): a new one at every opening.
                 var editSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+                // Same for the closure panel. The token stays after a closure, until the screen is gone.
+                var closeSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+                var closureDone by rememberSaveable { mutableStateOf(false) }
                 MaintenanceDetailScreen(
                     state = detailState,
+                    usesHours = state.active.usesHours,
+                    closureStarted = closeSheetKey != null,
+                    onCloseMaintenance = {
+                        closureDone = false
+                        closeSheetKey = UUID.randomUUID().toString()
+                    },
                     onBack = { navController.popBackStack() },
                     onEdit = { editSheetKey = UUID.randomUUID().toString() },
                     onDelete = detailViewModel::delete,
@@ -196,6 +207,22 @@ private fun MainContent(
                         viewModel = editViewModel,
                         usesHours = state.active.usesHours,
                         onDismissRequest = { editSheetKey = null },
+                    )
+                }
+                closeSheetKey?.takeIf { !closureDone }?.let { sheetKey ->
+                    val closureViewModel: ClosureViewModel = viewModel(
+                        key = "maintenance-close-${state.active.id}-${state.active.usesHours}-${route.id}-$sheetKey",
+                        factory = ClosureViewModel.factory(container, state.active, route.id),
+                    )
+                    ClosureSheet(
+                        viewModel = closureViewModel,
+                        usesHours = state.active.usesHours,
+                        onDismissRequest = { closeSheetKey = null },
+                        // Back to the Home or the list, whichever opened the detail.
+                        onClosed = {
+                            closureDone = true
+                            navController.popBackStack<MaintenanceDetailRoute>(inclusive = true)
+                        },
                     )
                 }
             }
