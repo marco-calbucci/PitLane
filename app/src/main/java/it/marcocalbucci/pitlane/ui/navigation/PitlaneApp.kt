@@ -41,8 +41,12 @@ import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailScreen
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceDetailViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormSheet
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceFormViewModel
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceHistoryTab
+import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceHistoryViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceListViewModel
 import it.marcocalbucci.pitlane.ui.maintenance.MaintenanceScreen
+import it.marcocalbucci.pitlane.ui.maintenance.ReactivationSheet
+import it.marcocalbucci.pitlane.ui.maintenance.ReactivationViewModel
 import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
 import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
@@ -161,13 +165,30 @@ private fun MainContent(
                     key = "maintenance-list-${state.active.id}-${state.active.usesHours}",
                     factory = MaintenanceListViewModel.factory(container, state.active),
                 )
-                val items by listViewModel.items.collectAsStateWithLifecycle()
+                val listState by listViewModel.state.collectAsStateWithLifecycle()
                 MaintenanceScreen(
                     motorcycleName = state.active.name,
-                    entries = items,
+                    state = listState,
                     onOpenSelector = { selectorOpen = true },
                     onAdd = openMaintenanceSheet,
                     onOpen = openMaintenance,
+                    // Built only while the tab is shown; the filters live as long as the section.
+                    history = {
+                        val historyViewModel: MaintenanceHistoryViewModel = viewModel(
+                            key = "maintenance-history-${state.active.id}",
+                            factory = MaintenanceHistoryViewModel.factory(container, state.active.id),
+                        )
+                        val historyState by historyViewModel.state.collectAsStateWithLifecycle()
+                        MaintenanceHistoryTab(
+                            state = historyState,
+                            usesHours = state.active.usesHours,
+                            today = today,
+                            onTitleChange = historyViewModel::onTitleChange,
+                            onFromChange = historyViewModel::onFromChange,
+                            onToChange = historyViewModel::onToChange,
+                            onClearFilters = historyViewModel::clearFilters,
+                        )
+                    },
                 )
             }
             composable<MaintenanceDetailRoute> { entry ->
@@ -183,6 +204,9 @@ private fun MainContent(
                 // Same for the closure panel. The token stays after a closure, until the screen is gone.
                 var closeSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
                 var closureDone by rememberSaveable { mutableStateOf(false) }
+                // And for the reactivation panel of a suspended one.
+                var reactivationSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
+                var reactivationDone by rememberSaveable { mutableStateOf(false) }
                 MaintenanceDetailScreen(
                     state = detailState,
                     usesHours = state.active.usesHours,
@@ -190,6 +214,11 @@ private fun MainContent(
                     onCloseMaintenance = {
                         closureDone = false
                         closeSheetKey = UUID.randomUUID().toString()
+                    },
+                    reactivationStarted = reactivationSheetKey != null,
+                    onReactivate = {
+                        reactivationDone = false
+                        reactivationSheetKey = UUID.randomUUID().toString()
                     },
                     onBack = { navController.popBackStack() },
                     onEdit = { editSheetKey = UUID.randomUUID().toString() },
@@ -221,6 +250,21 @@ private fun MainContent(
                         // Back to the Home or the list, whichever opened the detail.
                         onClosed = {
                             closureDone = true
+                            navController.popBackStack<MaintenanceDetailRoute>(inclusive = true)
+                        },
+                    )
+                }
+                reactivationSheetKey?.takeIf { !reactivationDone }?.let { sheetKey ->
+                    val reactivationViewModel: ReactivationViewModel = viewModel(
+                        key = "maintenance-reactivate-${state.active.id}-${state.active.usesHours}-${route.id}-$sheetKey",
+                        factory = ReactivationViewModel.factory(container, route.id),
+                    )
+                    ReactivationSheet(
+                        viewModel = reactivationViewModel,
+                        usesHours = state.active.usesHours,
+                        onDismissRequest = { reactivationSheetKey = null },
+                        onReactivated = {
+                            reactivationDone = true
                             navController.popBackStack<MaintenanceDetailRoute>(inclusive = true)
                         },
                     )

@@ -18,9 +18,11 @@ import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceDetail
+import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceHistory
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
@@ -73,4 +75,12 @@ class AppContainer(context: Context) {
     val countOpenHoursDue = CountOpenHoursDue(data.maintenanceRepository)
     val checkClosure = CheckClosure(data.motorcycleRepository, data.maintenanceRepository, data.odometerRepository, timeProvider)
     val closeMaintenance = CloseMaintenance(checkClosure, data.maintenanceRepository, idGenerator, timeProvider)
+    val reactivateMaintenance = ReactivateMaintenance(
+        data.motorcycleRepository,
+        data.maintenanceRepository,
+        data.odometerRepository,
+        idGenerator,
+        timeProvider,
+    )
+    val observeMaintenanceHistory = ObserveMaintenanceHistory(data.maintenanceRepository)
 }

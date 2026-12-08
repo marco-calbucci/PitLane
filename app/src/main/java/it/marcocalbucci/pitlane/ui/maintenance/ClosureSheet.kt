@@ -421,8 +421,9 @@ private fun valuesText(kmM: Long, hoursS: Long?, locale: Locale): String {
     return listOfNotNull(km, hours).joinToString(" · ")
 }
 
+/** A deadline that would be created. Shared with the reactivation panel. */
 @Composable
-private fun nextDueText(due: DueInput, locale: Locale): String = when (due.unit) {
+internal fun nextDueText(due: DueInput, locale: Locale): String = when (due.unit) {
     DueUnit.Date -> stringResource(
         R.string.maintenance_detail_target_date,
         due.targetDate?.let(OdometerFormat::formatDate).orEmpty(),

@@ -253,6 +253,50 @@
     <string name="closure_not_open">Questa manutenzione non è più aperta.</string>
     <string name="closure_failed">Chiusura non riuscita. Riprova.</string>
 
+    <!-- Manutenzioni: sospese, riattivazione, storico (5e-2) -->
+    <string name="maintenance_tab_todo">Da fare</string>
+    <string name="maintenance_tab_history">Storico</string>
+    <string name="maintenance_suspended_header">Periodiche sospese (%1$d)</string>
+    <string name="cd_expanded">Aperta</string>
+    <string name="cd_collapsed">Chiusa</string>
+    <string name="maintenance_action_reactivate">Riattiva</string>
+    <string name="maintenance_action_remove_periodicity">Rimuovi periodicità</string>
+    <string name="maintenance_remove_periodicity_title">Rimuovere la periodicità?</string>
+    <string name="maintenance_remove_periodicity_message">«%1$s» sparirà dalle periodiche sospese e non potrai riattivarla. Lo storico resta.</string>
+    <string name="maintenance_remove_periodicity_confirm">Rimuovi</string>
+    <string name="maintenance_remove_periodicity_failed">Rimozione non riuscita. Riprova.</string>
+    <string name="reactivation_title">Riattiva manutenzione</string>
+    <string name="reactivation_now_title">Se la devi fare subito</string>
+    <string name="reactivation_after_title">Se ripartire dopo l\'intervallo</string>
+    <string name="reactivation_now_action">Fare subito</string>
+    <string name="reactivation_after_action">Dopo l\'intervallo</string>
+    <string name="reactivation_not_computable">Non si può calcolare nessuna scadenza, quindi non si può riattivare.</string>
+    <string name="reactivation_no_repetition">Non ci sono ripetizioni da cui ripartire.</string>
+    <string name="reactivation_why_km_missing">Km: manca una lettura. Aggiorna i contatori e riprova.</string>
+    <string name="reactivation_why_hours_missing">Ore: manca una lettura. Aggiorna i contatori e riprova.</string>
+    <string name="reactivation_why_hours_unused">Ore: questa moto non conta le ore. Attivale nella scheda della moto e riprova.</string>
+    <string name="reactivation_lost_km_missing">Manca una lettura dei km: la ripetizione a km andrà persa.</string>
+    <string name="reactivation_lost_hours_missing">Manca una lettura delle ore: la ripetizione a ore andrà persa.</string>
+    <string name="reactivation_lost_hours_unused">Questa moto non conta le ore: la ripetizione a ore andrà persa.</string>
+    <string name="reactivation_not_suspended">Questa manutenzione non è più sospesa.</string>
+    <string name="reactivation_failed">Riattivazione non riuscita. Riprova.</string>
+    <string name="history_empty_title">Nessuna chiusura</string>
+    <string name="history_empty_message">Le manutenzioni che chiudi compaiono qui.</string>
+    <string name="history_filter_all">Tutte le manutenzioni</string>
+    <string name="history_filter_from_empty">Dal</string>
+    <string name="history_filter_to_empty">Al</string>
+    <string name="history_filter_from">Dal %1$s</string>
+    <string name="history_filter_to">Al %1$s</string>
+    <string name="cd_clear_from">Togli la data iniziale</string>
+    <string name="cd_clear_to">Togli la data finale</string>
+    <string name="history_filter_clear">Azzera filtri</string>
+    <string name="history_no_results">Nessuna chiusura con questi filtri.</string>
+    <string name="history_invalid_period">La data «Dal» è successiva alla data «Al».</string>
+    <string name="history_periodicity_kept">Periodicità mantenuta</string>
+    <string name="history_periodicity_suspended">Periodicità sospesa</string>
+    <string name="history_work_linked">Lavoro collegato</string>
+    <string name="history_work_deleted">lavoro eliminato</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

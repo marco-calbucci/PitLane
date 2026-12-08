@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
+import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.Motorcycle
+import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenanceResult
 import it.marcocalbucci.pitlane.domain.usecase.MaintenanceDetail
@@ -29,15 +31,15 @@ sealed interface MaintenanceDetailState {
         val deleteFailed: Boolean = false,
     ) : MaintenanceDetailState
 
-    /** Deleted from this screen: it has to be closed. */
+    /** Deleted (or periodicity removed) from this screen: it has to be closed. */
     data object Deleted : MaintenanceDetailState
 }
 
 private enum class Deletion { Idle, Running, Done, Failed }
 
 /**
- * One maintenance of one motorcycle, with its deletion. Scope: the back stack entry of the detail
- * route. `Loading` is the initial value, so a missing maintenance is never announced before the
+ * One maintenance of one motorcycle, with its deletion (for a suspended one: the removal of the
+ * periodicity). Scope: the back stack entry of the detail route. `Loading` is the initial value, so a missing maintenance is never announced before the
  * first emission of the use case; while deleting, the vanished maintenance is not announced either.
  */
 class MaintenanceDetailViewModel(
@@ -51,9 +53,13 @@ class MaintenanceDetailViewModel(
 
     val state: StateFlow<MaintenanceDetailState> =
         combine(observeDetail(motorcycle, maintenanceId), deletion) { detail, deletion ->
+            // While the periodicity is being removed, the changed maintenance is not drawn.
+            val removed = deletion == Deletion.Running && detail != null &&
+                detail.entry.maintenance.status == MaintenanceStatus.Closed &&
+                detail.entry.maintenance.periodicity == Periodicity.None
             when {
                 deletion == Deletion.Done -> MaintenanceDetailState.Deleted
-                detail != null -> MaintenanceDetailState.Loaded(
+                detail != null && !removed -> MaintenanceDetailState.Loaded(
                     detail = detail,
                     deleting = deletion == Deletion.Running,
                     deleteFailed = deletion == Deletion.Failed,

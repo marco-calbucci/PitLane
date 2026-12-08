@@ -56,10 +56,12 @@ import java.util.Locale
 /**
  * Detail of one maintenance (secondary screen: back arrow, no bottom bar). An open maintenance
  * shows its state and every deadline with target, distance, warning and repetition, and has the
- * button "Chiudi" and the menu ⋮ (Modifica, Elimina with confirmation); a closed one (no overview)
- * shows the deadlines without state and has neither. Hours rows are hidden when the motorcycle does
- * not use hours. [onDeleted] is called once the deletion is written. With [closureStarted] a
- * maintenance that turns closed is not drawn: the screen is about to be left.
+ * button "Chiudi" and the menu ⋮ (Modifica, Elimina with confirmation). A closed one (no overview)
+ * shows the deadlines without state; if its periodicity is suspended it has the button "Riattiva"
+ * and the menu ⋮ (Rimuovi periodicità). The history closes the screen. Hours are hidden when the
+ * motorcycle does not use them. [onDelete] deletes or removes the periodicity, [onDeleted] is
+ * called once that is written. With [closureStarted] or [reactivationStarted] a maintenance
+ * changed by that action is not drawn: the screen is about to be left.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +70,8 @@ fun MaintenanceDetailScreen(
     usesHours: Boolean,
     closureStarted: Boolean,
     onCloseMaintenance: () -> Unit,
+    reactivationStarted: Boolean,
+    onReactivate: () -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -78,6 +82,10 @@ fun MaintenanceDetailScreen(
     // The loaded maintenance, only if it can be edited and deleted.
     val open = (state as? MaintenanceDetailState.Loaded)
         ?.takeIf { it.detail.entry.maintenance.status == MaintenanceStatus.Open }
+    // The loaded maintenance, only if it is a suspended periodic one.
+    val suspended = (state as? MaintenanceDetailState.Loaded)
+        ?.takeIf { it.detail.entry.maintenance.periodicity == Periodicity.Suspended }
+    val actionable = open ?: suspended
 
     LaunchedEffect(state == MaintenanceDetailState.Deleted) {
         if (state == MaintenanceDetailState.Deleted) onDeleted()
@@ -96,23 +104,35 @@ fun MaintenanceDetailScreen(
                     }
                 },
                 actions = {
-                    if (open != null) {
-                        IconButton(onClick = { menuOpen = true }, enabled = !open.deleting) {
+                    if (actionable != null) {
+                        IconButton(onClick = { menuOpen = true }, enabled = !actionable.deleting) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
                                 contentDescription = stringResource(R.string.cd_more_options),
                             )
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            if (open != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.maintenance_action_edit)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onEdit()
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.maintenance_action_edit)) },
-                                onClick = {
-                                    menuOpen = false
-                                    onEdit()
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (open != null) {
+                                                R.string.maintenance_action_delete
+                                            } else {
+                                                R.string.maintenance_action_remove_periodicity
+                                            },
+                                        ),
+                                    )
                                 },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.maintenance_action_delete)) },
                                 onClick = {
                                     menuOpen = false
                                     confirmingDelete = true
@@ -124,10 +144,12 @@ fun MaintenanceDetailScreen(
             )
         },
         bottomBar = {
-            if (open != null && !open.deleting) {
+            if (actionable != null && !actionable.deleting) {
                 BigActionButton(
-                    text = stringResource(R.string.maintenance_action_close),
-                    onClick = onCloseMaintenance,
+                    text = stringResource(
+                        if (open != null) R.string.maintenance_action_close else R.string.maintenance_action_reactivate,
+                    ),
+                    onClick = if (open != null) onCloseMaintenance else onReactivate,
                     modifier = Modifier
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -153,8 +175,11 @@ fun MaintenanceDetailScreen(
                 )
             }
 
-            is MaintenanceDetailState.Loaded ->
-                if (closureStarted && state.detail.entry.maintenance.status == MaintenanceStatus.Closed) {
+            is MaintenanceDetailState.Loaded -> {
+                val maintenance = state.detail.entry.maintenance
+                val leaving = (closureStarted && maintenance.status == MaintenanceStatus.Closed) ||
+                    (reactivationStarted && maintenance.periodicity == Periodicity.None)
+                if (leaving) {
                     Box(modifier = Modifier.fillMaxSize().padding(padding))
                 } else {
                     DetailContent(
@@ -166,14 +191,20 @@ fun MaintenanceDetailScreen(
                             .padding(padding),
                     )
                 }
+            }
         }
     }
 
-    if (confirmingDelete && open != null) {
+    if (confirmingDelete && actionable != null) {
+        val removal = MaintenanceDeleteMessage.of(actionable.detail).onlyPeriodicity
         ConfirmSheet(
-            title = stringResource(R.string.maintenance_delete_title),
-            message = deleteMessageText(open.detail),
-            confirmLabel = stringResource(R.string.maintenance_delete_confirm),
+            title = stringResource(
+                if (removal) R.string.maintenance_remove_periodicity_title else R.string.maintenance_delete_title,
+            ),
+            message = deleteMessageText(actionable.detail),
+            confirmLabel = stringResource(
+                if (removal) R.string.maintenance_remove_periodicity_confirm else R.string.maintenance_delete_confirm,
+            ),
             onConfirm = {
                 confirmingDelete = false
                 onDelete()
@@ -187,6 +218,9 @@ fun MaintenanceDetailScreen(
 @Composable
 private fun deleteMessageText(detail: MaintenanceDetail): String {
     val message = MaintenanceDeleteMessage.of(detail)
+    if (message.onlyPeriodicity) {
+        return stringResource(R.string.maintenance_remove_periodicity_message, detail.entry.maintenance.title)
+    }
     val base = stringResource(R.string.maintenance_delete_message, detail.entry.maintenance.title)
     val periodic = if (message.periodic) stringResource(R.string.maintenance_delete_message_periodic) else null
     val history = if (message.ownHistory) stringResource(R.string.maintenance_delete_message_history) else null
@@ -217,7 +251,13 @@ private fun DetailContent(
     ) {
         if (deleteFailed) {
             Text(
-                text = stringResource(R.string.maintenance_delete_failed),
+                text = stringResource(
+                    if (maintenance.periodicity == Periodicity.Suspended) {
+                        R.string.maintenance_remove_periodicity_failed
+                    } else {
+                        R.string.maintenance_delete_failed
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -273,6 +313,16 @@ private fun DetailContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        if (detail.history.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.maintenance_tab_history))
+            Column {
+                detail.history.forEachIndexed { index, entry ->
+                    if (index > 0) HorizontalDivider()
+                    HistoryRow(entry = entry, usesHours = usesHours)
+                }
             }
         }
     }

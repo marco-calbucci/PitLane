@@ -21,7 +21,16 @@ class MaintenanceDeleteMessageTest {
         history: List<HistoryEntry> = emptyList(),
     ) = MaintenanceDetail(
         entry = MaintenanceWithDues(
-            Maintenance("m", "moto", "Olio", null, MaintenanceStatus.Open, periodicity, true, now),
+            Maintenance(
+                "m",
+                "moto",
+                "Olio",
+                null,
+                if (periodicity == Periodicity.Suspended) MaintenanceStatus.Closed else MaintenanceStatus.Open,
+                periodicity,
+                true,
+                now,
+            ),
             emptyList(),
         ),
         overview = null,
@@ -58,6 +67,14 @@ class MaintenanceDeleteMessageTest {
         assertEquals(
             MaintenanceDeleteMessage(periodic = false, ownHistory = true),
             MaintenanceDeleteMessage.of(detail(history = listOf(row("previous"), row("m")))),
+        )
+    }
+
+    @Test
+    fun removingASuspendedPeriodicityKeepsTheHistory() {
+        assertEquals(
+            MaintenanceDeleteMessage(periodic = false, ownHistory = false, onlyPeriodicity = true),
+            MaintenanceDeleteMessage.of(detail(Periodicity.Suspended, listOf(row("m")))),
         )
     }
 
