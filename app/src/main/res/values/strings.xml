@@ -267,7 +267,7 @@
     <string name="maintenance_remove_periodicity_failed">Rimozione non riuscita. Riprova.</string>
     <string name="reactivation_title">Riattiva manutenzione</string>
     <string name="reactivation_now_title">Se la devi fare subito</string>
-    <string name="reactivation_after_title">Se ripartire dopo l\'intervallo</string>
+    <string name="reactivation_after_title">Se riparti dopo l\'intervallo</string>
     <string name="reactivation_now_action">Fare subito</string>
     <string name="reactivation_after_action">Dopo l\'intervallo</string>
     <string name="reactivation_not_computable">Non si può calcolare nessuna scadenza, quindi non si può riattivare.</string>

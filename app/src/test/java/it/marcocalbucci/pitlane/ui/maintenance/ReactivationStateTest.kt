@@ -95,4 +95,55 @@ class ReactivationStateTest {
         assertEquals(ReactivationBlock.NotFound, state.blocked)
         assertFalse(state.done)
     }
+
+    @Test
+    fun aMissingMotorcycleBlocksThePanel() {
+        val state = ReactivationState().withChecks(
+            both(ReactivationCheckResult.MotorcycleNotFound, ReactivationCheckResult.MotorcycleNotFound),
+        )
+        assertEquals(ReactivationBlock.NotFound, state.blocked)
+        assertFalse(state.loading)
+        assertTrue(state.options.isEmpty())
+    }
+
+    @Test
+    fun withoutRepetitionsTheSkippedSetIsEmpty() {
+        val none = ReactivationCheckResult.NoComputableDue(emptySet())
+        val state = ReactivationState().withChecks(both(none, none))
+        assertTrue(state.options.isEmpty())
+        assertEquals(emptySet<DueUnit>(), state.notComputable)
+    }
+
+    @Test
+    fun aRejectionWithNothingComputableRemovesTheChoices() {
+        val loaded = ReactivationState().withChecks(both(ready(1L), ready(2L))).copy(busy = true)
+        val state = loaded.withResult(
+            ReactivationResult.Rejected(ReactivationCheckResult.NoComputableDue(setOf(DueUnit.Km))),
+        )
+        assertTrue(state.options.isEmpty())
+        assertEquals(setOf(DueUnit.Km), state.notComputable)
+        assertFalse(state.busy)
+        assertFalse(state.done)
+    }
+
+    @Test
+    fun aRejectionBecauseNoLongerSuspendedBlocksThePanel() {
+        val loaded = ReactivationState().withChecks(both(ready(1L), ready(2L))).copy(busy = true)
+        val state = loaded.withResult(ReactivationResult.Rejected(ReactivationCheckResult.NotSuspended))
+        assertEquals(ReactivationBlock.NotSuspended, state.blocked)
+        assertTrue(state.options.isEmpty())
+        assertFalse(state.busy)
+        assertFalse(state.done)
+    }
+
+    @Test
+    fun aRejectionWithAReadyCheckIsAGenericFailure() {
+        val loaded = ReactivationState().withChecks(both(ready(1L), ready(2L))).copy(busy = true)
+        val state = loaded.withResult(ReactivationResult.Rejected(ready(1L)))
+        assertTrue(state.failed)
+        assertEquals(2, state.options.size)
+        assertNull(state.blocked)
+        assertFalse(state.busy)
+        assertFalse(state.done)
+    }
 }

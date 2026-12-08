@@ -51,7 +51,11 @@ fun ReactivationSheet(
         title = stringResource(R.string.reactivation_title),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onDismissRequest,
+                enabled = !state.busy,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         },

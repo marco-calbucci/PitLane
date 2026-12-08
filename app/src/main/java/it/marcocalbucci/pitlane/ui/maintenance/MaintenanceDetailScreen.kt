@@ -85,7 +85,8 @@ fun MaintenanceDetailScreen(
     // The loaded maintenance, only if it is a suspended periodic one.
     val suspended = (state as? MaintenanceDetailState.Loaded)
         ?.takeIf { it.detail.entry.maintenance.periodicity == Periodicity.Suspended }
-    val actionable = open ?: suspended
+    // Closing and suspending turns it into a suspended one while the screen is being left.
+    val actionable = open ?: suspended?.takeUnless { closureStarted }
 
     LaunchedEffect(state == MaintenanceDetailState.Deleted) {
         if (state == MaintenanceDetailState.Deleted) onDeleted()
