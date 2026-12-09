@@ -6,6 +6,7 @@ import it.marcocalbucci.pitlane.domain.model.Work
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.repository.FolderRepository
+import it.marcocalbucci.pitlane.domain.repository.WorkDeletionPlan
 import it.marcocalbucci.pitlane.domain.repository.WorkRepository
 import java.time.Instant
 import java.time.LocalDate
@@ -70,6 +71,11 @@ class FakeFolderRepository(
 
     var rejectWrites = false
 
+    /** A folder written by another transaction, like the one of a closure. */
+    fun insert(folder: Folder) {
+        folders.value = folders.value + folder
+    }
+
     override fun observeAll(motorcycleId: String): Flow<List<Folder>> =
         folders.map { list -> list.filter { it.motorcycleId == motorcycleId } }
 
@@ -111,11 +117,13 @@ class FakeFolderRepository(
 
 /**
  * In-memory works. [update] keeps folder, archive and creation time of the stored work, as the
- * port contract says. Readings sent to [create] are also inserted in [odometer], if given.
+ * port contract says. Readings sent to [create] are also inserted in [odometer], if given, and
+ * [softDeleteCascade] reopens in [maintenances], if given. Children of a work are not modeled.
  */
 class FakeWorkRepository(
     initial: List<WorkWithAttributes> = emptyList(),
     private val odometer: FakeOdometerRepository? = null,
+    private val maintenances: FakeMaintenanceRepository? = null,
 ) : WorkRepository {
     private val works = MutableStateFlow(initial)
 
@@ -128,6 +136,19 @@ class FakeWorkRepository(
     val createdReadings = mutableListOf<OdometerReading>()
 
     var rejectWrites = false
+
+    /** A work written by another transaction, like the one of a closure. */
+    fun insert(entry: WorkWithAttributes) {
+        works.value = works.value + entry
+    }
+
+    override suspend fun softDeleteCascade(plan: WorkDeletionPlan): Boolean {
+        if (rejectWrites || works.value.none { it.id == plan.workId }) return false
+        if (maintenances?.applyWorkDeletion(plan) == false) return false
+        writes.add("delete:${plan.workId}")
+        works.value = works.value.filterNot { it.id == plan.workId }
+        return true
+    }
 
     private fun live(motorcycleId: String) = works.value.filter { it.work.motorcycleId == motorcycleId }
 

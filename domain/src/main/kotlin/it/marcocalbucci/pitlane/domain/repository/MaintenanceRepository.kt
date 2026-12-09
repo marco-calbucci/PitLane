@@ -1,13 +1,25 @@
 package it.marcocalbucci.pitlane.domain.repository
 
+import it.marcocalbucci.pitlane.domain.model.Folder
 import it.marcocalbucci.pitlane.domain.model.HistoryEntry
 import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
 import it.marcocalbucci.pitlane.domain.model.OdometerReading
 import it.marcocalbucci.pitlane.domain.model.Periodicity
+import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
-/** A closure already decided by the domain. Everything is written in one transaction. */
+/** The work created by a closure. A null [newFolder] means that the work goes in an existing one. */
+data class LinkedWorkPlan(
+    val work: WorkWithAttributes,
+    val newFolder: Folder?,
+)
+
+/**
+ * A closure already decided by the domain. Everything is written in one transaction.
+ * With [work], [history] carries its id and the write order is folder, work, attributes, history
+ * (foreign keys). Written by the data layer from 6b-3.
+ */
 data class ClosurePlan(
     val maintenanceId: String,
     /** Periodicity left on the closed maintenance: [Periodicity.None] or [Periodicity.Suspended]. */
@@ -17,6 +29,7 @@ data class ClosurePlan(
     /** Manual reading to add (never overwrites the readings of the same date). */
     val reading: OdometerReading?,
     val now: Instant,
+    val work: LinkedWorkPlan? = null,
 )
 
 /** A reactivation already decided by the domain. */
@@ -67,8 +80,9 @@ interface MaintenanceRepository {
     suspend fun countOpenWithHoursDue(motorcycleId: String): Int
 
     /**
-     * Closes the maintenance and writes history, renewal and reading in one transaction.
-     * Returns false, writing nothing, if the maintenance is not open any more.
+     * Closes the maintenance and writes history, renewal, reading and linked work in one
+     * transaction. Returns false, writing nothing, if the maintenance is not open any more, or if
+     * the folder of the linked work (or the parent of its new folder) is no longer valid.
      */
     suspend fun applyClosure(plan: ClosurePlan): Boolean
 

@@ -185,7 +185,7 @@ class UpdateWork(
 }
 
 /** Validated inputs to attributes, positions 0..n in the order given. */
-private fun List<AttributeInput>.toAttributes(workId: String, newId: () -> String): List<WorkAttribute> =
+internal fun List<AttributeInput>.toAttributes(workId: String, newId: () -> String): List<WorkAttribute> =
     mapIndexed { index, attribute ->
         WorkAttribute(
             id = attribute.id ?: newId(),

@@ -43,6 +43,17 @@ class HistoryEntryTest {
     }
 
     @Test
+    fun linkedWorkTellsNoneAliveAndDeletedApart() {
+        assertEquals(LinkedWork.None, entry().linkedWork)
+        assertEquals(
+            LinkedWork.Alive("w-1"),
+            entry(workId = "w-1", hadLinkedWork = true, linkedWorkAlive = true).linkedWork,
+        )
+        assertEquals(LinkedWork.Deleted, entry(workId = "w-1", hadLinkedWork = true).linkedWork)
+        assertEquals(LinkedWork.Deleted, entry(workId = null, hadLinkedWork = true).linkedWork)
+    }
+
+    @Test
     fun aPurgedWorkIsShownAsDeletedForever() {
         // After the physical purge the domain clears work_id, but had_linked_work stays 1.
         assertEquals(true, entry(workId = null, hadLinkedWork = true).workDeleted)

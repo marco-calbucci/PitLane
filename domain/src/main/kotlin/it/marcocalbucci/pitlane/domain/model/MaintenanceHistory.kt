@@ -5,9 +5,20 @@ import java.time.LocalDate
 
 enum class PeriodicityChoice { NotPeriodic, Kept, Suspended }
 
+/** The work linked to a closure, as the history shows it. An archived work is [Alive]. */
+sealed interface LinkedWork {
+    data object None : LinkedWork
+
+    data class Alive(val workId: String) : LinkedWork
+
+    /** Deleted, or already purged: the row must show "lavoro eliminato". */
+    data object Deleted : LinkedWork
+}
+
 /**
- * One closure in the history. [workId] and [hadLinkedWork] stay at their defaults until works exist.
- * [linkedWorkAlive] is read from the join with `work` and is not a column of the history table.
+ * One closure in the history. [workId] and [hadLinkedWork] are set by "Crea lavoro"; the deletion
+ * of the work keeps both, and only the purge clears [workId]. [linkedWorkAlive] is read from the
+ * join with `work` and is not a column of the history table.
  */
 data class HistoryEntry(
     val id: String,
@@ -29,8 +40,15 @@ data class HistoryEntry(
         require(workId == null || hadLinkedWork)
     }
 
+    val linkedWork: LinkedWork
+        get() = when {
+            !hadLinkedWork -> LinkedWork.None
+            workId != null && linkedWorkAlive -> LinkedWork.Alive(workId)
+            else -> LinkedWork.Deleted
+        }
+
     /** True when the row must show "lavoro eliminato". */
-    val workDeleted: Boolean get() = hadLinkedWork && (workId == null || !linkedWorkAlive)
+    val workDeleted: Boolean get() = linkedWork == LinkedWork.Deleted
 
     companion object {
         /** Official order: `closed_on DESC, created_at DESC, id DESC`. */

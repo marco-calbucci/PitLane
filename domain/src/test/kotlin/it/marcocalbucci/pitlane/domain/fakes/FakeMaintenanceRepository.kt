@@ -9,8 +9,10 @@ import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.repository.ClosurePlan
+import it.marcocalbucci.pitlane.domain.repository.LinkedWorkPlan
 import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
 import it.marcocalbucci.pitlane.domain.repository.ReactivationPlan
+import it.marcocalbucci.pitlane.domain.repository.WorkDeletionPlan
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +63,9 @@ class FakeMaintenanceRepository(
 
     /** When true, [applyClosure] and [applyReactivation] refuse the plan and write nothing. */
     var rejectPlans: Boolean = false
+
+    /** Receives the linked work of an applied closure, as the single transaction would write it. */
+    var onLinkedWork: (LinkedWorkPlan) -> Unit = {}
 
     fun byId(id: String): MaintenanceWithDues? = entries.value.firstOrNull { it.id == id }
 
@@ -133,6 +138,42 @@ class FakeMaintenanceRepository(
         entries.value = entries.value.map { if (it.id == closed.id) closed else it } + listOfNotNull(plan.renewal)
         addHistory(plan.history)
         plan.reading?.let { odometer.insert(it) }
+        plan.work?.let(onLinkedWork)
+        return true
+    }
+
+    /**
+     * The maintenance side of `WorkRepository.softDeleteCascade`: checks and reopenings, plus what
+     * the join of the history would then read. The history rows themselves are not written.
+     */
+    fun applyWorkDeletion(plan: WorkDeletionPlan): Boolean {
+        val linked = history.filter { it.workId == plan.workId }
+            .map { it.maintenanceId }
+            .filter { byId(it)?.maintenance?.status == MaintenanceStatus.Closed }
+            .toSet()
+        if (linked != plan.reopenings.map { it.maintenanceId }.toSet()) return false
+        val stale = plan.reopenings.any {
+            it.periodicity == Periodicity.Active &&
+                byId(it.maintenanceId)?.maintenance?.periodicity != Periodicity.Suspended
+        }
+        if (stale) return false
+        val planned = plan.reopenings.associateBy { it.maintenanceId }
+        entries.value = entries.value.map { entry ->
+            val reopening = planned[entry.id]
+            if (reopening == null) {
+                entry
+            } else {
+                entry.copy(
+                    maintenance = entry.maintenance.copy(
+                        status = MaintenanceStatus.Open,
+                        periodicity = reopening.periodicity,
+                    ),
+                )
+            }
+        }
+        historyState.value = historyState.value.map {
+            if (it.workId == plan.workId) it.copy(linkedWorkAlive = false) else it
+        }
         return true
     }
 
