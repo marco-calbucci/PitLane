@@ -1,6 +1,5 @@
 package it.marcocalbucci.pitlane.domain.usecase
 
-import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
@@ -12,7 +11,6 @@ import it.marcocalbucci.pitlane.domain.repository.OdometerRepository
 import it.marcocalbucci.pitlane.domain.rules.LowerFlags
 import it.marcocalbucci.pitlane.domain.rules.NextDues
 import it.marcocalbucci.pitlane.domain.rules.PeriodicityRules
-import it.marcocalbucci.pitlane.domain.rules.ReadingCheck
 import it.marcocalbucci.pitlane.domain.rules.ReadingError
 import it.marcocalbucci.pitlane.domain.rules.ReadingValidator
 import it.marcocalbucci.pitlane.domain.rules.Validation
@@ -96,30 +94,6 @@ class CheckClosure(
             null
         }
         val history = odometer.history(motorcycle.id)
-        return ClosureCheckResult.Ready(ClosurePreview(entry, values, next, proposal(values, history)))
-    }
-
-    /**
-     * Proposed with no readings at all, or when km or hours are greater than the current ones and
-     * the closure date is not before the date of that reading, or when the closure gives the first
-     * hours of the motorcycle (no hours reading yet) and the closure date is not before the date of
-     * the current km reading. A lower km is still flagged in [CounterProposal.lower].
-     */
-    private fun proposal(
-        values: ReadingInput,
-        history: List<it.marcocalbucci.pitlane.domain.model.OdometerReading>,
-    ): CounterProposal? {
-        val current = CurrentReadings.from(history)
-        val km = current.km
-        val higherKm = km != null && values.readingDate >= km.readingDate && values.kmM > km.kmM
-        val hours = current.hours
-        val currentHoursS = hours?.hoursS
-        val newHoursS = values.hoursS
-        val higherHours = hours != null && currentHoursS != null && newHoursS != null &&
-            values.readingDate >= hours.readingDate && newHoursS > currentHoursS
-        val firstHours = newHoursS != null && currentHoursS == null &&
-            (km == null || values.readingDate >= km.readingDate)
-        if (current != CurrentReadings.Empty && !higherKm && !higherHours && !firstHours) return null
-        return CounterProposal(values, ReadingCheck.evaluate(values, history).lowerOnAdd)
+        return ClosureCheckResult.Ready(ClosurePreview(entry, values, next, CounterProposals.of(values, history)))
     }
 }
