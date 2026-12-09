@@ -136,7 +136,7 @@ class FakeChecklistRepository(
     }
 
     private fun change(id: String, label: String, transform: (ChecklistItem) -> ChecklistItem): Boolean {
-        if (rejectWrites || find(id) == null) return false
+        if (rejectWrites || items.value.none { it.id == id }) return false
         writes.add("$label:$id")
         items.value = items.value.map { if (it.id == id) transform(it) else it }
         return true
