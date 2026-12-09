@@ -43,6 +43,20 @@ selectSystem:
 SELECT * FROM folder
 WHERE motorcycle_id = :motorcycle_id AND is_system = 1 AND deleted_at IS NULL;
 
+-- Solo righe vive: il dominio vuole null per una cartella eliminata.
+selectLiveById:
+SELECT * FROM folder WHERE id = :id AND deleted_at IS NULL;
+
+-- Tutte le cartelle vive di una moto: cartella di sistema in alto, poi nome senza maiuscole (NOCASE
+-- vale solo per l'ASCII; l'ordine mostrato in app lo decide Folder.Order del dominio), poi id.
+selectLiveByMotorcycle:
+SELECT * FROM folder
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY is_system DESC, name COLLATE NOCASE, id;
+
+countLiveChildren:
+SELECT count(*) FROM folder WHERE parent_id = :parent_id AND deleted_at IS NULL;
+
 rename:
 UPDATE folder SET name = :name, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
 
