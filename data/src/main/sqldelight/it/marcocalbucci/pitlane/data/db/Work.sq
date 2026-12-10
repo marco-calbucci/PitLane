@@ -60,8 +60,34 @@ SELECT * FROM work
 WHERE motorcycle_id = :motorcycle_id AND archived_at IS NOT NULL AND deleted_at IS NULL
 ORDER BY archived_at DESC, id DESC;
 
-setArchived:
-UPDATE work SET archived_at = :archived_at, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+-- Idempotenti: archiviare due volte non sovrascrive archived_at, ripristinare un non archiviato non scrive.
+archive:
+UPDATE work SET archived_at = :archived_at, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL AND archived_at IS NULL;
+
+restore:
+UPDATE work SET archived_at = NULL, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL AND archived_at IS NOT NULL;
+
+-- Solo righe vive: il dominio vuole null per un lavoro eliminato.
+selectLiveById:
+SELECT * FROM work WHERE id = :id AND deleted_at IS NULL;
+
+-- Un lavoro vivo con i suoi attributi vivi; senza attributi resta una riga con le colonne a NULL.
+selectLiveWithAttributes:
+SELECT w.id, w.motorcycle_id, w.folder_id, w.title, w.notes, w.status, w.km_m, w.hours_s, w.work_date,
+       w.archived_at, w.created_at,
+       a.id AS attribute_id, a.name, a.value_type, a.value_date, a.value_number, a.value_text, a.unit, a.position
+FROM work w
+LEFT JOIN work_attribute a ON a.work_id = w.id AND a.deleted_at IS NULL
+WHERE w.id = :id AND w.deleted_at IS NULL
+ORDER BY a.position, a.id;
+
+-- Mai cartella, moto, archiviazione o creazione.
+updateFields:
+UPDATE work SET title = :title, notes = :notes, status = :status, km_m = :km_m, hours_s = :hours_s,
+    work_date = :work_date, updated_at = :now
+WHERE id = :id AND deleted_at IS NULL;
 
 setStatus:
 UPDATE work SET status = :status, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
