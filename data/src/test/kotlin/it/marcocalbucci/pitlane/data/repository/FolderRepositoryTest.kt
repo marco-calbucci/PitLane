@@ -5,13 +5,14 @@ import it.marcocalbucci.pitlane.data.db.TestDatabase
 import it.marcocalbucci.pitlane.domain.model.Folder
 import java.time.Instant
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -160,8 +161,14 @@ class FolderRepositoryTest {
     @Test
     fun observeAllEmitsAgainAfterAWrite() {
         runBlocking {
-            val emissions = async { repo.observeAll("m1").take(2).toList() }
-            yield()
+            val firstReceived = CompletableDeferred<Unit>()
+            val emissions = async {
+                repo.observeAll("m1")
+                    .onEach { firstReceived.complete(Unit) }
+                    .take(2)
+                    .toList()
+            }
+            withTimeout(5_000) { firstReceived.await() }
 
             repo.create(folder("a"), now)
 
@@ -286,14 +293,24 @@ class FolderRepositoryTest {
     fun moveTerminatesOnACycleAlreadyInTheData() {
         runBlocking {
             raw("x")
-            raw("y", parent = "x")
-            raw("r")
-            // A cycle created by hand, as a bad import could: x -> y -> x.
+            raw("y")
+            raw("z")
+            // A cycle created by hand, as a bad import could: x -> y -> z -> x (each value is the parent).
             db.exec("UPDATE folder SET parent_id = 'y' WHERE id = 'x'")
+            db.exec("UPDATE folder SET parent_id = 'z' WHERE id = 'y'")
+            db.exec("UPDATE folder SET parent_id = 'x' WHERE id = 'z'")
 
-            assertEquals(false, repo.move("x", "y", now))
-            assertEquals(true, repo.move("r", "x", now))
-            assertEquals("x", parentOf("r"))
+            // Current parent is y: true, and nothing is written, even inside the cycle.
+            assertEquals(true, repo.move("x", "y", now))
+            // Different parent inside the cycle: refused, nothing is written.
+            assertEquals(false, repo.move("x", "z", now))
+
+            assertEquals("y", parentOf("x"))
+            assertEquals("z", parentOf("y"))
+            assertEquals("x", parentOf("z"))
+            for (id in listOf("x", "y", "z")) {
+                assertEquals(tsText, updatedAt(id))
+            }
         }
     }
 

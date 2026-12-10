@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
  *
  * Every write that returns a Boolean is one `transactionWithResult` that repeats the checks of the
  * use cases (live motorcycle, valid parent, system folder rules, cycles, emptiness) and returns
- * `false`, writing nothing, if they no longer hold. Only single queries run inside a transaction.
+ * `false`, writing nothing, if they no longer hold. The reads those checks need run inside the same
+ * transaction; `observeAll`, `listAll` and `find` are single queries outside any transaction.
  * An SQL exception (foreign key, CHECK, primary key) rolls everything back and is rethrown.
  *
  * A system folder is never created, renamed, moved or deleted here: it is born with the motorcycle
@@ -86,11 +87,12 @@ class SqlDelightFolderRepository(
             val folder = queries.selectLiveById(id, ::toFolder).executeAsOneOrNull()
             if (folder == null || folder.isSystem) return@transactionWithResult false
             if (!isValidContainer(folder.motorcycleId, parentId)) return@transactionWithResult false
+            if (folder.parentId == parentId) return@transactionWithResult true
             if (parentId != null) {
                 val tree = FolderTree(queries.selectLiveByMotorcycle(folder.motorcycleId, ::toFolder).executeAsList())
                 if (tree.createsCycle(id, parentId)) return@transactionWithResult false
             }
-            if (folder.parentId != parentId) queries.move(parentId, timestamp, id)
+            queries.move(parentId, timestamp, id)
             true
         }
     }
