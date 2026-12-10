@@ -118,9 +118,12 @@ class SqlDelightFolderRepository(
     }
 }
 
-/** Row mapper for `SELECT * FROM folder`; the generated row type is never named here. */
+/**
+ * Row mapper for `SELECT * FROM folder`; the generated row type is never named here. Internal:
+ * [SqlDelightWorkRepository] uses it to validate the destination folder.
+ */
 @Suppress("LongParameterList", "UNUSED_PARAMETER")
-private fun toFolder(
+internal fun toFolder(
     id: String,
     motorcycleId: String,
     parentId: String?,

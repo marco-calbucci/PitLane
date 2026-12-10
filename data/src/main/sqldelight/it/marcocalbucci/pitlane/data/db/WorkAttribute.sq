@@ -43,6 +43,13 @@ SELECT * FROM work_attribute
 WHERE work_id = :work_id AND deleted_at IS NULL
 ORDER BY position, id;
 
+-- Solo righe vive dello stesso lavoro; mai work_id, creazione o eliminazione.
+updateRow:
+UPDATE work_attribute SET name = :name, value_type = :value_type, value_date = :value_date,
+    value_number = :value_number, value_text = :value_text, unit = :unit, position = :position,
+    updated_at = :now
+WHERE id = :id AND work_id = :work_id AND deleted_at IS NULL;
+
 softDelete:
 UPDATE work_attribute SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
 
