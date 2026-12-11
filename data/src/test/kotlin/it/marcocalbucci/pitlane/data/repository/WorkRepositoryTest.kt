@@ -374,6 +374,37 @@ class WorkRepositoryTest {
         }
     }
 
+    @Test
+    fun aFailingAttributeRollsBackTheWholeUpdate() {
+        runBlocking {
+            db.execAll(
+                Fx.work(),
+                Fx.attribute(),
+                Fx.attribute(id = "'a2'", name = "'Nota'", position = "1"),
+                Fx.work(id = "'w2'"),
+                Fx.attribute(id = "'b1'", workId = "'w2'"),
+            )
+            // a2 is removed, a1 changes, b1 belongs to w2: its insert fails on the primary key.
+            val entry = WorkWithAttributes(
+                work(title = "Altro", createdAt = stored),
+                listOf(
+                    attribute("a1", AttributeValue.TextValue("x"), 0, name = "Coppia"),
+                    attribute("b1", AttributeValue.TextValue("y"), 1),
+                ),
+            )
+
+            val error = runCatching { repo.update(entry, now) }.exceptionOrNull()
+
+            assertTrue("expected an SQL error", error != null)
+            assertEquals("Catena", workField("w1", "title"))
+            assertEquals(tsText, workField("w1", "updated_at"))
+            assertEquals("number", attributeField("a1", "value_type"))
+            assertEquals(tsText, attributeField("a1", "updated_at"))
+            assertNull(attributeField("a2", "deleted_at"))
+            assertEquals("w2", attributeField("b1", "work_id"))
+        }
+    }
+
     // --- status ---
 
     @Test

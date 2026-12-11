@@ -30,7 +30,8 @@ import kotlinx.coroutines.withContext
  * work, live motorcycle, valid destination folder through [FolderRules.destinationError]) and
  * returns `false`, writing nothing, if they no longer hold. A write that would change nothing
  * (same status, same folder, same archive state, identical attribute) returns `true` without
- * writing, so `updated_at` moves only on a real change. An SQL exception (foreign key, CHECK,
+ * writing, so their `updated_at` stays. `update` always rewrites the work row and its
+ * `updated_at`; only unchanged attributes are skipped. An SQL exception (foreign key, CHECK,
  * primary key) rolls everything back and is rethrown.
  *
  * `update`, `move`, `setStatus` and `setArchived` also work on archived works.

@@ -14,4 +14,13 @@ build/
 .cxx
 local.properties
 _ai/
-.kotlin/
+.kotlin/ 
+# IDE e file locali 
+.idea/ 
+ 
+# Segreti e firme Android 
+.env 
+.env.* 
+*.jks 
+*.keystore 
+google-services.json
