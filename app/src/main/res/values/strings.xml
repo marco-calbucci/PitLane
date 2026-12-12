@@ -297,6 +297,12 @@
     <string name="history_work_linked">Lavoro collegato</string>
     <string name="history_work_deleted">lavoro eliminato</string>
 
+    <!-- Lavori: navigazione e lista (6c-1) -->
+    <string name="works_root">Lavori</string>
+    <string name="works_open_folder">Apri la cartella</string>
+    <string name="works_empty_title">Cartella vuota</string>
+    <string name="works_empty_message">Qui non ci sono cartelle né lavori.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

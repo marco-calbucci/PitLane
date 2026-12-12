@@ -58,6 +58,8 @@ import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.works.WorksExplorerViewModel
+import it.marcocalbucci.pitlane.ui.works.WorksScreen
 import java.util.UUID
 
 /**
@@ -271,10 +273,19 @@ private fun MainContent(
                 }
             }
             composable<WorksRoute> {
-                SectionPlaceholderScreen(
-                    destination = TopLevelDestination.Works,
-                    motoName = state.active.name,
+                // Not keyed on the moto: one explorer per back stack entry, which resets itself.
+                val worksViewModel: WorksExplorerViewModel = viewModel(
+                    factory = WorksExplorerViewModel.factory(container),
+                )
+                val worksState by worksViewModel.state.collectAsStateWithLifecycle()
+                WorksScreen(
+                    motorcycleName = state.active.name,
+                    // Never the folder of the previous motorcycle, not even for a frame.
+                    state = worksState?.takeIf { it.motorcycleId == state.active.id },
                     onOpenSelector = { selectorOpen = true },
+                    onOpenFolder = worksViewModel::openFolder,
+                    onOpenCrumb = worksViewModel::openCrumb,
+                    onUp = worksViewModel::goUp,
                 )
             }
             composable<RidesRoute> {

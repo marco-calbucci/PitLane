@@ -17,6 +17,7 @@ import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderContent
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceDetail
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceHistory
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
@@ -83,4 +84,6 @@ class AppContainer(context: Context) {
         timeProvider,
     )
     val observeMaintenanceHistory = ObserveMaintenanceHistory(data.maintenanceRepository)
+
+    val observeFolderContent = ObserveFolderContent(data.folderRepository, data.workRepository)
 }

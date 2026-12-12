@@ -15,22 +15,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
-/** Folder breadcrumb: every level except the current one is tappable. */
+/** Folder breadcrumb: every level except the current one is tappable. A long path shows its end. */
 @Composable
 fun FolderPath(
     segments: List<String>,
     onSegmentClick: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scrollState = rememberScrollState()
+    // Keyed on the width too: it is known only after the new path has been measured.
+    LaunchedEffect(segments, scrollState.maxValue) { scrollState.scrollTo(scrollState.maxValue) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scrollState)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
