@@ -26,7 +26,7 @@ class SetWorkStatus(
     suspend operator fun invoke(workId: String, status: WorkStatus): ChangeWorkResult {
         val entry = works.find(workId) ?: return ChangeWorkResult.WorkNotFound
         if (entry.work.status == status) return ChangeWorkResult.Changed
-        return if (works.setStatus(workId, status, time.now())) ChangeWorkResult.Changed else ChangeWorkResult.WorkNotFound
+        return if (works.setStatus(workId, status, time.now())) ChangeWorkResult.Changed else ChangeWorkResult.Rejected
     }
 }
 
@@ -55,7 +55,7 @@ class ArchiveWork(
         val entry = works.find(workId) ?: return ChangeWorkResult.WorkNotFound
         if (entry.work.archived) return ChangeWorkResult.Changed
         val now = time.now()
-        return if (works.setArchived(workId, now, now)) ChangeWorkResult.Changed else ChangeWorkResult.WorkNotFound
+        return if (works.setArchived(workId, now, now)) ChangeWorkResult.Changed else ChangeWorkResult.Rejected
     }
 }
 
@@ -67,6 +67,6 @@ class RestoreWork(
     suspend operator fun invoke(workId: String): ChangeWorkResult {
         val entry = works.find(workId) ?: return ChangeWorkResult.WorkNotFound
         if (!entry.work.archived) return ChangeWorkResult.Changed
-        return if (works.setArchived(workId, null, time.now())) ChangeWorkResult.Changed else ChangeWorkResult.WorkNotFound
+        return if (works.setArchived(workId, null, time.now())) ChangeWorkResult.Changed else ChangeWorkResult.Rejected
     }
 }

@@ -180,7 +180,7 @@ class UpdateWork(
             ),
             attributes = values.attributes.toAttributes(workId) { ids.newId() },
         )
-        return if (works.update(entry, time.now())) SaveWorkResult.Saved(entry) else SaveWorkResult.WorkNotFound
+        return if (works.update(entry, time.now())) SaveWorkResult.Saved(entry) else SaveWorkResult.Rejected
     }
 }
 

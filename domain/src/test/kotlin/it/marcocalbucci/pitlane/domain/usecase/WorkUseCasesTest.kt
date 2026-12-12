@@ -411,7 +411,7 @@ class WorkUseCasesTest {
         assertTrue(works.writes.isEmpty())
 
         works.rejectWrites = true
-        assertEquals(SaveWorkResult.WorkNotFound, updateWork(works)("w1", input()))
+        assertEquals(SaveWorkResult.Rejected, updateWork(works)("w1", input()))
     }
 
     @Test
@@ -449,14 +449,14 @@ class WorkUseCasesTest {
     }
 
     @Test
-    fun theStatusOfAMissingWorkOrAfterARejectedWriteReportsNotFound() = runBlocking {
+    fun theStatusReportsAMissingWorkAndARejectedWrite() = runBlocking {
         val works = FakeWorkRepository(listOf(stored(testWork("w1", "f1"))))
         val setStatus = SetWorkStatus(works, time)
 
         assertEquals(ChangeWorkResult.WorkNotFound, setStatus("missing", WorkStatus.Done))
 
         works.rejectWrites = true
-        assertEquals(ChangeWorkResult.WorkNotFound, setStatus("w1", WorkStatus.Done))
+        assertEquals(ChangeWorkResult.Rejected, setStatus("w1", WorkStatus.Done))
         assertEquals(WorkStatus.Todo, works.find("w1")?.work?.status)
     }
 
@@ -561,6 +561,20 @@ class WorkUseCasesTest {
 
         assertEquals(ChangeWorkResult.WorkNotFound, ArchiveWork(works, time)("missing"))
         assertEquals(ChangeWorkResult.WorkNotFound, RestoreWork(works, time)("missing"))
+    }
+
+    @Test
+    fun archiveAndRestoreReportARejectedWrite() = runBlocking {
+        val works = FakeWorkRepository(
+            listOf(stored(testWork("w1", "f1")), stored(testWork("w2", "f1", archivedAt = archivedAt))),
+        )
+        works.rejectWrites = true
+
+        assertEquals(ChangeWorkResult.Rejected, ArchiveWork(works, time)("w1"))
+        assertEquals(ChangeWorkResult.Rejected, RestoreWork(works, time)("w2"))
+        assertNull(works.find("w1")?.work?.archivedAt)
+        assertEquals(archivedAt, works.find("w2")?.work?.archivedAt)
+        assertTrue(works.writes.isEmpty())
     }
 
     // --- Observers ---
