@@ -13,13 +13,14 @@ import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.rules.DestinationError
 import it.marcocalbucci.pitlane.domain.rules.FolderError
 import java.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CreateFolder, RenameFolder, MoveFolder and DeleteFolder, with in-memory repositories. */
+/** CreateFolder, RenameFolder, MoveFolder, DeleteFolder and ObserveFolderTree, with in-memory repositories. */
 class FolderUseCasesTest {
     private val time = FixedTimeProvider()
 
@@ -194,11 +195,11 @@ class FolderUseCasesTest {
     }
 
     @Test
-    fun renameReportsARejectedWriteAsNotFound() = runBlocking {
+    fun renameReportsARejectedWrite() = runBlocking {
         val repo = repo()
         repo.rejectWrites = true
 
-        assertEquals(SaveFolderResult.FolderNotFound, rename(repo)("a", "Ciclistica"))
+        assertEquals(SaveFolderResult.Rejected, rename(repo)("a", "Ciclistica"))
         assertEquals("Telaio", repo.find("a")?.name)
     }
 
@@ -228,6 +229,17 @@ class FolderUseCasesTest {
         assertEquals(MoveFolderResult.Moved, move(repo)("a1", "a"))
         assertEquals(MoveFolderResult.Moved, move(repo)("a", null))
         assertTrue(repo.writes.isEmpty())
+    }
+
+    @Test
+    fun aSubfolderOfTheSystemFolderCanBeMovedOut() = runBlocking {
+        val repo = repo()
+
+        assertEquals(MoveFolderResult.Moved, move(repo)("sub", "a"))
+        assertEquals("a", repo.find("sub")?.parentId)
+        assertEquals(MoveFolderResult.Moved, move(repo)("sub", null))
+        assertNull(repo.find("sub")?.parentId)
+        assertEquals(listOf("move:sub", "move:sub"), repo.writes)
     }
 
     @Test
@@ -281,6 +293,28 @@ class FolderUseCasesTest {
 
         assertEquals(MoveFolderResult.Rejected, move(repo)("a1", null))
         assertEquals("a", repo.find("a1")?.parentId)
+    }
+
+    // --- ObserveFolderTree ---
+
+    @Test
+    fun theTreeHoldsEveryFolderOfTheMotorcycleOnly() = runBlocking {
+        val tree = ObserveFolderTree(repo())("moto-1").first()
+
+        assertEquals(listOf("sys", "a"), tree.children(null).map { it.id })
+        assertEquals(listOf("sub"), tree.children("sys").map { it.id })
+        assertEquals(listOf("a", "a1"), tree.path("a1").map { it.id })
+        assertNull(tree.find("other"))
+    }
+
+    @Test
+    fun theTreeFollowsTheChanges() = runBlocking {
+        val repo = repo()
+        val trees = ObserveFolderTree(repo)("moto-1")
+
+        move(repo)("a1", null)
+
+        assertEquals(listOf("a1"), trees.first().path("a1").map { it.id })
     }
 
     // --- DeleteFolder ---

@@ -47,6 +47,15 @@ class ObserveFolderContent(
     }
 }
 
+/**
+ * The whole folder tree of one motorcycle, system folder included: the caller decides which
+ * folders are valid destinations. An unknown motorcycle gives an empty tree.
+ */
+class ObserveFolderTree(private val folders: FolderRepository) {
+    operator fun invoke(motorcycleId: String): Flow<FolderTree> =
+        folders.observeAll(motorcycleId).map { FolderTree(it) }
+}
+
 /** [path] goes from the root to the folder that holds the work. */
 data class WorkDetail(
     val entry: WorkWithAttributes,

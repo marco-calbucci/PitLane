@@ -46,8 +46,8 @@ interface WorkRepository {
 
     /**
      * Inserts the work, its attributes and, if given, the manual [reading] (never overwriting the
-     * readings of the same date) in one transaction. False if the folder is no longer a valid
-     * destination.
+     * readings of the same date) in one transaction. False if the motorcycle is no longer live,
+     * the folder is no longer a valid destination or the [reading] belongs to another motorcycle.
      */
     suspend fun create(entry: WorkWithAttributes, reading: OdometerReading?, now: Instant): Boolean
 

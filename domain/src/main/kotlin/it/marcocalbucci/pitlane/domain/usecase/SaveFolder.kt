@@ -77,7 +77,7 @@ class RenameFolder(
         return if (folders.rename(folderId, valid, time.now())) {
             SaveFolderResult.Saved(folder.copy(name = valid))
         } else {
-            SaveFolderResult.FolderNotFound
+            SaveFolderResult.Rejected
         }
     }
 }
