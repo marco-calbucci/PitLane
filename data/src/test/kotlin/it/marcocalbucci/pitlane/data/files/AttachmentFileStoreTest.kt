@@ -256,6 +256,10 @@ class AttachmentFileStoreTest {
             file("upload-old.tmp", Duration.ofHours(25))
             val folder = File(directory, "folder").apply { mkdirs() }
             folder.setLastModified(now.minus(Duration.ofHours(48)).toEpochMilli())
+            File(folder, "dentro.jpg").apply {
+                writeText("x")
+                setLastModified(now.minus(Duration.ofHours(48)).toEpochMilli())
+            }
 
             val deleted = store.deleteOrphans(setOf("known.jpg"), now)
 
@@ -264,6 +268,7 @@ class AttachmentFileStoreTest {
                 listOf("folder", "known.jpg", "limit.jpg", "recent.jpg", "upload-recent.tmp"),
                 filesOnDisk(),
             )
+            assertTrue("files inside subfolders are never orphans", File(folder, "dentro.jpg").exists())
         }
     }
 

@@ -247,6 +247,44 @@ class TrashPurgerTest {
     }
 
     @Test
+    fun aRideKeepsItsFolderAndItsMotorcycleWhenTheMotorcycleIsExpired() {
+        db.execAll(Fx.motorcycle(), Fx.rideFolder(), Fx.ride())
+        delete("motorcycle", "m1")
+
+        val result = purge()
+
+        assertEquals(PurgeResult(emptyList(), 0), result)
+        assertTrue(exists("ride", "r1"))
+        assertTrue("a live folder used by a ride is not removed", exists("ride_folder", "rf1"))
+        assertTrue(exists("motorcycle", "m1"))
+    }
+
+    @Test
+    fun aWorkKeptByAnAttachmentKeepsTheWorkIdOfItsLiveHistory() {
+        db.execAll(
+            Fx.motorcycle(),
+            Fx.folder(),
+            Fx.work(),
+            Fx.attachment(),
+            Fx.maintenance(),
+            Fx.history(workId = "'w1'", hadLinkedWork = "1"),
+        )
+        delete("work", "w1")
+        delete("attachment", "at1")
+        File(directory, "a1.jpg").apply {
+            mkdirs()
+            File(this, "child").writeText("x")
+        }
+
+        val result = purge()
+
+        assertEquals(PurgeResult(listOf("a1.jpg"), 0), result)
+        assertTrue(exists("work", "w1"))
+        assertEquals("w1", db.scalarText("SELECT work_id FROM maintenance_history WHERE id = 'h1'"))
+        assertEquals(Fx.TS.trim('\''), db.scalarText("SELECT updated_at FROM maintenance_history WHERE id = 'h1'"))
+    }
+
+    @Test
     fun runningThePurgeTwiceChangesNothingTheSecondTime() {
         seedExpiredMotorcycle()
         db.execAll(
