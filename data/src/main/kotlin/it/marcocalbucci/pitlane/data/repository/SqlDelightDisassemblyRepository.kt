@@ -98,6 +98,9 @@ class SqlDelightDisassemblyRepository(
         withContext(ioContext) {
             val timestamp = IsoTimestamps.format(now)
             database.transactionWithResult {
+                if (database.workQueries.countLiveById(workId).executeAsOne() == 0L) {
+                    return@transactionWithResult false
+                }
                 applyOrder(sectionPositions(workId), orderedIds) { movedId, position ->
                     sections.updatePosition(position.toLong(), timestamp, movedId)
                 }
@@ -145,6 +148,10 @@ class SqlDelightDisassemblyRepository(
         withContext(ioContext) {
             val timestamp = IsoTimestamps.format(now)
             database.transactionWithResult {
+                // La sezione e il suo lavoro devono essere vivi, come in insertStep.
+                if (sections.countLiveWithLiveWork(sectionId).executeAsOne() == 0L) {
+                    return@transactionWithResult false
+                }
                 applyOrder(stepPositions(sectionId), orderedIds) { movedId, position ->
                     steps.updatePosition(position.toLong(), timestamp, movedId)
                 }

@@ -270,6 +270,14 @@ class ChecklistRepositoryTest {
     }
 
     @Test
+    fun reorderOnADeletedOrMissingWorkIsRefusedEvenWithAnEmptyList() {
+        runBlocking {
+            assertFalse(repo.reorder("wgone", emptyList(), now))
+            assertFalse(repo.reorder("w9", emptyList(), now))
+        }
+    }
+
+    @Test
     fun listReturnsLiveItemsOfTheWorkInPositionOrder() {
         runBlocking {
             db.execAll(

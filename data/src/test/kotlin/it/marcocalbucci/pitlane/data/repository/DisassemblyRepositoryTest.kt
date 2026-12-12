@@ -264,6 +264,21 @@ class DisassemblyRepositoryTest {
     }
 
     @Test
+    fun reorderOnADeletedOrMissingParentIsRefusedEvenWithAnEmptyList() {
+        runBlocking {
+            seedSections("w1", "s1")
+            seedSections("wgone", "sorphan")
+            seedSteps("s1", "t1")
+            assertTrue(repo.softDeleteSection("s1", now))
+
+            assertFalse(repo.reorderSections("wgone", emptyList(), now))
+            assertFalse(repo.reorderSections("w9", emptyList(), now))
+            assertFalse(repo.reorderSteps("s1", emptyList(), now))
+            assertFalse(repo.reorderSteps("missing", emptyList(), now))
+        }
+    }
+
+    @Test
     fun insertStepGoesAtTheEndOfItsSectionWhateverPositionIsGiven() {
         runBlocking {
             seedSections("w1", "s1", "s2")

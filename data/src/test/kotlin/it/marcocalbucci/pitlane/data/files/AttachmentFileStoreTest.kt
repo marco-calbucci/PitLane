@@ -12,6 +12,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,6 +85,32 @@ class AttachmentFileStoreTest {
             assertTrue("the file must be in place when the metadata is recorded", presentWhenRecorded)
             assertEquals(listOf("a1.jpg"), filesOnDisk())
             assertTrue(bytes.contentEquals(File(directory, "a1.jpg").readBytes()))
+            assertTrue(source.closed)
+        }
+    }
+
+    @Test
+    fun aCancellationAfterTheRecordStartsDoesNotLeaveAFileWithoutItsRow() {
+        runBlocking {
+            var committed = false
+            var error: Throwable? = null
+            val source = TrackedStream(bytes)
+
+            val job = launch {
+                val callerJob = coroutineContext.job
+                error = runCatching {
+                    store.store("a1.jpg", source) {
+                        committed = true
+                        callerJob.cancel(CancellationException("annullata"))
+                        true
+                    }
+                }.exceptionOrNull()
+            }
+            job.join()
+
+            assertTrue(committed)
+            assertTrue("expected cancellation", error is CancellationException)
+            assertEquals(listOf("a1.jpg"), filesOnDisk())
             assertTrue(source.closed)
         }
     }

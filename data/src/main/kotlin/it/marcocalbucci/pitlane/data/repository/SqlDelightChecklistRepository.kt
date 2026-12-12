@@ -99,6 +99,9 @@ class SqlDelightChecklistRepository(
         withContext(ioContext) {
             val timestamp = IsoTimestamps.format(now)
             database.transactionWithResult {
+                if (database.workQueries.countLiveById(workId).executeAsOne() == 0L) {
+                    return@transactionWithResult false
+                }
                 applyOrder(livePositions(workId), orderedIds) { movedId, position ->
                     queries.updatePosition(position.toLong(), timestamp, movedId)
                 }

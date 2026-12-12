@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -48,13 +50,21 @@ class AttachmentFileStore(
                 }
 
                 val recorded = try {
-                    record()
+                    ensureActive()
+                    // Una volta avviato record() la riga puo' essere committata: non si annulla a meta'.
+                    withContext(NonCancellable) { record() }
                 } catch (error: Throwable) {
                     target.delete()
                     throw error
                 }
-                if (!recorded) target.delete()
-                recorded
+                if (!recorded) {
+                    target.delete()
+                    return@withContext false
+                }
+                // Il file e la riga sono coerenti: l'annullamento arrivato durante record() si rilancia qui,
+                // senza cancellare il file.
+                ensureActive()
+                true
             }
         }
 
