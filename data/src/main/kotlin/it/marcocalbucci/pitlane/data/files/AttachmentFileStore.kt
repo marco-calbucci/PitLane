@@ -4,11 +4,25 @@ import it.marcocalbucci.pitlane.domain.rules.AttachmentValidator
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.time.Duration
+import java.time.Instant
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+
+/** Outcome of [AttachmentFileStore.deleteIfPresent]. */
+enum class FileDeletion {
+    Deleted,
+
+    /** There was no such file: nothing left to delete. */
+    Absent,
+
+    /** The file may still be on disk (I/O error), or the name is not one of this store. */
+    Failed,
+}
 
 /**
  * Files of the attachments, flat in [directory] (`filesDir/attachments/<uuid>.<ext>` in the app).
@@ -68,8 +82,49 @@ class AttachmentFileStore(
             }
         }
 
-    /** Deletes the file of the purge. False if the name is not valid or there is no such file. */
+    /** Deletes a file. False if the name is not valid or there is no such file. */
     suspend fun delete(fileName: String): Boolean = withContext(ioContext) {
         AttachmentValidator.isValidFileName(fileName) && File(directory, fileName).delete()
+    }
+
+    /**
+     * Deletes a file for the purge, telling a file that is gone ([FileDeletion.Deleted] or
+     * [FileDeletion.Absent]) from one that could not be deleted. An invalid name is
+     * [FileDeletion.Failed] and nothing outside [directory] is touched.
+     */
+    suspend fun deleteIfPresent(fileName: String): FileDeletion = withContext(ioContext) {
+        if (!AttachmentValidator.isValidFileName(fileName)) return@withContext FileDeletion.Failed
+        try {
+            if (Files.deleteIfExists(File(directory, fileName).toPath())) {
+                FileDeletion.Deleted
+            } else {
+                FileDeletion.Absent
+            }
+        } catch (_: IOException) {
+            FileDeletion.Failed
+        }
+    }
+
+    /**
+     * Deletes the orphans older than [minAge] with respect to [now]: the files whose name is not in
+     * [knownFileNames], temporary `upload-*.tmp` of interrupted writes included (they never have a
+     * row). The age protects a [store] still in progress. Folders are ignored. Returns how many
+     * files were deleted; one that cannot be deleted is left for the next run.
+     */
+    suspend fun deleteOrphans(
+        knownFileNames: Set<String>,
+        now: Instant,
+        minAge: Duration = Duration.ofHours(ORPHAN_MIN_AGE_HOURS),
+    ): Int = withContext(ioContext) {
+        val limit = now.minus(minAge).toEpochMilli()
+        directory.listFiles().orEmpty().count { file ->
+            val modified = file.lastModified()
+            // lastModified() is 0 when it cannot be read: such a file is kept.
+            file.isFile && file.name !in knownFileNames && modified > 0L && modified < limit && file.delete()
+        }
+    }
+
+    private companion object {
+        const val ORPHAN_MIN_AGE_HOURS = 24L
     }
 }

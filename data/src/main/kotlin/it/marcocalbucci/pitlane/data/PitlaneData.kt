@@ -5,6 +5,7 @@ import it.marcocalbucci.pitlane.data.db.DatabaseDriverFactory
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.data.files.AttachmentFileStore
 import it.marcocalbucci.pitlane.data.preferences.SharedPreferencesLocalPreferences
+import it.marcocalbucci.pitlane.data.purge.TrashPurger
 import it.marcocalbucci.pitlane.data.repository.SqlDelightAttachmentRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightChecklistRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightDisassemblyRepository
@@ -26,8 +27,8 @@ import java.io.File
 
 /**
  * Entry point of `:data` for the app layer. It creates the database and the implementations and
- * exposes only the interfaces of `:domain` (plus [attachmentFileStore], which has no database type):
- * no SQLDelight type crosses the module boundary, so `:app` does not depend on the database
+ * exposes only the interfaces of `:domain` (plus [attachmentFileStore] and [trashPurger], whose
+ * public API has no database type): no SQLDelight type crosses the module boundary, so `:app` does not depend on the database
  * library. The database is opened on first use.
  */
 class PitlaneData(context: Context) {
@@ -57,6 +58,9 @@ class PitlaneData(context: Context) {
     val attachmentFileStore: AttachmentFileStore by lazy {
         AttachmentFileStore(File(appContext.filesDir, ATTACHMENTS_DIRECTORY))
     }
+
+    /** Physical purge of the records deleted more than 30 days ago. Not called yet (step 6h). */
+    val trashPurger: TrashPurger by lazy { TrashPurger(database, attachmentFileStore) }
 
     val localPreferences: LocalPreferences by lazy {
         SharedPreferencesLocalPreferences(

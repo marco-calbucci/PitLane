@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.time.Duration
 import java.time.Instant
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -218,6 +219,51 @@ class AttachmentFileStoreTest {
             assertTrue(store.delete("a1.jpg"))
             assertFalse(store.delete("a1.jpg"))
             assertEquals(emptyList<String>(), filesOnDisk())
+        }
+    }
+
+    @Test
+    fun deleteIfPresentTellsDeletedAbsentAndFailedApart() {
+        runBlocking {
+            assertTrue(store.store("a1.jpg", TrackedStream(bytes)) { true })
+            // A folder with something inside cannot be deleted, on any operating system.
+            File(directory, "locked.jpg").mkdirs()
+            File(directory, "locked.jpg/child").writeText("x")
+            val outside = File(temporary.root, "outside.jpg").apply { writeText("x") }
+
+            assertEquals(FileDeletion.Deleted, store.deleteIfPresent("a1.jpg"))
+            assertEquals(FileDeletion.Absent, store.deleteIfPresent("a1.jpg"))
+            assertEquals(FileDeletion.Failed, store.deleteIfPresent("locked.jpg"))
+            assertEquals(FileDeletion.Failed, store.deleteIfPresent("../outside.jpg"))
+            assertTrue(outside.exists())
+            assertEquals(listOf("locked.jpg"), filesOnDisk())
+        }
+    }
+
+    @Test
+    fun deleteOrphansRemovesOnlyUnknownFilesOlderThanADay() {
+        runBlocking {
+            directory.mkdirs()
+            fun file(name: String, age: Duration) {
+                val file = File(directory, name).apply { writeText("x") }
+                assertTrue(file.setLastModified(now.minus(age).toEpochMilli()))
+            }
+            file("known.jpg", Duration.ofHours(48))
+            file("recent.jpg", Duration.ofHours(23))
+            file("limit.jpg", Duration.ofHours(24))
+            file("old.jpg", Duration.ofHours(25))
+            file("upload-recent.tmp", Duration.ofHours(1))
+            file("upload-old.tmp", Duration.ofHours(25))
+            val folder = File(directory, "folder").apply { mkdirs() }
+            folder.setLastModified(now.minus(Duration.ofHours(48)).toEpochMilli())
+
+            val deleted = store.deleteOrphans(setOf("known.jpg"), now)
+
+            assertEquals(2, deleted)
+            assertEquals(
+                listOf("folder", "known.jpg", "limit.jpg", "recent.jpg", "upload-recent.tmp"),
+                filesOnDisk(),
+            )
         }
     }
 

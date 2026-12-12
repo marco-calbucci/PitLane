@@ -1,0 +1,107 @@
+-- Purga fisica dei record eliminati logicamente prima di :cutoff (TrashPurger). Solo query.
+-- Ordine di esecuzione: da foglia a radice. Ogni DELETE di un padre salta le righe che hanno ancora
+-- figli: cosi' un allegato conservato (file non cancellato) conserva anche tutti i suoi antenati.
+
+selectExpiredAttachments:
+SELECT id, file_name FROM attachment WHERE deleted_at < :cutoff ORDER BY id;
+
+-- Tutti i nomi, anche di righe eliminate logicamente: i loro file non sono orfani.
+selectAllFileNames:
+SELECT file_name FROM attachment;
+
+deleteAttachment:
+DELETE FROM attachment WHERE id = :id AND deleted_at < :cutoff;
+
+deleteWorkAttributes:
+DELETE FROM work_attribute WHERE deleted_at < :cutoff;
+
+deleteChecklistItems:
+DELETE FROM work_checklist_item WHERE deleted_at < :cutoff;
+
+deleteSteps:
+DELETE FROM disassembly_step
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT step_id FROM attachment WHERE step_id IS NOT NULL);
+
+deleteSections:
+DELETE FROM disassembly_section
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT section_id FROM disassembly_step);
+
+-- Stessa condizione di deleteWorks, da eseguire subito prima. Non tocca updated_at ne' had_linked_work.
+clearHistoryWorkIds:
+UPDATE maintenance_history SET work_id = NULL
+WHERE work_id IN (
+    SELECT id FROM work
+    WHERE deleted_at < :cutoff
+      AND id NOT IN (SELECT work_id FROM work_attribute)
+      AND id NOT IN (SELECT work_id FROM work_checklist_item)
+      AND id NOT IN (SELECT work_id FROM disassembly_section)
+      AND id NOT IN (SELECT work_id FROM attachment WHERE work_id IS NOT NULL)
+);
+
+deleteWorks:
+DELETE FROM work
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT work_id FROM work_attribute)
+  AND id NOT IN (SELECT work_id FROM work_checklist_item)
+  AND id NOT IN (SELECT work_id FROM disassembly_section)
+  AND id NOT IN (SELECT work_id FROM attachment WHERE work_id IS NOT NULL);
+
+-- Un livello dell'albero per volta: va ripetuta finche' non cancella piu' nulla.
+deleteLeafFolders:
+DELETE FROM folder
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT parent_id FROM folder WHERE parent_id IS NOT NULL)
+  AND id NOT IN (SELECT folder_id FROM work);
+
+deleteMaintenanceDues:
+DELETE FROM maintenance_due WHERE deleted_at < :cutoff;
+
+deleteMaintenanceHistory:
+DELETE FROM maintenance_history WHERE deleted_at < :cutoff;
+
+deleteMaintenances:
+DELETE FROM maintenance
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT maintenance_id FROM maintenance_due)
+  AND id NOT IN (SELECT maintenance_id FROM maintenance_history);
+
+-- I giri non sono ancora purgati: cio' che referenziano resta.
+deleteOdometerReadings:
+DELETE FROM odometer_reading
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT odometer_reading_id FROM ride WHERE odometer_reading_id IS NOT NULL);
+
+deleteRideFolders:
+DELETE FROM ride_folder
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT ride_folder_id FROM ride);
+
+-- Cartelle dei giri mai eliminate logicamente, di una moto che sta per essere purgata.
+deleteLiveRideFoldersOfPurgedMotorcycles:
+DELETE FROM ride_folder
+WHERE deleted_at IS NULL
+  AND motorcycle_id IN (
+    SELECT id FROM motorcycle
+    WHERE deleted_at < :cutoff
+      AND id NOT IN (SELECT motorcycle_id FROM odometer_reading)
+      AND id NOT IN (SELECT motorcycle_id FROM maintenance)
+      AND id NOT IN (SELECT motorcycle_id FROM maintenance_history)
+      AND id NOT IN (SELECT motorcycle_id FROM folder)
+      AND id NOT IN (SELECT motorcycle_id FROM work)
+      AND id NOT IN (SELECT motorcycle_id FROM attachment)
+      AND id NOT IN (SELECT motorcycle_id FROM ride)
+  );
+
+deleteMotorcycles:
+DELETE FROM motorcycle
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT motorcycle_id FROM odometer_reading)
+  AND id NOT IN (SELECT motorcycle_id FROM maintenance)
+  AND id NOT IN (SELECT motorcycle_id FROM maintenance_history)
+  AND id NOT IN (SELECT motorcycle_id FROM folder)
+  AND id NOT IN (SELECT motorcycle_id FROM work)
+  AND id NOT IN (SELECT motorcycle_id FROM attachment)
+  AND id NOT IN (SELECT motorcycle_id FROM ride_folder)
+  AND id NOT IN (SELECT motorcycle_id FROM ride);
