@@ -6,6 +6,7 @@ import it.marcocalbucci.pitlane.data.db.IsoTimestamps
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.domain.model.AttributeValue
 import it.marcocalbucci.pitlane.domain.model.OdometerReading
+import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.model.ReadingSource
 import it.marcocalbucci.pitlane.domain.model.Work
 import it.marcocalbucci.pitlane.domain.model.WorkAttribute
@@ -79,22 +80,7 @@ class SqlDelightWorkRepository(
         database.transactionWithResult {
             if (!isValidDestination(work.motorcycleId, work.folderId)) return@transactionWithResult false
             if (reading != null && reading.motorcycleId != work.motorcycleId) return@transactionWithResult false
-            queries.insert(
-                work.id,
-                work.motorcycleId,
-                work.folderId,
-                work.title,
-                work.notes,
-                work.status.toDb(),
-                work.kmM,
-                work.hoursS,
-                work.workDate?.toString(),
-                work.archivedAt?.let { IsoTimestamps.format(it) },
-                IsoTimestamps.format(work.createdAt),
-                timestamp,
-                null,
-            )
-            entry.attributes.forEach { insertAttribute(work.id, it, timestamp) }
+            database.insertWork(work, entry.attributes, timestamp)
             if (reading != null) {
                 database.odometerReadingQueries.insert(
                     reading.id,
@@ -141,7 +127,7 @@ class SqlDelightWorkRepository(
             entry.attributes.forEach { attribute ->
                 val current = stored[attribute.id]
                 when {
-                    current == null -> insertAttribute(work.id, attribute, timestamp)
+                    current == null -> database.insertAttribute(work.id, attribute, timestamp)
                     current != attribute.copy(workId = work.id) -> updateAttribute(work.id, attribute, timestamp)
                 }
             }
@@ -190,32 +176,43 @@ class SqlDelightWorkRepository(
             }
         }
 
-    override suspend fun softDeleteCascade(plan: WorkDeletionPlan): Boolean =
-        throw UnsupportedOperationException("Implemented in 6b-3")
+    /**
+     * Write order: attachments (of the steps and of the work), attributes, checklist, steps,
+     * sections, work, reopenings. The history rows and the files on disk are not touched.
+     */
+    override suspend fun softDeleteCascade(plan: WorkDeletionPlan): Boolean = withContext(ioContext) {
+        val timestamp = IsoTimestamps.format(plan.now)
+        database.transactionWithResult {
+            val work = queries.selectLiveById(plan.workId, ::toWork).executeAsOneOrNull()
+                ?: return@transactionWithResult false
+            val linked = database.closedMaintenancesLinkedTo(work.id, work.motorcycleId)
+            if (plan.reopenings.map { it.maintenanceId }.toSet() != linked.keys) {
+                return@transactionWithResult false
+            }
+            val noLongerSuspended = plan.reopenings.any {
+                it.periodicity == Periodicity.Active && linked[it.maintenanceId] != Periodicity.Suspended
+            }
+            if (noLongerSuspended) return@transactionWithResult false
+
+            database.attachmentQueries.softDeleteByStepsOfWork(timestamp, work.id)
+            database.attachmentQueries.softDeleteByWork(timestamp, work.id)
+            attributeQueries.softDeleteByWork(timestamp, work.id)
+            database.workChecklistItemQueries.softDeleteByWork(timestamp, work.id)
+            database.disassemblyStepQueries.softDeleteByWork(timestamp, work.id)
+            database.disassemblySectionQueries.softDeleteByWork(timestamp, work.id)
+            queries.softDelete(timestamp, work.id)
+            plan.reopenings.forEach {
+                database.reopenMaintenance(it.maintenanceId, it.periodicity, timestamp)
+            }
+            true
+        }
+    }
 
     /** A live motorcycle and a live, non-system folder of that motorcycle. */
     private fun isValidDestination(motorcycleId: String, folderId: String): Boolean {
         if (database.motorcycleQueries.selectLiveById(motorcycleId).executeAsOneOrNull() == null) return false
         val folder = database.folderQueries.selectLiveById(folderId, ::toFolder).executeAsOneOrNull()
         return FolderRules.destinationError(motorcycleId, folder) == null
-    }
-
-    private fun insertAttribute(workId: String, attribute: WorkAttribute, timestamp: String) {
-        val value = attribute.value.encode()
-        attributeQueries.insert(
-            attribute.id,
-            workId,
-            attribute.name,
-            value.type,
-            value.date,
-            value.number,
-            value.text,
-            attribute.unit,
-            attribute.position.toLong(),
-            timestamp,
-            timestamp,
-            null,
-        )
     }
 
     private fun updateAttribute(workId: String, attribute: WorkAttribute, timestamp: String) {
@@ -233,6 +230,47 @@ class SqlDelightWorkRepository(
             workId,
         )
     }
+}
+
+/**
+ * Inserts a work and its attributes (with the id of [work], whatever their `workId`). To be called
+ * inside a transaction, after the checks: shared by `create` and by the closure with a work.
+ */
+internal fun PitlaneDatabase.insertWork(work: Work, attributes: List<WorkAttribute>, timestamp: String) {
+    workQueries.insert(
+        work.id,
+        work.motorcycleId,
+        work.folderId,
+        work.title,
+        work.notes,
+        work.status.toDb(),
+        work.kmM,
+        work.hoursS,
+        work.workDate?.toString(),
+        work.archivedAt?.let { IsoTimestamps.format(it) },
+        IsoTimestamps.format(work.createdAt),
+        timestamp,
+        null,
+    )
+    attributes.forEach { insertAttribute(work.id, it, timestamp) }
+}
+
+private fun PitlaneDatabase.insertAttribute(workId: String, attribute: WorkAttribute, timestamp: String) {
+    val value = attribute.value.encode()
+    workAttributeQueries.insert(
+        attribute.id,
+        workId,
+        attribute.name,
+        value.type,
+        value.date,
+        value.number,
+        value.text,
+        attribute.unit,
+        attribute.position.toLong(),
+        timestamp,
+        timestamp,
+        null,
+    )
 }
 
 /** One row of `selectLiveWithAttributes`: the work and, if any, one of its attributes. */

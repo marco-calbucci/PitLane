@@ -2,9 +2,12 @@ package it.marcocalbucci.pitlane.data.repository
 
 import it.marcocalbucci.pitlane.data.db.Fx
 import it.marcocalbucci.pitlane.data.db.TestDatabase
+import it.marcocalbucci.pitlane.domain.model.AttributeValue
 import it.marcocalbucci.pitlane.domain.model.DueUnit
+import it.marcocalbucci.pitlane.domain.model.Folder
 import it.marcocalbucci.pitlane.domain.model.HistoryEntry
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
+import it.marcocalbucci.pitlane.domain.model.LinkedWork
 import it.marcocalbucci.pitlane.domain.model.Maintenance
 import it.marcocalbucci.pitlane.domain.model.MaintenanceDue
 import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
@@ -13,7 +16,12 @@ import it.marcocalbucci.pitlane.domain.model.OdometerReading
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.model.PeriodicityChoice
 import it.marcocalbucci.pitlane.domain.model.ReadingSource
+import it.marcocalbucci.pitlane.domain.model.Work
+import it.marcocalbucci.pitlane.domain.model.WorkAttribute
+import it.marcocalbucci.pitlane.domain.model.WorkStatus
+import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.repository.ClosurePlan
+import it.marcocalbucci.pitlane.domain.repository.LinkedWorkPlan
 import it.marcocalbucci.pitlane.domain.repository.ReactivationPlan
 import java.time.Instant
 import java.time.LocalDate
@@ -922,6 +930,191 @@ class MaintenanceRepositoryTest {
         assertEquals(1L, count("maintenance_due"))
         assertEquals(0L, count("maintenance_history"))
         assertEquals(0L, count("odometer_reading"))
+    }
+
+    // ---------------------------------------------------------------- applyClosure with a work
+
+    /** "sys" and "f1" of m1, "sys2" and "foreign" of m2, "gone" deleted (m1). */
+    private fun seedFolders() {
+        t.execAll(
+            Fx.folder(id = "'sys'", name = "'Manutenzioni'", isSystem = "1"),
+            Fx.folder(),
+            Fx.folder(id = "'sys2'", motorcycleId = "'m2'", name = "'Manutenzioni'", isSystem = "1"),
+            Fx.folder(id = "'foreign'", motorcycleId = "'m2'"),
+            Fx.folder(id = "'gone'"),
+            "UPDATE folder SET deleted_at = ${Fx.TS} WHERE id = 'gone'",
+        )
+    }
+
+    private fun newFolder(parentId: String? = "sys") =
+        Folder("nf", "m1", parentId, "Cambio olio", false, NOW)
+
+    private fun workAttribute(id: String = "a-new", position: Int = 0) =
+        WorkAttribute(id, "w-new", "Olio", AttributeValue.TextValue("10W40"), null, position)
+
+    private fun linkedClosure(
+        folderId: String = "f1",
+        folder: Folder? = null,
+        motorcycleId: String = "m1",
+        attributes: List<WorkAttribute> = listOf(workAttribute()),
+        renewal: MaintenanceWithDues? = null,
+        reading: OdometerReading? = null,
+    ): ClosurePlan {
+        val work = Work(
+            "w-new", motorcycleId, folder?.id ?: folderId, "Cambio olio", null, WorkStatus.Done,
+            5_000_000L, null, LocalDate.parse("2026-12-03"), null, NOW,
+        )
+        return closure(
+            history = historyEntry(workId = "w-new"),
+            renewal = renewal,
+            reading = reading,
+        ).copy(work = LinkedWorkPlan(WorkWithAttributes(work, attributes), folder))
+    }
+
+    private fun assertNothingLinkedWasWritten(label: String) {
+        assertEquals(label, "open", text("SELECT status FROM maintenance WHERE id = 'mt1'"))
+        assertEquals(label, T0_TS, updatedAt("maintenance", "mt1"))
+        assertEquals(label, 0L, count("folder", "id = 'nf'"))
+        assertEquals(label, 0L, count("work"))
+        assertEquals(label, 0L, count("work_attribute"))
+        assertEquals(label, 0L, count("maintenance_history"))
+        assertEquals(label, 1L, count("maintenance"))
+        assertEquals(label, 0L, count("odometer_reading"))
+    }
+
+    @Test
+    fun closureWithAWorkInAnExistingFolderWritesTheWorkAndLinksTheHistory() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+
+        assertTrue(repo.applyClosure(linkedClosure()))
+
+        assertEquals("closed", text("SELECT status FROM maintenance WHERE id = 'mt1'"))
+        assertEquals("f1", text("SELECT folder_id FROM work WHERE id = 'w-new'"))
+        assertEquals(NOW_TS, updatedAt("work", "w-new"))
+        assertEquals("w-new", text("SELECT work_id FROM work_attribute WHERE id = 'a-new'"))
+        assertEquals("w-new", text("SELECT work_id FROM maintenance_history WHERE id = 'h1'"))
+        assertEquals(1L, t.scalar("SELECT had_linked_work FROM maintenance_history WHERE id = 'h1'"))
+        assertEquals(LinkedWork.Alive("w-new"), repo.observeHistory("m1").first().single().linkedWork)
+    }
+
+    @Test
+    fun closureWithANewFolderCreatesItInsideTheSystemFolderWithRenewalAndReading() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.Active)
+
+        val plan = linkedClosure(folder = newFolder(), renewal = renewed("mt2"), reading = reading())
+        assertTrue(repo.applyClosure(plan))
+
+        assertEquals("sys", text("SELECT parent_id FROM folder WHERE id = 'nf'"))
+        assertEquals(0L, t.scalar("SELECT is_system FROM folder WHERE id = 'nf'"))
+        assertEquals(NOW_TS, updatedAt("folder", "nf"))
+        assertEquals("nf", text("SELECT folder_id FROM work WHERE id = 'w-new'"))
+        assertEquals("w-new", text("SELECT work_id FROM maintenance_history WHERE id = 'h1'"))
+        assertEquals(listOf("mt2"), repo.observeOpen("m1").first().map { it.id })
+        assertEquals(1L, count("odometer_reading"))
+    }
+
+    @Test
+    fun closureWithADeletedSystemOrForeignFolderReturnsFalseWithoutWriting() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+
+        for (folder in listOf("missing", "gone", "sys", "foreign")) {
+            assertFalse(folder, repo.applyClosure(linkedClosure(folderId = folder, reading = reading())))
+            assertNothingLinkedWasWritten(folder)
+        }
+    }
+
+    @Test
+    fun closureWithANewFolderUnderAnInvalidParentReturnsFalseWithoutWriting() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+
+        for (parent in listOf(null, "missing", "gone", "f1", "sys2")) {
+            assertFalse("$parent", repo.applyClosure(linkedClosure(folder = newFolder(parent))))
+            assertNothingLinkedWasWritten("$parent")
+        }
+
+        t.exec("UPDATE folder SET deleted_at = ${Fx.TS} WHERE id = 'sys'")
+        assertFalse(repo.applyClosure(linkedClosure(folder = newFolder())))
+        assertNothingLinkedWasWritten("deleted system folder")
+    }
+
+    @Test
+    fun closureWithAWorkOfAnotherOrDeletedMotorcycleReturnsFalseWithoutWriting() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+
+        assertFalse(repo.applyClosure(linkedClosure(folderId = "foreign", motorcycleId = "m2")))
+        assertNothingLinkedWasWritten("other motorcycle")
+
+        t.exec("UPDATE motorcycle SET deleted_at = ${Fx.TS} WHERE id = 'm1'")
+        assertFalse(repo.applyClosure(linkedClosure()))
+        assertNothingLinkedWasWritten("deleted motorcycle")
+    }
+
+    @Test
+    fun closureWithAWorkRollsBackWhenAnAttributeFails() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+        // State, folder and work are already written when the duplicate id fails.
+        val duplicated = listOf(workAttribute(), workAttribute(position = 1))
+
+        val failed = runCatching {
+            repo.applyClosure(linkedClosure(folder = newFolder(), attributes = duplicated, reading = reading()))
+        }.isFailure
+
+        assertTrue(failed)
+        assertNothingLinkedWasWritten("attribute")
+    }
+
+    @Test
+    fun closureWithAWorkRollsBackWhenTheRenewalFails() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.Active)
+        val badRenewal = entry(
+            maintenance(id = "mt2", periodicity = Periodicity.Active, createdAt = NOW),
+            kmDue("d2", "mt2"),
+            kmDue("d3", "mt2"),
+        )
+
+        val failed = runCatching {
+            repo.applyClosure(linkedClosure(folder = newFolder(), renewal = badRenewal))
+        }.isFailure
+
+        assertTrue(failed)
+        assertNothingLinkedWasWritten("renewal")
+    }
+
+    @Test
+    fun closureWhoseHistoryDoesNotCarryTheWorkIdThrowsWithoutWriting() = runBlocking<Unit> {
+        seedFolders()
+        seedOpen(Periodicity.None)
+        val plan = linkedClosure().copy(history = historyEntry())
+
+        val error = runCatching { repo.applyClosure(plan) }.exceptionOrNull()
+
+        assertTrue("got $error", error is IllegalArgumentException)
+        assertNothingLinkedWasWritten("history without work id")
+    }
+
+    @Test
+    fun anArchivedLinkedWorkIsAliveAndADeletedOneIsNot() = runBlocking<Unit> {
+        seed(entry(maintenance(), kmDue("d1")))
+        t.execAll(
+            Fx.folder(),
+            Fx.work(id = "'w-arch'", archivedAt = Fx.TS),
+            Fx.work(id = "'w-del'", archivedAt = Fx.TS),
+            "UPDATE work SET deleted_at = ${Fx.TS} WHERE id = 'w-del'",
+        )
+        insertHistoryRow("h-arch", workId = "w-arch")
+        insertHistoryRow("h-del", workId = "w-del")
+
+        val byId = repo.observeHistory("m1").first().associateBy { it.id }
+
+        assertEquals(LinkedWork.Alive("w-arch"), byId.getValue("h-arch").linkedWork)
+        assertEquals(LinkedWork.Deleted, byId.getValue("h-del").linkedWork)
     }
 
     // ---------------------------------------------------------------- applyReactivation

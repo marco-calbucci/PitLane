@@ -38,6 +38,11 @@ softDeleteBySection:
 UPDATE disassembly_step SET deleted_at = :now, updated_at = :now
 WHERE section_id = :section_id AND deleted_at IS NULL;
 
+-- Passi di tutte le sezioni di un lavoro (eliminazione logica del lavoro).
+softDeleteByWork:
+UPDATE disassembly_step SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND section_id IN (SELECT id FROM disassembly_section WHERE work_id = :work_id);
+
 countAll:
 SELECT count(*) FROM disassembly_step;
 

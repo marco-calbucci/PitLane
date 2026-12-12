@@ -91,6 +91,14 @@ softDeleteByStepsOfSection:
 UPDATE attachment SET deleted_at = :now, updated_at = :now
 WHERE deleted_at IS NULL AND step_id IN (SELECT id FROM disassembly_step WHERE section_id = :section_id);
 
+-- Allegati di tutti i passi di un lavoro (eliminazione logica del lavoro).
+softDeleteByStepsOfWork:
+UPDATE attachment SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND step_id IN (
+    SELECT t.id FROM disassembly_step t JOIN disassembly_section s ON s.id = t.section_id
+    WHERE s.work_id = :work_id
+);
+
 -- Cascata di eliminazione di una moto: copre sia gli allegati di lavoro sia quelli di passo.
 -- I file restano su disco fino alla purga.
 softDeleteByMotorcycle:

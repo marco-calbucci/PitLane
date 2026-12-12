@@ -89,6 +89,19 @@ ORDER BY m.created_at DESC, m.id DESC, d.id;
 selectLiveStatus:
 SELECT status, periodicity_state FROM maintenance WHERE id = :id AND deleted_at IS NULL;
 
+-- Moto della riga viva, per la chiusura con lavoro.
+selectLiveMotorcycleId:
+SELECT motorcycle_id FROM maintenance WHERE id = :id AND deleted_at IS NULL;
+
+-- Manutenzioni chiuse vive con almeno una riga di storico viva collegata al lavoro (stesso criterio di
+-- CheckWorkDeletion): sono quelle che l'eliminazione del lavoro riapre.
+selectClosedLinkedToWork:
+SELECT DISTINCT m.id, m.periodicity_state
+FROM maintenance m
+JOIN maintenance_history h ON h.maintenance_id = m.id
+WHERE h.work_id = :work_id AND h.motorcycle_id = :motorcycle_id AND h.had_linked_work = 1
+  AND h.deleted_at IS NULL AND m.status = 'closed' AND m.deleted_at IS NULL;
+
 -- Solo i campi modificabili; mai `status`. Scrive solo se la manutenzione e' ancora aperta.
 updateEditable:
 UPDATE maintenance SET title = :title, notes = :notes, periodicity_state = :periodicity_state,

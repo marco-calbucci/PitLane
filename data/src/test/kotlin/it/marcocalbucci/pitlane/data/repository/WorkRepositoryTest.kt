@@ -4,11 +4,13 @@ import it.marcocalbucci.pitlane.data.db.Fx
 import it.marcocalbucci.pitlane.data.db.TestDatabase
 import it.marcocalbucci.pitlane.domain.model.AttributeValue
 import it.marcocalbucci.pitlane.domain.model.OdometerReading
+import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.model.ReadingSource
 import it.marcocalbucci.pitlane.domain.model.Work
 import it.marcocalbucci.pitlane.domain.model.WorkAttribute
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
+import it.marcocalbucci.pitlane.domain.repository.MaintenanceReopening
 import it.marcocalbucci.pitlane.domain.repository.WorkDeletionPlan
 import java.time.Instant
 import java.time.LocalDate
@@ -534,15 +536,193 @@ class WorkRepositoryTest {
 
     // --- deletion ---
 
+    private fun field(table: String, id: String, column: String): String? =
+        db.scalarText("SELECT $column FROM $table WHERE id = '$id'")
+
+    private fun plan(vararg reopenings: Pair<String, Periodicity>, workId: String = "w1") =
+        WorkDeletionPlan(workId, reopenings.map { MaintenanceReopening(it.first, it.second) }, now)
+
+    /** A closed maintenance with one history row linked to [workId]. */
+    private fun seedLinked(
+        choice: String,
+        periodicity: String = "none",
+        maintenanceId: String = "mt1",
+        historyId: String = "h1",
+        workId: String = "w1",
+    ) {
+        db.execAll(
+            Fx.maintenance(id = "'$maintenanceId'", status = "'closed'", periodicityState = "'$periodicity'"),
+            Fx.history(
+                id = "'$historyId'",
+                maintenanceId = "'$maintenanceId'",
+                workId = "'$workId'",
+                hadLinkedWork = "1",
+                periodicityChoice = "'$choice'",
+            ),
+        )
+    }
+
+    private fun assertHistoryUntouched(id: String = "h1") {
+        assertEquals("w1", field("maintenance_history", id, "work_id"))
+        assertEquals(1L, db.scalar("SELECT had_linked_work FROM maintenance_history WHERE id = '$id'"))
+        assertEquals(tsText, field("maintenance_history", id, "updated_at"))
+        assertNull(field("maintenance_history", id, "deleted_at"))
+    }
+
+    private fun assertReopened(id: String, periodicity: String) {
+        assertEquals("open", field("maintenance", id, "status"))
+        assertEquals(periodicity, field("maintenance", id, "periodicity_state"))
+        assertEquals(nowText, field("maintenance", id, "updated_at"))
+    }
+
     @Test
-    fun softDeleteCascadeIsNotImplementedYet() {
-        db.exec(Fx.work())
+    fun softDeleteCascadeDeletesTheWorkAndItsChildrenOnly() {
+        runBlocking {
+            db.execAll(
+                Fx.work(),
+                Fx.attribute(),
+                Fx.attribute(id = "'a-old'", name = "'Vecchio'", position = "1"),
+                "UPDATE work_attribute SET deleted_at = ${Fx.TS} WHERE id = 'a-old'",
+                Fx.checklistItem(),
+                Fx.section(),
+                Fx.step(),
+                Fx.attachment(),
+                Fx.attachment(id = "'at2'", workId = "NULL", stepId = "'st1'", fileName = "'a2.jpg'"),
+                Fx.work(id = "'w2'"),
+                Fx.section(id = "'s2'", workId = "'w2'"),
+                Fx.step(id = "'st2'", sectionId = "'s2'"),
+                Fx.attachment(id = "'at3'", workId = "NULL", stepId = "'st2'", fileName = "'a3.jpg'"),
+            )
 
-        val error = runCatching {
-            runBlocking { repo.softDeleteCascade(WorkDeletionPlan("w1", emptyList(), now)) }
-        }.exceptionOrNull()
+            assertEquals(true, repo.softDeleteCascade(plan()))
 
-        assertTrue("got $error", error is UnsupportedOperationException)
-        assertNull(workField("w1", "deleted_at"))
+            listOf(
+                "work" to "w1",
+                "work_attribute" to "a1",
+                "work_checklist_item" to "c1",
+                "disassembly_section" to "s1",
+                "disassembly_step" to "st1",
+                "attachment" to "at1",
+                "attachment" to "at2",
+            ).forEach { (table, id) ->
+                assertEquals("$table $id", nowText, field(table, id, "deleted_at"))
+                assertEquals("$table $id", nowText, field(table, id, "updated_at"))
+            }
+            listOf(
+                "work" to "w2",
+                "disassembly_section" to "s2",
+                "disassembly_step" to "st2",
+                "attachment" to "at3",
+            ).forEach { (table, id) -> assertNull("$table $id", field(table, id, "deleted_at")) }
+            assertEquals(tsText, attributeField("a-old", "deleted_at"))
+            assertNull(repo.find("w1"))
+        }
+    }
+
+    @Test
+    fun deletingTheWorkOfAKeptClosureReopensItWithoutPeriodicityAndLeavesTheRenewal() {
+        runBlocking {
+            db.exec(Fx.work())
+            seedLinked("kept")
+            db.exec(Fx.maintenance(id = "'mt2'", periodicityState = "'active'"))
+
+            assertEquals(true, repo.softDeleteCascade(plan("mt1" to Periodicity.None)))
+
+            assertReopened("mt1", "none")
+            assertEquals("active", field("maintenance", "mt2", "periodicity_state"))
+            assertEquals(tsText, field("maintenance", "mt2", "updated_at"))
+            assertHistoryUntouched()
+        }
+    }
+
+    @Test
+    fun deletingTheWorkOfASuspendedClosureReopensItActive() {
+        runBlocking {
+            db.exec(Fx.work(archivedAt = Fx.TS))
+            seedLinked("suspended", periodicity = "suspended")
+
+            assertEquals(true, repo.softDeleteCascade(plan("mt1" to Periodicity.Active)))
+
+            assertReopened("mt1", "active")
+            assertHistoryUntouched()
+        }
+    }
+
+    @Test
+    fun deletingTheWorkOfANotPeriodicClosureReopensIt() {
+        runBlocking {
+            db.exec(Fx.work())
+            seedLinked("not_periodic")
+
+            assertEquals(true, repo.softDeleteCascade(plan("mt1" to Periodicity.None)))
+
+            assertReopened("mt1", "none")
+            assertHistoryUntouched()
+        }
+    }
+
+    @Test
+    fun openMaintenancesAndDeletedHistoryRowsAreNotReopened() {
+        runBlocking {
+            db.exec(Fx.work())
+            seedLinked("not_periodic")
+            db.exec("UPDATE maintenance_history SET deleted_at = ${Fx.TS} WHERE id = 'h1'")
+            db.execAll(
+                Fx.maintenance(id = "'mt2'"),
+                Fx.history(id = "'h2'", maintenanceId = "'mt2'", workId = "'w1'", hadLinkedWork = "1"),
+            )
+
+            assertEquals(true, repo.softDeleteCascade(plan()))
+
+            assertEquals("closed", field("maintenance", "mt1", "status"))
+            assertEquals(tsText, field("maintenance", "mt2", "updated_at"))
+        }
+    }
+
+    @Test
+    fun aStalePlanWritesNothing() {
+        runBlocking {
+            db.execAll(Fx.work(), Fx.attribute())
+            seedLinked("suspended")
+            db.exec(Fx.maintenance(id = "'mt2'"))
+
+            val stale = listOf(
+                "missing maintenance" to plan(),
+                "extra maintenance" to plan("mt1" to Periodicity.None, "mt2" to Periodicity.None),
+                "no longer suspended" to plan("mt1" to Periodicity.Active),
+                "missing work" to plan(workId = "missing"),
+            )
+            for ((label, stalePlan) in stale) {
+                assertEquals(label, false, repo.softDeleteCascade(stalePlan))
+            }
+
+            assertNull(workField("w1", "deleted_at"))
+            assertNull(attributeField("a1", "deleted_at"))
+            assertEquals("closed", field("maintenance", "mt1", "status"))
+            assertEquals(tsText, field("maintenance", "mt1", "updated_at"))
+
+            markDeleted("w1")
+            assertEquals(false, repo.softDeleteCascade(plan("mt1" to Periodicity.None)))
+            assertNull(attributeField("a1", "deleted_at"))
+            assertEquals("closed", field("maintenance", "mt1", "status"))
+        }
+    }
+
+    @Test
+    fun aFailingReopeningRollsBackTheWholeDeletion() {
+        runBlocking {
+            db.execAll(Fx.work(), Fx.attribute())
+            seedLinked("suspended", periodicity = "suspended")
+
+            // An open maintenance cannot be suspended: the CHECK fails after every deletion.
+            val error = runCatching {
+                repo.softDeleteCascade(plan("mt1" to Periodicity.Suspended))
+            }.exceptionOrNull()
+
+            assertTrue("expected an SQL error", error != null)
+            assertNull(workField("w1", "deleted_at"))
+            assertNull(attributeField("a1", "deleted_at"))
+            assertEquals("closed", field("maintenance", "mt1", "status"))
+        }
     }
 }

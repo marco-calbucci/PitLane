@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import it.marcocalbucci.pitlane.data.db.IsoTimestamps
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.domain.model.DueUnit
+import it.marcocalbucci.pitlane.domain.model.Folder
 import it.marcocalbucci.pitlane.domain.model.HistoryEntry
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
 import it.marcocalbucci.pitlane.domain.model.Maintenance
@@ -14,8 +15,10 @@ import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.model.PeriodicityChoice
 import it.marcocalbucci.pitlane.domain.repository.ClosurePlan
+import it.marcocalbucci.pitlane.domain.repository.LinkedWorkPlan
 import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
 import it.marcocalbucci.pitlane.domain.repository.ReactivationPlan
+import it.marcocalbucci.pitlane.domain.rules.FolderRules
 import java.time.Instant
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -149,11 +152,22 @@ class SqlDelightMaintenanceRepository(
         queries.countOpenWithHoursDue(motorcycleId).executeAsOne().toInt()
     }
 
+    /**
+     * With [ClosurePlan.work] the checks also cover the motorcycle (live, the same for every part of
+     * the plan) and the folder: an existing one must be a valid destination, a new one must go
+     * directly inside the live system folder. That exception exists only here
+     * ([SqlDelightFolderRepository] keeps refusing it). Write order: state, folder, work,
+     * attributes, history (foreign keys), renewal, reading. A plan whose history does not carry the
+     * id of its work, or whose work is not in its new folder, is a programming error and throws.
+     */
     override suspend fun applyClosure(plan: ClosurePlan): Boolean = withContext(ioContext) {
+        val linked = plan.work
+        if (linked != null) requireConsistent(plan, linked)
         val timestamp = IsoTimestamps.format(plan.now)
         database.transactionWithResult {
             val state = queries.selectLiveStatus(plan.maintenanceId, ::LiveState).executeAsOneOrNull()
             if (state == null || state.status != OPEN) return@transactionWithResult false
+            if (linked != null && !canWriteWork(plan, linked)) return@transactionWithResult false
 
             queries.updateState(
                 MaintenanceStatus.Closed.toDbValue(),
@@ -161,6 +175,10 @@ class SqlDelightMaintenanceRepository(
                 timestamp,
                 plan.maintenanceId,
             )
+            if (linked != null) {
+                linked.newFolder?.let { insertFolder(it, timestamp) }
+                database.insertWork(linked.work.work, linked.work.attributes, timestamp)
+            }
             insertHistory(plan.history)
             plan.renewal?.let { renewal ->
                 insertMaintenance(renewal.maintenance, timestamp)
@@ -197,6 +215,42 @@ class SqlDelightMaintenanceRepository(
             plan.reactivated.dues.forEach { insertDue(it, timestamp) }
             true
         }
+    }
+
+    /** Checks of a closure with a work, to be called inside its transaction. */
+    private fun canWriteWork(plan: ClosurePlan, linked: LinkedWorkPlan): Boolean {
+        val motorcycleId = queries.selectLiveMotorcycleId(plan.maintenanceId).executeAsOneOrNull() ?: return false
+        if (database.motorcycleQueries.selectLiveById(motorcycleId).executeAsOneOrNull() == null) return false
+        val newFolder = linked.newFolder
+        val owners = listOfNotNull(
+            plan.history.motorcycleId,
+            linked.work.work.motorcycleId,
+            newFolder?.motorcycleId,
+            plan.renewal?.maintenance?.motorcycleId,
+            plan.reading?.motorcycleId,
+        )
+        if (owners.any { it != motorcycleId }) return false
+        if (newFolder == null) {
+            return FolderRules.destinationError(motorcycleId, findFolder(linked.work.work.folderId)) == null
+        }
+        val parent = newFolder.parentId?.let { findFolder(it) }
+        return parent != null && parent.isSystem && parent.motorcycleId == motorcycleId
+    }
+
+    private fun findFolder(id: String): Folder? =
+        database.folderQueries.selectLiveById(id, ::toFolder).executeAsOneOrNull()
+
+    private fun insertFolder(folder: Folder, updatedAt: String) {
+        database.folderQueries.insert(
+            folder.id,
+            folder.motorcycleId,
+            folder.parentId,
+            folder.name,
+            0L,
+            IsoTimestamps.format(folder.createdAt),
+            updatedAt,
+            null,
+        )
     }
 
     private fun insertMaintenance(maintenance: Maintenance, updatedAt: String) {
@@ -247,6 +301,29 @@ class SqlDelightMaintenanceRepository(
             timestamp,
             null,
         )
+    }
+}
+
+/** The closed maintenances linked to a work, with their periodicity. Used by the deletion of a work. */
+internal fun PitlaneDatabase.closedMaintenancesLinkedTo(
+    workId: String,
+    motorcycleId: String,
+): Map<String, Periodicity> =
+    maintenanceQueries.selectClosedLinkedToWork(workId, motorcycleId) { id, state -> id to state.toPeriodicity() }
+        .executeAsList()
+        .toMap()
+
+/** Brings a maintenance back to open with [periodicity]. To be called inside a transaction. */
+internal fun PitlaneDatabase.reopenMaintenance(id: String, periodicity: Periodicity, timestamp: String) {
+    maintenanceQueries.updateState(MaintenanceStatus.Open.toDbValue(), periodicity.toDbValue(), timestamp, id)
+}
+
+private fun requireConsistent(plan: ClosurePlan, linked: LinkedWorkPlan) {
+    val work = linked.work.work
+    require(plan.history.workId == work.id) { "The history row must carry the id of the linked work" }
+    linked.newFolder?.let {
+        require(!it.isSystem) { "A closure never creates a system folder" }
+        require(work.folderId == it.id) { "The work must go in the new folder" }
     }
 }
 
