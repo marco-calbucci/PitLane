@@ -104,3 +104,10 @@ WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL;
 
 countAll:
 SELECT count(*) FROM work;
+
+-- Verifiche di proprieta' per le scritture dei dati figli (checklist, smontaggio, allegati).
+countLiveById:
+SELECT count(*) FROM work WHERE id = :id AND deleted_at IS NULL;
+
+countLiveOfMotorcycle:
+SELECT count(*) FROM work WHERE id = :id AND motorcycle_id = :motorcycle_id AND deleted_at IS NULL;

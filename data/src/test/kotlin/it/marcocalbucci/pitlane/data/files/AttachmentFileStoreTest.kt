@@ -1,0 +1,258 @@
+package it.marcocalbucci.pitlane.data.files
+
+import it.marcocalbucci.pitlane.data.db.Fx
+import it.marcocalbucci.pitlane.data.db.TestDatabase
+import it.marcocalbucci.pitlane.data.repository.SqlDelightAttachmentRepository
+import it.marcocalbucci.pitlane.domain.model.Attachment
+import it.marcocalbucci.pitlane.domain.model.AttachmentKind
+import it.marcocalbucci.pitlane.domain.model.AttachmentOwner
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.time.Instant
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** [AttachmentFileStore] on a temporary folder, alone and together with the JDBC repository. */
+class AttachmentFileStoreTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    private val now = Instant.parse("2026-12-10T08:00:00.000Z")
+    private val bytes = "contenuto della foto".toByteArray()
+
+    private lateinit var directory: File
+    private lateinit var store: AttachmentFileStore
+
+    @Before
+    fun setUp() {
+        directory = File(temporary.root, "attachments")
+        store = AttachmentFileStore(directory, EmptyCoroutineContext)
+    }
+
+    private class TrackedStream(content: ByteArray) : ByteArrayInputStream(content) {
+        var closed = false
+
+        override fun close() {
+            closed = true
+            super.close()
+        }
+    }
+
+    private class FailingStream : InputStream() {
+        var closed = false
+        private var reads = 0
+
+        override fun read(): Int {
+            reads++
+            if (reads > 3) throw IOException("disk error")
+            return 1
+        }
+
+        override fun close() {
+            closed = true
+        }
+    }
+
+    private fun filesOnDisk(): List<String> = directory.list()?.sorted() ?: emptyList()
+
+    @Test
+    fun storeWritesTheFileCreatesTheFolderAndRecordsIt() {
+        runBlocking {
+            var calls = 0
+            var presentWhenRecorded = false
+            val source = TrackedStream(bytes)
+
+            val stored = store.store("a1.jpg", source) {
+                calls++
+                presentWhenRecorded = File(directory, "a1.jpg").exists()
+                true
+            }
+
+            assertTrue(stored)
+            assertEquals(1, calls)
+            assertTrue("the file must be in place when the metadata is recorded", presentWhenRecorded)
+            assertEquals(listOf("a1.jpg"), filesOnDisk())
+            assertTrue(bytes.contentEquals(File(directory, "a1.jpg").readBytes()))
+            assertTrue(source.closed)
+        }
+    }
+
+    @Test
+    fun aRefusedRecordDeletesTheFile() {
+        runBlocking {
+            val source = TrackedStream(bytes)
+
+            val stored = store.store("a1.jpg", source) { false }
+
+            assertFalse(stored)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertTrue(source.closed)
+        }
+    }
+
+    @Test
+    fun aFailingRecordDeletesTheFileAndRethrows() {
+        runBlocking {
+            val source = TrackedStream(bytes)
+
+            val error = runCatching { store.store("a1.jpg", source) { throw IllegalStateException("db") } }
+                .exceptionOrNull()
+
+            assertTrue(error is IllegalStateException)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertTrue(source.closed)
+        }
+    }
+
+    @Test
+    fun aFailingCopyLeavesNoTemporaryFileAndNeverRecords() {
+        runBlocking {
+            var calls = 0
+            val source = FailingStream()
+
+            val error = runCatching {
+                store.store("a1.jpg", source) {
+                    calls++
+                    true
+                }
+            }.exceptionOrNull()
+
+            assertTrue(error is IOException)
+            assertEquals(0, calls)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertTrue(source.closed)
+        }
+    }
+
+    @Test
+    fun anInvalidFileNameWritesNothingAndNeverRecords() {
+        runBlocking {
+            var calls = 0
+            val invalid = listOf(
+                "", "foto", ".jpg", "..", "dir/a.jpg", "dir\\a.jpg", "../a.jpg", " a.jpg", "a.jpg ", "a .jpg",
+            )
+            for (name in invalid) {
+                val source = TrackedStream(bytes)
+
+                val stored = store.store(name, source) {
+                    calls++
+                    true
+                }
+
+                assertFalse("name=$name", stored)
+                assertTrue("name=$name", source.closed)
+            }
+            assertEquals(0, calls)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertFalse(File(temporary.root, "a.jpg").exists())
+        }
+    }
+
+    @Test
+    fun anExistingFileIsNeverOverwritten() {
+        runBlocking {
+            assertTrue(store.store("a1.jpg", TrackedStream(bytes)) { true })
+            var calls = 0
+            val source = TrackedStream("altro".toByteArray())
+
+            val stored = store.store("a1.jpg", source) {
+                calls++
+                true
+            }
+
+            assertFalse(stored)
+            assertEquals(0, calls)
+            assertTrue(source.closed)
+            assertTrue(bytes.contentEquals(File(directory, "a1.jpg").readBytes()))
+            assertEquals(listOf("a1.jpg"), filesOnDisk())
+        }
+    }
+
+    @Test
+    fun deleteRemovesOnlyAValidExistingFileInsideTheFolder() {
+        runBlocking {
+            assertTrue(store.store("a1.jpg", TrackedStream(bytes)) { true })
+            val outside = File(temporary.root, "outside.jpg").apply { writeText("x") }
+
+            assertFalse(store.delete("../outside.jpg"))
+            assertFalse(store.delete("missing.jpg"))
+            assertTrue(outside.exists())
+            assertTrue(store.delete("a1.jpg"))
+            assertFalse(store.delete("a1.jpg"))
+            assertEquals(emptyList<String>(), filesOnDisk())
+        }
+    }
+
+    // ---- together with the repository ---------------------------------------------------------
+
+    private fun withRepository(block: suspend (TestDatabase, SqlDelightAttachmentRepository) -> Unit) {
+        val db = TestDatabase.create()
+        try {
+            db.execAll(Fx.motorcycle(), Fx.folder(), Fx.work())
+            runBlocking { block(db, SqlDelightAttachmentRepository(db.db, EmptyCoroutineContext)) }
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun attachment(fileName: String, workId: String = "w1") = Attachment(
+        id = "id-$fileName",
+        motorcycleId = "m1",
+        owner = AttachmentOwner.OfWork(workId),
+        kind = AttachmentKind.Photo,
+        fileName = fileName,
+        mimeType = "image/jpeg",
+        sizeBytes = bytes.size.toLong(),
+        width = null,
+        height = null,
+        durationS = null,
+        position = 0,
+        createdAt = now,
+    )
+
+    @Test
+    fun anAcceptedInsertKeepsTheFileAndTheRow() {
+        withRepository { _, repo ->
+            val stored = store.store("a1.jpg", TrackedStream(bytes)) { repo.insert(attachment("a1.jpg"), now) }
+
+            assertTrue(stored)
+            assertEquals(listOf("a1.jpg"), filesOnDisk())
+            assertEquals("a1.jpg", repo.find("id-a1.jpg")?.fileName)
+        }
+    }
+
+    @Test
+    fun aRefusedInsertLeavesNoFileAndNoRow() {
+        withRepository { db, repo ->
+            val stored = store.store("a1.jpg", TrackedStream(bytes)) { repo.insert(attachment("a1.jpg", "w9"), now) }
+
+            assertFalse(stored)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertEquals(0L, db.scalar("SELECT count(*) FROM attachment"))
+        }
+    }
+
+    @Test
+    fun aFailingInsertLeavesNoFileAndNoNewRow() {
+        withRepository { db, repo ->
+            db.exec(Fx.attachment(id = "'old'", fileName = "'a1.jpg'"))
+
+            val error = runCatching {
+                store.store("a1.jpg", TrackedStream(bytes)) { repo.insert(attachment("a1.jpg"), now) }
+            }.exceptionOrNull()
+
+            assertTrue("expected the unique file_name to fail", error != null)
+            assertEquals(emptyList<String>(), filesOnDisk())
+            assertEquals(1L, db.scalar("SELECT count(*) FROM attachment"))
+        }
+    }
+}

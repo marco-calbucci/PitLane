@@ -40,6 +40,33 @@ WHERE work_id = :work_id AND deleted_at IS NULL;
 countAll:
 SELECT count(*) FROM disassembly_section;
 
+selectLiveById:
+SELECT * FROM disassembly_section WHERE id = :id AND deleted_at IS NULL;
+
+countLiveByWork:
+SELECT count(*) FROM disassembly_section WHERE work_id = :work_id AND deleted_at IS NULL;
+
+-- La sezione e' viva e lo e' anche il suo lavoro.
+countLiveWithLiveWork:
+SELECT count(*) FROM disassembly_section s JOIN work w ON w.id = s.work_id
+WHERE s.id = :id AND s.deleted_at IS NULL AND w.deleted_at IS NULL;
+
+rename:
+UPDATE disassembly_section SET title = :title, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Usata da compattazione e riordino: aggiorna updated_at solo della riga spostata.
+updatePosition:
+UPDATE disassembly_section SET position = :position, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Sezioni vive con i loro passi vivi (una riga per passo, una sola se la sezione e' vuota).
+selectLiveWithSteps:
+SELECT s.id, s.work_id, s.title, s.position AS section_position,
+       t.id AS step_id, t.title AS step_title, t.notes AS step_notes, t.position AS step_position
+FROM disassembly_section s
+LEFT JOIN disassembly_step t ON t.section_id = s.id AND t.deleted_at IS NULL
+WHERE s.work_id = :work_id AND s.deleted_at IS NULL
+ORDER BY s.position, s.id, t.position, t.id;
+
 -- Cascata di eliminazione di una moto.
 softDeleteByMotorcycle:
 UPDATE disassembly_section SET deleted_at = :now, updated_at = :now

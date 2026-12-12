@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.Flow
  *
  * Contract for the implementation (6b-2): every write that returns a Boolean repeats its checks
  * inside the transaction and returns false, writing nothing, if they no longer hold. Positions of
- * the work stay contiguous `0..n`; `updated_at` changes only on rows whose position changes.
+ * the work stay contiguous `0..n`. When `softDelete` or `reorder` renumbers the items, `updated_at`
+ * is set to `now` only on the rows that are moved (and, for `softDelete`, on the deleted row): the
+ * rows that keep their position keep their `updated_at`.
  */
 interface ChecklistRepository {
     fun observeByWork(workId: String): Flow<List<ChecklistItem>>

@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.Flow
  *
  * Contract for the implementation (6b-2): every write that returns a Boolean repeats its checks
  * inside the transaction and returns false, writing nothing, if they no longer hold. Positions stay
- * contiguous `0..n` (sections per work, steps per section); `updated_at` changes only on rows whose
- * position changes.
+ * contiguous `0..n` (sections per work, steps per section). When a deletion or a reorder renumbers
+ * siblings, `updated_at` is set to `now` only on the rows that are moved (and on the deleted rows):
+ * the rows that keep their position keep their `updated_at`.
  */
 interface DisassemblyRepository {
     fun observeByWork(workId: String): Flow<List<SectionWithSteps>>

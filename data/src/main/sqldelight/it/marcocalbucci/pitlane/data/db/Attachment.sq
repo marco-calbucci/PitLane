@@ -70,6 +70,27 @@ WHERE step_id = :step_id AND deleted_at IS NULL;
 countAll:
 SELECT count(*) FROM attachment;
 
+selectLiveById:
+SELECT * FROM attachment WHERE id = :id AND deleted_at IS NULL;
+
+countLiveByWork:
+SELECT count(*) FROM attachment WHERE work_id = :work_id AND deleted_at IS NULL;
+
+countLiveByStep:
+SELECT count(*) FROM attachment WHERE step_id = :step_id AND deleted_at IS NULL;
+
+softDelete:
+UPDATE attachment SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Usata da compattazione: aggiorna updated_at solo della riga spostata.
+updatePosition:
+UPDATE attachment SET position = :position, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Allegati di tutti i passi di una sezione (eliminazione logica della sezione).
+softDeleteByStepsOfSection:
+UPDATE attachment SET deleted_at = :now, updated_at = :now
+WHERE deleted_at IS NULL AND step_id IN (SELECT id FROM disassembly_step WHERE section_id = :section_id);
+
 -- Cascata di eliminazione di una moto: copre sia gli allegati di lavoro sia quelli di passo.
 -- I file restano su disco fino alla purga.
 softDeleteByMotorcycle:

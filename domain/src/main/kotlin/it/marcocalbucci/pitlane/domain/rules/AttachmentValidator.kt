@@ -24,7 +24,8 @@ object AttachmentRules {
 object AttachmentValidator {
     /**
      * Normalizes the mime type (trimmed, lower case) and checks the metadata. The file name is
-     * checked as it is: it must be `<name>.<ext>` with both parts not blank and no path separator.
+     * checked as it is: it must be `<name>.<ext>` with both parts not blank, without leading or
+     * trailing spaces and with no path separator.
      * Photos need an `image/` mime type, videos a `video/` one; only videos have a duration.
      */
     fun validate(input: AttachmentInput): Validation<AttachmentInput, AttachmentError> {
@@ -46,14 +47,19 @@ object AttachmentValidator {
         return if (errors.isEmpty()) Validation.Valid(normalized) else Validation.Invalid(errors)
     }
 
-    /** Rejects for example "", ".jpg", "file.", "..", "..jpg", "dir/a.jpg" and "dir\a.jpg". */
+    /**
+     * Rejects for example "", ".jpg", "file.", "..", "..jpg", "dir/a.jpg", "dir\a.jpg" and names with a
+     * leading or trailing space in the name or in the extension (" a.jpg", "a .jpg", "a. jpg", "a.jpg ").
+     * Spaces inside a part ("my photo.jpg") are allowed.
+     */
     fun isValidFileName(name: String): Boolean {
         if ('/' in name || '\\' in name) return false
         val dot = name.lastIndexOf('.')
         if (dot < 0) return false
         val base = name.substring(0, dot)
         val extension = name.substring(dot + 1)
-        return base.trim('.').isNotBlank() && extension.isNotBlank()
+        if (base.trim('.').isBlank() || extension.isBlank()) return false
+        return base == base.trim() && extension == extension.trim()
     }
 
     private fun mimeMatches(kind: AttachmentKind, mimeType: String): Boolean {

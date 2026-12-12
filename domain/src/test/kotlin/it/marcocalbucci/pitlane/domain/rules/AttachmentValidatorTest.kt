@@ -44,8 +44,16 @@ class AttachmentValidatorTest {
         for (bad in listOf("", "foto", ".jpg", "file.", "..", "..jpg", " .jpg", "a. ", "dir/a.jpg", "dir\\a.jpg")) {
             assertEquals("name=$bad", listOf(AttachmentError.FileNameInvalid), codesOf(photo(fileName = bad)))
         }
-        for (good in listOf("a.jpg", "3f2a9c1e-0000-4000-8000-000000000000.jpg", "a.b.mp4")) {
+        for (good in listOf("a.jpg", "3f2a9c1e-0000-4000-8000-000000000000.jpg", "a.b.mp4", "my photo.jpg")) {
             assertTrue("name=$good", AttachmentValidator.isValidFileName(good))
+        }
+    }
+
+    @Test
+    fun leadingAndTrailingSpacesInTheNameOrTheExtensionAreRefused() {
+        for (bad in listOf(" a.jpg", "a .jpg", "a. jpg", "a.jpg ", " a.jpg ", "a\t.jpg", "a.jpg\n")) {
+            assertFalse("name=$bad", AttachmentValidator.isValidFileName(bad))
+            assertEquals("name=$bad", listOf(AttachmentError.FileNameInvalid), codesOf(photo(fileName = bad)))
         }
     }
 

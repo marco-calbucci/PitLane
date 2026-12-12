@@ -45,6 +45,19 @@ WHERE work_id = :work_id AND deleted_at IS NULL;
 countAll:
 SELECT count(*) FROM work_checklist_item;
 
+selectLiveById:
+SELECT * FROM work_checklist_item WHERE id = :id AND deleted_at IS NULL;
+
+countLiveByWork:
+SELECT count(*) FROM work_checklist_item WHERE work_id = :work_id AND deleted_at IS NULL;
+
+updateText:
+UPDATE work_checklist_item SET text = :text, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
+-- Usata da compattazione e riordino: aggiorna updated_at solo della riga spostata.
+updatePosition:
+UPDATE work_checklist_item SET position = :position, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
+
 -- Cascata di eliminazione di una moto.
 softDeleteByMotorcycle:
 UPDATE work_checklist_item SET deleted_at = :now, updated_at = :now
