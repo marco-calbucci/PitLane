@@ -47,8 +47,9 @@ import it.marcocalbucci.pitlane.ui.counters.currentLocale
 
 /**
  * Detail of one work (secondary screen: back arrow, no bottom bar): title, quick status change,
- * folder, date, km, hours (only if the motorcycle uses them) and notes. The menu ⋮ has "Modifica",
- * "Sposta" and "Elimina"; [onDeleted] is called once the work is gone.
+ * folder, date, km, hours (only if the motorcycle uses them), notes and the [checklist] section, which
+ * is told whether it can be used. The menu ⋮ has "Modifica", "Sposta" and "Elimina"; [onDeleted] is
+ * called once the work is gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,6 +64,7 @@ fun WorkDetailScreen(
     onDismissDelete: () -> Unit,
     onDeleted: () -> Unit,
     onStatusChange: (WorkStatus) -> Unit,
+    checklist: @Composable (enabled: Boolean) -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val loaded = state as? WorkDetailState.Loaded
@@ -140,6 +142,7 @@ fun WorkDetailScreen(
                 state = state,
                 usesHours = usesHours,
                 onStatusChange = onStatusChange,
+                checklist = checklist,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -184,6 +187,7 @@ private fun DetailContent(
     state: WorkDetailState.Loaded,
     usesHours: Boolean,
     onStatusChange: (WorkStatus) -> Unit,
+    checklist: @Composable (enabled: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -254,6 +258,7 @@ private fun DetailContent(
         work.notes?.takeIf { it.isNotBlank() }?.let {
             Field(label = stringResource(R.string.work_detail_notes), value = it)
         }
+        checklist(checklistEnabled(state.deletion))
     }
 }
 

@@ -59,6 +59,7 @@ import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteSheet
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderDeletion
@@ -68,6 +69,7 @@ import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkChecklistViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkDetailScreen
 import it.marcocalbucci.pitlane.ui.works.WorkDetailState
 import it.marcocalbucci.pitlane.ui.works.WorkDetailViewModel
@@ -77,6 +79,10 @@ import it.marcocalbucci.pitlane.ui.works.WorkFormViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkMoveRequest
 import it.marcocalbucci.pitlane.ui.works.WorkMoveSheet
 import it.marcocalbucci.pitlane.ui.works.WorkMoveViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkTextKind
+import it.marcocalbucci.pitlane.ui.works.WorkTextRequest
+import it.marcocalbucci.pitlane.ui.works.WorkTextSheet
+import it.marcocalbucci.pitlane.ui.works.WorkTextViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksExplorerViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksScreen
 import java.util.UUID
@@ -433,6 +439,17 @@ private fun MainContent(
                     var editRequest by rememberSaveable { mutableStateOf<WorkFormRequest?>(null) }
                     // Same for the move panel.
                     var workMoveRequest by rememberSaveable { mutableStateOf<WorkMoveRequest?>(null) }
+                    val checklistViewModel: WorkChecklistViewModel = viewModel(
+                        key = "work-checklist-$openedFor-${route.id}",
+                        factory = WorkChecklistViewModel.factory(container, route.id),
+                    )
+                    // Same for the single-field panel.
+                    var textRequest by rememberSaveable { mutableStateOf<WorkTextRequest?>(null) }
+                    val openTextSheet: (WorkTextKind, String, String) -> Unit = { kind, targetId, text ->
+                        detailViewModel.clearErrors()
+                        checklistViewModel.clearError()
+                        textRequest = WorkTextRequest(UUID.randomUUID().toString(), kind, targetId, text)
+                    }
                     WorkDetailScreen(
                         state = detailState,
                         usesHours = state.active.usesHours,
@@ -467,7 +484,28 @@ private fun MainContent(
                         // By route, so it cannot pop a second screen if the user already went back.
                         onDeleted = { navController.popBackStack<WorkDetailRoute>(inclusive = true) },
                         onStatusChange = detailViewModel::changeStatus,
+                        checklist = { enabled ->
+                            ChecklistBlock(
+                                viewModel = checklistViewModel,
+                                enabled = enabled,
+                                onAdd = { openTextSheet(WorkTextKind.NewChecklistItem, route.id, "") },
+                                onEdit = { itemId, text ->
+                                    openTextSheet(WorkTextKind.EditChecklistItem, itemId, text)
+                                },
+                            )
+                        },
                     )
+                    textRequest?.let { request ->
+                        val textViewModel: WorkTextViewModel = viewModel(
+                            key = "work-text-${request.token}",
+                            factory = WorkTextViewModel.factory(container, request),
+                        )
+                        WorkTextSheet(
+                            viewModel = textViewModel,
+                            kind = request.kind,
+                            onDismissRequest = { textRequest = null },
+                        )
+                    }
                     workMoveRequest?.let { request ->
                         val moveViewModel: WorkMoveViewModel = viewModel(
                             key = "work-move-${request.token}",

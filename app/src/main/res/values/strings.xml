@@ -401,6 +401,30 @@
     </plurals>
     <string name="work_delete_confirm">Elimina</string>
 
+    <!-- Lavori: checklist (6e-1) -->
+    <string name="work_checklist_title">Checklist</string>
+    <string name="work_checklist_empty">Nessuna voce.</string>
+    <string name="work_checklist_add">Aggiungi voce</string>
+    <string name="work_checklist_reorder">Riordina</string>
+    <string name="work_checklist_reorder_done">Fine</string>
+    <string name="work_checklist_options">Opzioni della voce %1$s</string>
+    <string name="work_checklist_move_up">Sposta su %1$s</string>
+    <string name="work_checklist_move_down">Sposta giù %1$s</string>
+    <string name="work_checklist_edit">Modifica</string>
+    <string name="work_checklist_delete">Elimina</string>
+    <string name="work_checklist_delete_title">Eliminare la voce?</string>
+    <string name="work_checklist_delete_message">«%1$s» verrà eliminata. Non potrai annullare.</string>
+    <string name="work_checklist_delete_confirm">Elimina</string>
+    <string name="work_checklist_failed">Operazione non riuscita. Riprova.</string>
+    <string name="work_checklist_load_failed">Impossibile caricare la checklist.</string>
+    <string name="work_checklist_new_title">Nuova voce</string>
+    <string name="work_checklist_edit_title">Modifica voce</string>
+    <string name="work_text_field">Testo</string>
+    <string name="work_text_save">Salva</string>
+    <string name="work_text_error_empty">Inserisci il testo</string>
+    <string name="work_text_error_too_long">Il testo può avere al massimo %1$d caratteri</string>
+    <string name="work_text_error_not_found">Questo elemento non è più disponibile.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>
