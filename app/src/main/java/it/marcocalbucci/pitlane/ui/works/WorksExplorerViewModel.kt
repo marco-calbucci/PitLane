@@ -71,7 +71,12 @@ class WorksExplorerViewModel(
                     }
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+            // No replay once stopped: a stale folder is never shown on the way back to the tab.
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS, replayExpirationMillis = 0),
+                null,
+            )
 
     fun openFolder(folderId: String) {
         savedState[KEY_FOLDER] = folderId

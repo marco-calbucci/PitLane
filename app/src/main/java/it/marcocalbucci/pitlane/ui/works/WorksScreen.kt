@@ -28,6 +28,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.Folder
@@ -78,7 +79,7 @@ fun WorksScreen(
         ) {
             if (state != null) {
                 // A new list for every folder, so it starts from the top.
-                key(state.folderId) { FolderList(state = state, onOpenFolder = onOpenFolder) }
+                key(state.motorcycleId, state.folderId) { FolderList(state = state, onOpenFolder = onOpenFolder) }
             }
         }
     }
@@ -144,6 +145,8 @@ private fun WorkRow(work: Work) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Title and status are read together by the screen reader.
+            .semantics(mergeDescendants = true) {}
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
