@@ -1,8 +1,10 @@
 package it.marcocalbucci.pitlane.ui.works
 
 import it.marcocalbucci.pitlane.domain.rules.ChecklistValidator
+import it.marcocalbucci.pitlane.domain.rules.DisassemblyValidator
 import it.marcocalbucci.pitlane.domain.rules.Validation
 import it.marcocalbucci.pitlane.domain.usecase.ChecklistResult
+import it.marcocalbucci.pitlane.domain.usecase.DisassemblyResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -35,6 +37,29 @@ class WorkTextTest {
         assertEquals(WorkTextOutcome.NotFound, textOutcomeOf(ChecklistResult.WorkNotFound))
         assertEquals(WorkTextOutcome.NotFound, textOutcomeOf(ChecklistResult.ItemNotFound))
         assertEquals(WorkTextOutcome.Rejected, textOutcomeOf(ChecklistResult.Rejected))
+    }
+
+    private fun titleOutcomeFor(title: String): WorkTextOutcome =
+        when (val result = DisassemblyValidator.validateSectionTitle(title)) {
+            is Validation.Invalid -> textOutcomeOf(DisassemblyResult.Invalid(result.errors))
+            is Validation.Valid -> WorkTextOutcome.Saved
+        }
+
+    @Test
+    fun aSectionTitleIsRequiredAndAtMost80Characters() {
+        assertEquals(80, WorkTextKind.NewSection.maxLength)
+        assertEquals(80, WorkTextKind.RenameSection.maxLength)
+        assertEquals(WorkTextOutcome.Empty, titleOutcomeFor("   "))
+        assertEquals(WorkTextOutcome.Saved, titleOutcomeFor("  " + "x".repeat(80) + "  "))
+        assertEquals(WorkTextOutcome.TooLong, titleOutcomeFor("x".repeat(81)))
+    }
+
+    @Test
+    fun everySectionResultIsHandled() {
+        assertEquals(WorkTextOutcome.Saved, textOutcomeOf(DisassemblyResult.Changed))
+        assertEquals(WorkTextOutcome.NotFound, textOutcomeOf(DisassemblyResult.WorkNotFound))
+        assertEquals(WorkTextOutcome.NotFound, textOutcomeOf(DisassemblyResult.SectionNotFound))
+        assertEquals(WorkTextOutcome.Rejected, textOutcomeOf(DisassemblyResult.Rejected))
     }
 
     @Test

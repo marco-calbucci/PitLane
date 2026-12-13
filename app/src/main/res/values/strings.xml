@@ -425,6 +425,30 @@
     <string name="work_text_error_too_long">Il testo può avere al massimo %1$d caratteri</string>
     <string name="work_text_error_not_found">Questo elemento non è più disponibile.</string>
 
+    <!-- Lavori: sezioni di smontaggio (6e-2) -->
+    <string name="work_disassembly_title">Smontaggio</string>
+    <string name="work_disassembly_empty">Nessuna sezione.</string>
+    <string name="work_disassembly_reorder">Riordina</string>
+    <string name="work_disassembly_reorder_done">Fine</string>
+    <string name="work_disassembly_failed">Operazione non riuscita. Riprova.</string>
+    <string name="work_disassembly_load_failed">Impossibile caricare lo smontaggio.</string>
+    <string name="work_section_add">Aggiungi sezione</string>
+    <string name="work_section_options">Opzioni della sezione %1$s</string>
+    <string name="work_section_move_up">Sposta su %1$s</string>
+    <string name="work_section_move_down">Sposta giù %1$s</string>
+    <string name="work_section_rename">Rinomina</string>
+    <string name="work_section_delete">Elimina</string>
+    <string name="work_section_new_title">Nuova sezione</string>
+    <string name="work_section_rename_title">Rinomina sezione</string>
+    <string name="work_section_delete_title">Eliminare la sezione?</string>
+    <string name="work_section_delete_message">«%1$s» verrà eliminata. Non potrai annullare.</string>
+    <plurals name="work_section_delete_message_steps">
+        <item quantity="one">«%1$s» verrà eliminata insieme a %2$d passo. Non potrai annullare.</item>
+        <item quantity="other">«%1$s» verrà eliminata insieme a %2$d passi. Non potrai annullare.</item>
+    </plurals>
+    <string name="work_section_delete_confirm">Elimina</string>
+    <string name="work_step_number">%1$d.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

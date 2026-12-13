@@ -60,6 +60,7 @@ import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
 import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
+import it.marcocalbucci.pitlane.ui.works.DisassemblyBlock
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteSheet
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderDeletion
@@ -73,6 +74,7 @@ import it.marcocalbucci.pitlane.ui.works.WorkChecklistViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkDetailScreen
 import it.marcocalbucci.pitlane.ui.works.WorkDetailState
 import it.marcocalbucci.pitlane.ui.works.WorkDetailViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkDisassemblyViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkFormRequest
 import it.marcocalbucci.pitlane.ui.works.WorkFormSheet
 import it.marcocalbucci.pitlane.ui.works.WorkFormViewModel
@@ -443,11 +445,16 @@ private fun MainContent(
                         key = "work-checklist-$openedFor-${route.id}",
                         factory = WorkChecklistViewModel.factory(container, route.id),
                     )
+                    val disassemblyViewModel: WorkDisassemblyViewModel = viewModel(
+                        key = "work-disassembly-$openedFor-${route.id}",
+                        factory = WorkDisassemblyViewModel.factory(container, route.id),
+                    )
                     // Same for the single-field panel.
                     var textRequest by rememberSaveable { mutableStateOf<WorkTextRequest?>(null) }
                     val openTextSheet: (WorkTextKind, String, String) -> Unit = { kind, targetId, text ->
                         detailViewModel.clearErrors()
                         checklistViewModel.clearError()
+                        disassemblyViewModel.clearError()
                         textRequest = WorkTextRequest(UUID.randomUUID().toString(), kind, targetId, text)
                     }
                     WorkDetailScreen(
@@ -491,6 +498,16 @@ private fun MainContent(
                                 onAdd = { openTextSheet(WorkTextKind.NewChecklistItem, route.id, "") },
                                 onEdit = { itemId, text ->
                                     openTextSheet(WorkTextKind.EditChecklistItem, itemId, text)
+                                },
+                            )
+                        },
+                        disassembly = { enabled ->
+                            DisassemblyBlock(
+                                viewModel = disassemblyViewModel,
+                                enabled = enabled,
+                                onAdd = { openTextSheet(WorkTextKind.NewSection, route.id, "") },
+                                onRename = { sectionId, title ->
+                                    openTextSheet(WorkTextKind.RenameSection, sectionId, title)
                                 },
                             )
                         },

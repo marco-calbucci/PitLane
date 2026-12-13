@@ -8,8 +8,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.rules.ChecklistError
 import it.marcocalbucci.pitlane.domain.rules.ChecklistValidator
+import it.marcocalbucci.pitlane.domain.rules.DisassemblyError
+import it.marcocalbucci.pitlane.domain.rules.DisassemblyValidator
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
+import it.marcocalbucci.pitlane.domain.usecase.AddSection
 import it.marcocalbucci.pitlane.domain.usecase.ChecklistResult
+import it.marcocalbucci.pitlane.domain.usecase.DisassemblyResult
+import it.marcocalbucci.pitlane.domain.usecase.RenameSection
 import it.marcocalbucci.pitlane.domain.usecase.UpdateChecklistItem
 import java.io.Serializable
 import kotlinx.coroutines.CancellationException
@@ -19,15 +24,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What the single-field panel writes. 6e-2 adds the section title here. */
+/** What the single-field panel writes. */
 enum class WorkTextKind(val maxLength: Int) {
     NewChecklistItem(ChecklistValidator.TEXT_MAX_LENGTH),
     EditChecklistItem(ChecklistValidator.TEXT_MAX_LENGTH),
+    NewSection(DisassemblyValidator.TITLE_MAX_LENGTH),
+    RenameSection(DisassemblyValidator.TITLE_MAX_LENGTH),
 }
 
 /**
  * What the panel works on, captured at opening and kept across rotation. [targetId] is the work for
- * a new item and the item for an edit. [token] is new at every opening.
+ * a new item or section, and the item or section for an edit. [token] is new at every opening.
  */
 data class WorkTextRequest(
     val token: String,
@@ -45,6 +52,18 @@ fun textOutcomeOf(result: ChecklistResult): WorkTextOutcome = when (result) {
         if (ChecklistError.TextTooLong in result.errors) WorkTextOutcome.TooLong else WorkTextOutcome.Empty
     ChecklistResult.WorkNotFound, ChecklistResult.ItemNotFound -> WorkTextOutcome.NotFound
     ChecklistResult.Rejected -> WorkTextOutcome.Rejected
+}
+
+fun textOutcomeOf(result: DisassemblyResult): WorkTextOutcome = when (result) {
+    is DisassemblyResult.SectionSaved, is DisassemblyResult.StepSaved, DisassemblyResult.Changed ->
+        WorkTextOutcome.Saved
+    is DisassemblyResult.Invalid ->
+        if (DisassemblyError.TitleTooLong in result.errors) WorkTextOutcome.TooLong else WorkTextOutcome.Empty
+    DisassemblyResult.WorkNotFound,
+    DisassemblyResult.SectionNotFound,
+    DisassemblyResult.StepNotFound,
+    -> WorkTextOutcome.NotFound
+    DisassemblyResult.Rejected -> WorkTextOutcome.Rejected
 }
 
 /** A [blocking] error cannot be solved by changing the text: "Salva" stays off. */
@@ -88,6 +107,8 @@ class WorkTextViewModel(
     private val request: WorkTextRequest,
     private val addChecklistItem: AddChecklistItem,
     private val updateChecklistItem: UpdateChecklistItem,
+    private val addSection: AddSection,
+    private val renameSection: RenameSection,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WorkTextState(text = request.initialText))
@@ -109,12 +130,12 @@ class WorkTextViewModel(
 
     /** Null on an unexpected failure. */
     private suspend fun write(text: String): WorkTextOutcome? = try {
-        textOutcomeOf(
-            when (request.kind) {
-                WorkTextKind.NewChecklistItem -> addChecklistItem(request.targetId, text)
-                WorkTextKind.EditChecklistItem -> updateChecklistItem(request.targetId, text)
-            },
-        )
+        when (request.kind) {
+            WorkTextKind.NewChecklistItem -> textOutcomeOf(addChecklistItem(request.targetId, text))
+            WorkTextKind.EditChecklistItem -> textOutcomeOf(updateChecklistItem(request.targetId, text))
+            WorkTextKind.NewSection -> textOutcomeOf(addSection(request.targetId, text))
+            WorkTextKind.RenameSection -> textOutcomeOf(renameSection(request.targetId, text))
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -129,6 +150,8 @@ class WorkTextViewModel(
                         request = request,
                         addChecklistItem = container.addChecklistItem,
                         updateChecklistItem = container.updateChecklistItem,
+                        addSection = container.addSection,
+                        renameSection = container.renameSection,
                     )
                 }
             }

@@ -9,6 +9,7 @@ import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
 import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
+import it.marcocalbucci.pitlane.domain.usecase.AddSection
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
@@ -23,12 +24,15 @@ import it.marcocalbucci.pitlane.domain.usecase.DeleteChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
 import it.marcocalbucci.pitlane.domain.usecase.MoveChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
+import it.marcocalbucci.pitlane.domain.usecase.MoveSection
 import it.marcocalbucci.pitlane.domain.usecase.MoveWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveChecklist
+import it.marcocalbucci.pitlane.domain.usecase.ObserveDisassembly
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderContent
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderTree
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceDetail
@@ -39,6 +43,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
+import it.marcocalbucci.pitlane.domain.usecase.RenameSection
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.SetChecklistItemDone
@@ -126,4 +131,10 @@ class AppContainer(context: Context) {
     val setChecklistItemDone = SetChecklistItemDone(data.checklistRepository, timeProvider)
     val deleteChecklistItem = DeleteChecklistItem(data.checklistRepository, timeProvider)
     val moveChecklistItem = MoveChecklistItem(data.checklistRepository, timeProvider)
+
+    val observeDisassembly = ObserveDisassembly(data.disassemblyRepository)
+    val addSection = AddSection(data.workRepository, data.disassemblyRepository, idGenerator, timeProvider)
+    val renameSection = RenameSection(data.disassemblyRepository, timeProvider)
+    val deleteSection = DeleteSection(data.disassemblyRepository, timeProvider)
+    val moveSection = MoveSection(data.disassemblyRepository, timeProvider)
 }

@@ -73,11 +73,11 @@ fun WorkTextSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
-                label = { Text(stringResource(R.string.work_text_field)) },
+                label = { Text(stringResource(fieldRes(kind))) },
                 singleLine = true,
                 isError = error != null,
                 supportingText = if (error != null) {
-                    { Text(stringResource(errorRes(error), kind.maxLength)) }
+                    { Text(stringResource(errorRes(error, kind), kind.maxLength)) }
                 } else {
                     null
                 },
@@ -112,12 +112,24 @@ fun WorkTextSheet(
 private fun titleRes(kind: WorkTextKind): Int = when (kind) {
     WorkTextKind.NewChecklistItem -> R.string.work_checklist_new_title
     WorkTextKind.EditChecklistItem -> R.string.work_checklist_edit_title
+    WorkTextKind.NewSection -> R.string.work_section_new_title
+    WorkTextKind.RenameSection -> R.string.work_section_rename_title
 }
 
+/** A checklist item has a text, a section has a title. */
+private val WorkTextKind.isTitle: Boolean
+    get() = this == WorkTextKind.NewSection || this == WorkTextKind.RenameSection
+
 @StringRes
-private fun errorRes(error: WorkTextError): Int = when (error) {
-    WorkTextError.Empty -> R.string.work_text_error_empty
-    WorkTextError.TooLong -> R.string.work_text_error_too_long
+private fun fieldRes(kind: WorkTextKind): Int =
+    if (kind.isTitle) R.string.work_field_title else R.string.work_text_field
+
+@StringRes
+private fun errorRes(error: WorkTextError, kind: WorkTextKind): Int = when (error) {
+    WorkTextError.Empty ->
+        if (kind.isTitle) R.string.work_error_title_empty else R.string.work_text_error_empty
+    WorkTextError.TooLong ->
+        if (kind.isTitle) R.string.work_error_title_too_long else R.string.work_text_error_too_long
     WorkTextError.NotFound -> R.string.work_text_error_not_found
     WorkTextError.Rejected -> R.string.works_folder_error_rejected
     WorkTextError.Unexpected -> R.string.works_folder_error_save_failed
