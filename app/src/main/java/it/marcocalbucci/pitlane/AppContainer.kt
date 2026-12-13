@@ -29,12 +29,15 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceHistory
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
 
 /**
  * Manual dependency wiring (stack-v1.md): one instance, created by [PitlaneApplication].
@@ -101,4 +104,7 @@ class AppContainer(context: Context) {
 
     val checkNewWork = CheckNewWork(data.motorcycleRepository, data.folderRepository, data.odometerRepository, timeProvider)
     val createWork = CreateWork(checkNewWork, data.workRepository, idGenerator, timeProvider)
+    val observeWorkDetail = ObserveWorkDetail(data.folderRepository, data.workRepository)
+    val updateWork = UpdateWork(data.motorcycleRepository, data.workRepository, idGenerator, timeProvider)
+    val setWorkStatus = SetWorkStatus(data.workRepository, timeProvider)
 }

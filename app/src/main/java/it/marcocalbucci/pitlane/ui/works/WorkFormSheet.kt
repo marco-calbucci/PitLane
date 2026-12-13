@@ -60,14 +60,15 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * New work in the current folder. Step 2 appears only when the domain proposes a new reading for
- * the counter. It closes itself once saved.
+ * New work in the current folder, or edit of an existing one ([isEdit]). Step 2 appears only for a
+ * new work, when the domain proposes a new reading for the counter. It closes itself once saved.
  */
 @Composable
 fun WorkFormSheet(
     viewModel: WorkFormViewModel,
     usesHours: Boolean,
     onDismissRequest: () -> Unit,
+    isEdit: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
@@ -79,7 +80,11 @@ fun WorkFormSheet(
 
     BottomSheetForm(
         title = stringResource(
-            if (confirmation == null) R.string.work_form_title else R.string.work_form_confirm_title,
+            when {
+                confirmation != null -> R.string.work_form_confirm_title
+                isEdit -> R.string.work_form_edit_title
+                else -> R.string.work_form_title
+            },
         ),
         onDismissRequest = onDismissRequest,
     ) {
@@ -101,12 +106,25 @@ fun WorkFormSheet(
                     CircularProgressIndicator()
                 }
 
+                // The work to edit could not be loaded: no empty fields to fill in.
+                isEdit && state.original == null -> {
+                    FailureText(state.failure)
+                    TextButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.action_close))
+                    }
+                }
+
                 confirmation == null -> {
                     WorkFields(
                         state = state,
                         usesHours = usesHours,
                         viewModel = viewModel,
-                        focusTitle = !titleFocused,
+                        focusTitle = !titleFocused && !isEdit,
                         onTitleFocused = { titleFocused = true },
                     )
                     FailureText(state.failure)
@@ -409,7 +427,7 @@ private fun readingText(kmM: Long, hoursS: Long?, locale: Locale): String {
 }
 
 @StringRes
-private fun statusRes(status: WorkStatus): Int = when (status) {
+internal fun statusRes(status: WorkStatus): Int = when (status) {
     WorkStatus.Todo -> R.string.work_status_todo
     WorkStatus.InProgress -> R.string.work_status_in_progress
     WorkStatus.Done -> R.string.work_status_done
@@ -426,6 +444,8 @@ private fun lowerRes(flags: LowerFlags): Int = when {
 private fun failureRes(failure: WorkFormFailure): Int = when (failure) {
     WorkFormFailure.MotorcycleGone -> R.string.works_folder_error_moto_gone
     WorkFormFailure.FolderGone -> R.string.work_error_folder_gone
+    WorkFormFailure.WorkGone -> R.string.work_error_work_gone
+    WorkFormFailure.LoadFailed -> R.string.work_error_load_failed
     WorkFormFailure.Rejected -> R.string.works_folder_error_rejected
     WorkFormFailure.Unexpected -> R.string.works_folder_error_save_failed
 }

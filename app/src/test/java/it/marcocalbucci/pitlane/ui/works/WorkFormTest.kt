@@ -1,11 +1,14 @@
 package it.marcocalbucci.pitlane.ui.works
 
+import it.marcocalbucci.pitlane.domain.model.AttributeInput
+import it.marcocalbucci.pitlane.domain.model.AttributeValue
 import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.Folder
 import it.marcocalbucci.pitlane.domain.model.OdometerReading
 import it.marcocalbucci.pitlane.domain.model.ReadingInput
 import it.marcocalbucci.pitlane.domain.model.ReadingSource
 import it.marcocalbucci.pitlane.domain.model.Work
+import it.marcocalbucci.pitlane.domain.model.WorkAttribute
 import it.marcocalbucci.pitlane.domain.model.WorkInput
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
@@ -311,5 +314,115 @@ class WorkFormTest {
 
         assertEquals(WorkFormFailure.Unexpected, state.failure)
         assertTrue(state.canProceed)
+    }
+
+    // Edit.
+    private fun existing() = WorkWithAttributes(
+        work = Work(
+            id = "work",
+            motorcycleId = "moto",
+            folderId = "folder",
+            title = "Pistone",
+            notes = "nota",
+            status = WorkStatus.InProgress,
+            kmM = 12_430_499L,
+            hoursS = 772_323L,
+            workDate = today,
+            archivedAt = null,
+            createdAt = now,
+        ),
+        attributes = listOf(
+            WorkAttribute("b", "work", "Gioco", AttributeValue.NumberValue(0.05), "mm", position = 1),
+            WorkAttribute("a", "work", "Marca", AttributeValue.TextValue("X"), null, position = 0),
+        ),
+    )
+
+    private fun editing(usesHours: Boolean = true) = WorkFormState(today = today).loaded(existing(), usesHours)
+
+    private fun WorkFormState.input(usesHours: Boolean = true) = (parse(usesHours) as WorkParse.Valid).input
+
+    @Test
+    fun anEditOpensWithTheStoredValues() {
+        val state = editing()
+
+        assertEquals("Pistone", state.title)
+        assertEquals("nota", state.notes)
+        assertEquals(WorkStatus.InProgress, state.status)
+        assertEquals(today, state.date)
+        assertEquals("12430", state.km)
+        assertEquals("214,5", state.hours)
+        assertTrue(state.canProceed)
+    }
+
+    @Test
+    fun untouchedKmAndHoursKeepTheExactStoredValues() {
+        val input = editing().withTitle("Altro").input()
+
+        assertEquals(12_430_499L, input.kmM)
+        assertEquals(772_323L, input.hoursS)
+    }
+
+    @Test
+    fun changedKmAndHoursAreTheTypedOnes() {
+        val input = editing().withKm("12431").withHours("215").input()
+
+        assertEquals(12_431_000L, input.kmM)
+        assertEquals(774_000L, input.hoursS)
+    }
+
+    @Test
+    fun removedHoursAreSentAsMissing() {
+        assertNull(editing().withHours("").input().hoursS)
+    }
+
+    @Test
+    fun withoutHoursOnTheMotorcycleNoneAreSent() {
+        val state = editing(usesHours = false)
+
+        assertEquals("", state.hours)
+        assertNull(state.input(usesHours = false).hoursS)
+    }
+
+    @Test
+    fun theAttributesAreSentBackWithTheirIdsInOrder() {
+        assertEquals(
+            listOf(
+                AttributeInput("a", "Marca", AttributeValue.TextValue("X"), null),
+                AttributeInput("b", "Gioco", AttributeValue.NumberValue(0.05), "mm"),
+            ),
+            editing().input().attributes,
+        )
+    }
+
+    @Test
+    fun aMissingWorkBlocksTheEdit() {
+        val state = WorkFormState(today = today).loaded(null, usesHours = true)
+
+        assertEquals(WorkFormFailure.WorkGone, state.failure)
+        assertNull(state.original)
+        assertFalse(state.loading)
+        assertFalse(state.canProceed)
+    }
+
+    @Test
+    fun aFailedLoadBlocksTheEdit() {
+        val state = WorkFormState(today = today).loadFailed(WorkFormFailure.LoadFailed)
+
+        assertFalse(state.canProceed)
+    }
+
+    @Test
+    fun everyUpdateOutcomeIsShown() {
+        val sending = editing().started()
+
+        assertTrue(sending.finished(SaveWorkResult.Saved(existing())).saved)
+        assertEquals(WorkFormFailure.WorkGone, sending.finished(SaveWorkResult.WorkNotFound).failure)
+        assertEquals(WorkFormFailure.MotorcycleGone, sending.finished(SaveWorkResult.MotorcycleNotFound).failure)
+        assertEquals(WorkFormFailure.Rejected, sending.finished(SaveWorkResult.Rejected).failure)
+        assertEquals(WorkFormFailure.Unexpected, sending.finished(null).failure)
+        assertEquals(
+            setOf(WorkFormError.TitleEmpty),
+            sending.finished(SaveWorkResult.Invalid(listOf(WorkError(WorkErrorCode.TitleEmpty)))).errors,
+        )
     }
 }

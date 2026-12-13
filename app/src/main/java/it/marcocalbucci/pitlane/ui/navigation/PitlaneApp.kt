@@ -68,6 +68,9 @@ import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkDetailScreen
+import it.marcocalbucci.pitlane.ui.works.WorkDetailState
+import it.marcocalbucci.pitlane.ui.works.WorkDetailViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkFormRequest
 import it.marcocalbucci.pitlane.ui.works.WorkFormSheet
 import it.marcocalbucci.pitlane.ui.works.WorkFormViewModel
@@ -306,6 +309,9 @@ private fun MainContent(
                     state = shownState,
                     onOpenSelector = { selectorOpen = true },
                     onOpenFolder = worksViewModel::openFolder,
+                    onOpenWork = { id ->
+                        navController.navigate(WorkDetailRoute(id)) { launchSingleTop = true }
+                    },
                     onOpenCrumb = worksViewModel::openCrumb,
                     onUp = worksViewModel::goUp,
                     onCreateFolder = {
@@ -405,6 +411,53 @@ private fun MainContent(
                         folderName = request.name,
                         onDismissRequest = { moveRequest = null },
                     )
+                }
+            }
+            composable<WorkDetailRoute> { entry ->
+                val route = entry.toRoute<WorkDetailRoute>()
+                // The motorcycle the detail was opened for: if another one becomes active, leave.
+                val openedFor = rememberSaveable { state.active.id }
+                if (openedFor != state.active.id) {
+                    LaunchedEffect(Unit) { navController.popBackStack<WorkDetailRoute>(inclusive = true) }
+                } else {
+                    // Scope: this back stack entry.
+                    val detailViewModel: WorkDetailViewModel = viewModel(
+                        key = "work-detail-$openedFor-${route.id}",
+                        factory = WorkDetailViewModel.factory(container, openedFor, route.id),
+                    )
+                    val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                    // The open edit panel (null = closed), with a new token at every opening.
+                    var editRequest by rememberSaveable { mutableStateOf<WorkFormRequest?>(null) }
+                    WorkDetailScreen(
+                        state = detailState,
+                        usesHours = state.active.usesHours,
+                        onBack = { navController.popBackStack() },
+                        onEdit = {
+                            (detailState as? WorkDetailState.Loaded)?.let { loaded ->
+                                detailViewModel.clearStatusError()
+                                editRequest = WorkFormRequest(
+                                    token = UUID.randomUUID().toString(),
+                                    motorcycleId = openedFor,
+                                    usesHours = state.active.usesHours,
+                                    folderId = loaded.detail.entry.work.folderId,
+                                    workId = route.id,
+                                )
+                            }
+                        },
+                        onStatusChange = detailViewModel::changeStatus,
+                    )
+                    editRequest?.let { request ->
+                        val editViewModel: WorkFormViewModel = viewModel(
+                            key = "work-form-${request.token}",
+                            factory = WorkFormViewModel.factory(container, state.active, request),
+                        )
+                        WorkFormSheet(
+                            viewModel = editViewModel,
+                            usesHours = request.usesHours,
+                            onDismissRequest = { editRequest = null },
+                            isEdit = request.isEdit,
+                        )
+                    }
                 }
             }
             composable<RidesRoute> {

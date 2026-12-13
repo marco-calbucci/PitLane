@@ -15,7 +15,9 @@ import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWorkResult
 import it.marcocalbucci.pitlane.domain.usecase.CreateWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.ReadingCheckResult
+import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,9 +28,10 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * The "Nuovo lavoro" panel: one instance for every opening. Km and hours are prefilled once from
- * the current readings. [proceed] saves at once, unless there is a counter proposal to show first;
- * [confirm] saves from that second step.
+ * The work panel: one instance for every opening. A new work has km and hours prefilled once from
+ * the current readings; [proceed] saves at once, unless there is a counter proposal to show first,
+ * and [confirm] saves from that second step. An edit loads the work once and [proceed] writes it
+ * directly: it never proposes a reading.
  */
 class WorkFormViewModel(
     private val motorcycle: Motorcycle,
@@ -38,6 +41,8 @@ class WorkFormViewModel(
     private val checkNewWork: CheckNewWork,
     private val checkNewReading: CheckNewReading,
     private val createWork: CreateWork,
+    private val observeWorkDetail: ObserveWorkDetail,
+    private val updateWork: UpdateWork,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WorkFormState(today = today))
@@ -45,15 +50,32 @@ class WorkFormViewModel(
 
     init {
         viewModelScope.launch {
-            // A failed read only means empty fields: the user can still type them.
-            val current = try {
-                observeOdometer(motorcycle).first().current
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                CurrentReadings.Empty
-            }
-            _state.update { it.prefilled(current, request.usesHours) }
+            val workId = request.workId
+            if (workId == null) prefill() else load(workId)
+        }
+    }
+
+    private suspend fun prefill() {
+        // A failed read only means empty fields: the user can still type them.
+        val current = try {
+            observeOdometer(motorcycle).first().current
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            CurrentReadings.Empty
+        }
+        _state.update { it.prefilled(current, request.usesHours) }
+    }
+
+    private suspend fun load(workId: String) {
+        // Here a failed read blocks the panel: saving empty fields would erase the work.
+        try {
+            val entry = observeWorkDetail(request.motorcycleId, workId).first()?.entry
+            _state.update { it.loaded(entry, request.usesHours) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _state.update { it.loadFailed(WorkFormFailure.LoadFailed) }
         }
     }
 
@@ -78,7 +100,10 @@ class WorkFormViewModel(
         if (!current.canProceed) return
         when (val parsed = current.parse(request.usesHours)) {
             is WorkParse.Invalid -> _state.value = current.withErrors(parsed.errors)
-            is WorkParse.Valid -> execute { check(parsed.input) }
+            is WorkParse.Valid -> {
+                val workId = request.workId
+                execute { if (workId == null) check(parsed.input) else update(workId, parsed.input) }
+            }
         }
     }
 
@@ -98,6 +123,11 @@ class WorkFormViewModel(
                 ?.warnings?.hasSameDate == true
         _state.update { it.withCheck(result, dateTaken) }
         if (ready != null && proposal == null) write(ready.preview.values, addReading = false)
+    }
+
+    private suspend fun update(workId: String, input: WorkInput) {
+        val result = updateWork(workId, input)
+        _state.update { it.finished(result) }
     }
 
     private suspend fun write(values: WorkInput, addReading: Boolean) {
@@ -134,6 +164,8 @@ class WorkFormViewModel(
                     checkNewWork = container.checkNewWork,
                     checkNewReading = container.checkNewReading,
                     createWork = container.createWork,
+                    observeWorkDetail = container.observeWorkDetail,
+                    updateWork = container.updateWork,
                 )
             }
         }

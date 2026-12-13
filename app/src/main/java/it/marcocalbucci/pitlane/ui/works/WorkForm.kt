@@ -1,8 +1,10 @@
 package it.marcocalbucci.pitlane.ui.works
 
+import it.marcocalbucci.pitlane.domain.model.AttributeInput
 import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.WorkInput
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
+import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.rules.ManualUnits
 import it.marcocalbucci.pitlane.domain.rules.Validation
 import it.marcocalbucci.pitlane.domain.rules.WorkError
@@ -16,15 +18,18 @@ import it.marcocalbucci.pitlane.ui.counters.ReadingFormState
 import java.io.Serializable
 import java.time.LocalDate
 
-// Pure logic of "Nuovo lavoro": no Android dependencies.
+// Pure logic of "Nuovo lavoro" and "Modifica lavoro": no Android dependencies.
 
-/** What the new-work panel works on, captured at opening. [token] is new at every opening. */
+/** What the work panel works on, captured at opening. [token] is new at every opening. A null [workId] is a new work. */
 data class WorkFormRequest(
     val token: String,
     val motorcycleId: String,
     val usesHours: Boolean,
     val folderId: String,
-) : Serializable
+    val workId: String? = null,
+) : Serializable {
+    val isEdit: Boolean get() = workId != null
+}
 
 enum class WorkFormError {
     TitleEmpty,
@@ -41,6 +46,8 @@ enum class WorkFormError {
 enum class WorkFormFailure(val blocking: Boolean = false) {
     MotorcycleGone(blocking = true),
     FolderGone(blocking = true),
+    WorkGone(blocking = true),
+    LoadFailed(blocking = true),
     Rejected,
     Unexpected,
 }
@@ -67,6 +74,19 @@ data class WorkConfirmation(
     val dateTaken: Boolean,
 )
 
+/**
+ * The work being edited, as loaded. An untouched km or hours field ([kmText], [hoursText]) gives
+ * back the stored meters or seconds, never the rounded value shown. The form does not edit
+ * [attributes]: they are sent back as they are, with their ids.
+ */
+data class WorkOriginal(
+    val kmM: Long,
+    val hoursS: Long?,
+    val kmText: String,
+    val hoursText: String,
+    val attributes: List<AttributeInput>,
+)
+
 /** Result of reading the fields: a domain input, or the errors to show. */
 sealed interface WorkParse {
     data class Valid(val input: WorkInput) : WorkParse
@@ -75,9 +95,9 @@ sealed interface WorkParse {
 }
 
 /**
- * State of the new-work panel. Step 1 = [confirmation] null, step 2 = [confirmation] present.
- * Km and hours are kept as typed, sanitized and parsed like those of a reading. While [busy]
- * nothing can be changed or sent again.
+ * State of the work panel. Step 1 = [confirmation] null, step 2 = [confirmation] present (new works
+ * only). Km and hours are kept as typed, sanitized and parsed like those of a reading. While [busy]
+ * nothing can be changed or sent again. [original] is present only when editing.
  */
 data class WorkFormState(
     val today: LocalDate,
@@ -87,7 +107,8 @@ data class WorkFormState(
     val km: String = "",
     val hours: String = "",
     val notes: String = "",
-    /** True until the current readings have been used to prefill the fields. */
+    val original: WorkOriginal? = null,
+    /** True until the fields have been filled: current readings, or the work to edit. */
     val loading: Boolean = true,
     val errors: Set<WorkFormError> = emptySet(),
     val confirmation: WorkConfirmation? = null,
@@ -107,10 +128,38 @@ data class WorkFormState(
 
     /** Km and hours of the current readings; hours only if the motorcycle uses them. */
     fun prefilled(current: CurrentReadings, usesHours: Boolean): WorkFormState = copy(
-        km = current.km?.let { ReadingFormState.sanitizeKm(OdometerFormat.wholeKm(it.kmM).toString()) }.orEmpty(),
+        km = current.km?.let { kmText(it.kmM) }.orEmpty(),
         hours = if (usesHours) current.hours?.hoursS?.let(::hoursText).orEmpty() else "",
         loading = false,
     )
+
+    /** Fills the panel with the work to edit; a null [entry] means it does not exist any more. */
+    fun loaded(entry: WorkWithAttributes?, usesHours: Boolean): WorkFormState {
+        if (entry == null) return loadFailed(WorkFormFailure.WorkGone)
+        val work = entry.work
+        val kmText = kmText(work.kmM)
+        val hoursText = if (usesHours) work.hoursS?.let(::hoursText).orEmpty() else ""
+        return copy(
+            title = work.title,
+            status = work.status,
+            date = work.workDate,
+            km = kmText,
+            hours = hoursText,
+            notes = work.notes.orEmpty(),
+            original = WorkOriginal(
+                kmM = work.kmM,
+                hoursS = work.hoursS,
+                kmText = kmText,
+                hoursText = hoursText,
+                attributes = entry.attributes
+                    .sortedBy { it.position }
+                    .map { AttributeInput(id = it.id, name = it.name, value = it.value, unit = it.unit) },
+            ),
+            loading = false,
+        )
+    }
+
+    fun loadFailed(value: WorkFormFailure): WorkFormState = copy(loading = false, failure = value)
 
     fun withTitle(value: String): WorkFormState =
         edited(WorkFormError.TitleEmpty, WorkFormError.TitleTooLong) { copy(title = value) }
@@ -148,9 +197,13 @@ data class WorkFormState(
             title = title,
             notes = notes,
             status = status,
-            kmM = km.toLongOrNull()?.let(ManualUnits::kmToMeters),
-            hoursS = tenths?.let(ManualUnits::hourTenthsToSeconds),
+            kmM = original?.takeIf { it.kmText == km }?.kmM
+                ?: km.toLongOrNull()?.let(ManualUnits::kmToMeters),
+            // Without hours nothing is sent: the domain keeps the stored ones.
+            hoursS = original?.takeIf { usesHours && it.hoursText == hours }?.hoursS
+                ?: tenths?.let(ManualUnits::hourTenthsToSeconds),
             workDate = date,
+            attributes = original?.attributes.orEmpty(),
         )
         if (usesHours && hours.isNotBlank() && tenths == null) {
             val others = when (val result = WorkValidator.validate(input, usesHours)) {
@@ -193,7 +246,9 @@ data class WorkFormState(
         SaveWorkResult.MotorcycleNotFound -> failed(WorkFormFailure.MotorcycleGone)
         is SaveWorkResult.InvalidFolder -> failed(WorkFormFailure.FolderGone)
         SaveWorkResult.Rejected -> failed(WorkFormFailure.Rejected)
-        SaveWorkResult.WorkNotFound, null -> failed(WorkFormFailure.Unexpected)
+        SaveWorkResult.WorkNotFound ->
+            failed(if (original != null) WorkFormFailure.WorkGone else WorkFormFailure.Unexpected)
+        null -> failed(WorkFormFailure.Unexpected)
     }
 
     private fun invalid(domainErrors: List<WorkError>): WorkFormState {
@@ -207,6 +262,9 @@ data class WorkFormState(
 
     private fun edited(vararg cleared: WorkFormError, change: WorkFormState.() -> WorkFormState): WorkFormState =
         if (busy) this else change().copy(errors = errors - cleared.toSet(), failure = blockingFailure())
+
+    private fun kmText(kmM: Long): String =
+        ReadingFormState.sanitizeKm(OdometerFormat.wholeKm(kmM).toString())
 
     private fun hoursText(hoursS: Long): String {
         val tenths = OdometerFormat.hourTenths(hoursS)

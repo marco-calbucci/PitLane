@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.Folder
@@ -54,7 +53,8 @@ import it.marcocalbucci.pitlane.ui.components.StatusBadge
  * "Lavori" section: the breadcrumb, then the folders and the works of the current folder. A folder
  * opens it; the system back goes one level up until the root. "+" creates a folder in the root, and
  * offers a work or a folder inside a folder (nothing in the root of the system one); ⋮ renames,
- * moves or deletes a folder, on its row or, for the current one, in the top bar. [state] is null
+ * moves or deletes a folder, on its row or, for the current one, in the top bar. A work opens its
+ * detail. [state] is null
  * while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +71,7 @@ fun WorksScreen(
     onRenameFolder: (Folder) -> Unit,
     onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
+    onOpenWork: (String) -> Unit,
 ) {
     BackHandler(enabled = state?.canGoUp == true, onBack = onUp)
 
@@ -131,6 +132,7 @@ fun WorksScreen(
                         onRenameFolder = onRenameFolder,
                         onMoveFolder = onMoveFolder,
                         onDeleteFolder = onDeleteFolder,
+                        onOpenWork = onOpenWork,
                     )
                 }
             }
@@ -184,6 +186,7 @@ private fun FolderList(
     onRenameFolder: (Folder) -> Unit,
     onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
+    onOpenWork: (String) -> Unit,
 ) {
     if (state.isEmpty) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -218,7 +221,7 @@ private fun FolderList(
             HorizontalDivider()
         }
         items(state.works, key = { "work-${it.id}" }) { work ->
-            WorkRow(work = work)
+            WorkRow(work = work, onClick = { onOpenWork(work.id) })
             HorizontalDivider()
         }
     }
@@ -308,14 +311,13 @@ private fun FolderMenu(
     }
 }
 
-/** Not tappable yet: the work detail comes after step 6c. */
 @Composable
-private fun WorkRow(work: Work) {
+private fun WorkRow(work: Work, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // Title and status are read together by the screen reader.
-            .semantics(mergeDescendants = true) {}
+            // Clickable merges the row: title and status are read together by the screen reader.
+            .clickable(onClickLabel = stringResource(R.string.works_open_work), onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -367,6 +367,22 @@
     <string name="work_error_title_too_long">Il titolo può avere al massimo %1$d caratteri</string>
     <string name="work_error_date">Data non valida</string>
     <string name="work_error_folder_gone">Qui non si può più creare un lavoro.</string>
+    <string name="work_error_work_gone">Questo lavoro non è più disponibile</string>
+    <string name="work_error_load_failed">Impossibile caricare il lavoro</string>
+
+    <!-- Lavori: dettaglio e modifica (6d-2) -->
+    <string name="works_open_work">Apri il dettaglio</string>
+    <string name="work_detail_screen_title">Lavoro</string>
+    <string name="work_form_edit_title">Modifica lavoro</string>
+    <string name="work_action_edit">Modifica</string>
+    <string name="work_detail_folder">Cartella</string>
+    <string name="work_detail_date">Data del lavoro</string>
+    <string name="work_detail_km">Km</string>
+    <string name="work_detail_hours">Ore</string>
+    <string name="work_detail_notes">Note</string>
+    <string name="work_detail_status_failed">Cambio di stato non riuscito. Riprova.</string>
+    <string name="work_detail_not_found_title">Lavoro non trovato</string>
+    <string name="work_detail_not_found_message">Potrebbe essere stato eliminato.</string>
 
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>

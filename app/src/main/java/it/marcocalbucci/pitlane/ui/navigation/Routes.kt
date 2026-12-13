@@ -19,3 +19,6 @@ import kotlinx.serialization.Serializable
 
 /** Detail of the maintenance [id] of the active motorcycle (secondary screen, no bottom bar). */
 @Serializable data class MaintenanceDetailRoute(val id: String)
+
+/** Detail of the work [id] of the active motorcycle (secondary screen, no bottom bar). */
+@Serializable data class WorkDetailRoute(val id: String)
