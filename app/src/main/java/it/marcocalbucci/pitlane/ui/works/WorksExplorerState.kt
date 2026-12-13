@@ -21,6 +21,7 @@ data class WorksExplorerState(
 ) {
     val folderId: String? get() = crumbs.last().folderId
     val canCreateHere: Boolean get() = canCreateIn(currentFolder)
+    val addAction: AddAction get() = addActionOf(currentFolder)
     val canModifyCurrent: Boolean get() = currentFolder?.let(::canModify) == true
     val canGoUp: Boolean get() = crumbs.size > 1
 

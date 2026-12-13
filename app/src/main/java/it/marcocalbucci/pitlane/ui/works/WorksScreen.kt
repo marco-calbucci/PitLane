@@ -52,9 +52,10 @@ import it.marcocalbucci.pitlane.ui.components.StatusBadge
 
 /**
  * "Lavori" section: the breadcrumb, then the folders and the works of the current folder. A folder
- * opens it; the system back goes one level up until the root. "+" creates a folder (not in the root
- * of the system one); ⋮ renames, moves or deletes a folder, on its row or, for the current one, in
- * the top bar. [state] is null while loading.
+ * opens it; the system back goes one level up until the root. "+" creates a folder in the root, and
+ * offers a work or a folder inside a folder (nothing in the root of the system one); ⋮ renames,
+ * moves or deletes a folder, on its row or, for the current one, in the top bar. [state] is null
+ * while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +67,7 @@ fun WorksScreen(
     onOpenCrumb: (Int) -> Unit,
     onUp: () -> Unit,
     onCreateFolder: () -> Unit,
+    onCreateWork: () -> Unit,
     onRenameFolder: (Folder) -> Unit,
     onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
@@ -103,11 +105,13 @@ fun WorksScreen(
             }
         },
         floatingActionButton = {
-            if (state?.canCreateHere == true) {
-                FloatingActionButton(onClick = onCreateFolder) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.works_folder_new_title),
+            if (state != null) {
+                // Keyed, so an open menu never carries over to another folder.
+                key(state.motorcycleId, state.folderId) {
+                    AddButton(
+                        action = state.addAction,
+                        onCreateFolder = onCreateFolder,
+                        onCreateWork = onCreateWork,
                     )
                 }
             }
@@ -134,6 +138,45 @@ fun WorksScreen(
     }
 }
 
+/** The "+": see [AddAction]. */
+@Composable
+private fun AddButton(
+    action: AddAction,
+    onCreateFolder: () -> Unit,
+    onCreateWork: () -> Unit,
+) {
+    if (action == AddAction.None) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FloatingActionButton(
+            onClick = { if (action == AddAction.NewFolder) onCreateFolder() else open = true },
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(
+                    if (action == AddAction.NewFolder) R.string.works_folder_new_title else R.string.works_add,
+                ),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.works_new_work)) },
+                onClick = {
+                    open = false
+                    onCreateWork()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.works_folder_new_title)) },
+                onClick = {
+                    open = false
+                    onCreateFolder()
+                },
+            )
+        }
+    }
+}
+
 @Composable
 private fun FolderList(
     state: WorksExplorerState,
@@ -147,7 +190,11 @@ private fun FolderList(
             EmptyState(
                 title = stringResource(R.string.works_empty_title),
                 message = stringResource(
-                    if (state.canCreateHere) R.string.works_empty_message_create else R.string.works_empty_message,
+                    when (state.addAction) {
+                        AddAction.NewFolder -> R.string.works_empty_message_create
+                        AddAction.WorkOrFolder -> R.string.works_empty_message_add
+                        AddAction.None -> R.string.works_empty_message
+                    },
                 ),
                 icon = Icons.Filled.FolderOpen,
                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,

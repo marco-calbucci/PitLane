@@ -345,6 +345,29 @@
     <string name="works_folder_move_error_cycle">Una cartella non si può spostare dentro se stessa o in una sua sottocartella.</string>
     <string name="works_folder_move_error_failed">Spostamento non riuscito. Riprova.</string>
 
+    <!-- Lavori: nuovo lavoro (6d-1) -->
+    <string name="works_add">Aggiungi lavoro o cartella</string>
+    <string name="works_new_work">Nuovo lavoro</string>
+    <string name="works_empty_message_add">Qui non ci sono cartelle né lavori. Aggiungi un lavoro o una cartella con il pulsante +.</string>
+    <string name="work_form_title">Nuovo lavoro</string>
+    <string name="work_form_confirm_title">Aggiorna il contatore</string>
+    <string name="work_field_title">Titolo</string>
+    <string name="work_field_status">Stato</string>
+    <string name="work_status_todo">Da fare</string>
+    <string name="work_status_in_progress">In corso</string>
+    <string name="work_status_done">Fatto</string>
+    <string name="work_field_date">Data del lavoro (facoltativa)</string>
+    <string name="work_date_clear">Togli la data</string>
+    <string name="work_field_notes">Note (facoltative)</string>
+    <string name="work_form_save">Salva</string>
+    <string name="work_form_back">Indietro</string>
+    <string name="work_form_proposal_date">Lettura proposta del %1$s</string>
+    <string name="work_form_date_taken">Esiste già una lettura in questa data: ne verrà aggiunta un\'altra.</string>
+    <string name="work_error_title_empty">Inserisci un titolo</string>
+    <string name="work_error_title_too_long">Il titolo può avere al massimo %1$d caratteri</string>
+    <string name="work_error_date">Data non valida</string>
+    <string name="work_error_folder_gone">Qui non si può più creare un lavoro.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

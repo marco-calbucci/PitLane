@@ -10,11 +10,13 @@ import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
+import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
 import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.CreateWork
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
@@ -96,4 +98,7 @@ class AppContainer(context: Context) {
     val deleteFolder = DeleteFolder(data.folderRepository, data.workRepository, timeProvider)
     val observeFolderTree = ObserveFolderTree(data.folderRepository)
     val moveFolder = MoveFolder(data.folderRepository, timeProvider)
+
+    val checkNewWork = CheckNewWork(data.motorcycleRepository, data.folderRepository, data.odometerRepository, timeProvider)
+    val createWork = CreateWork(checkNewWork, data.workRepository, idGenerator, timeProvider)
 }

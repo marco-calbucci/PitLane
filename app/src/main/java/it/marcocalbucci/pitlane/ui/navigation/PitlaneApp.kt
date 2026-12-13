@@ -68,6 +68,9 @@ import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkFormRequest
+import it.marcocalbucci.pitlane.ui.works.WorkFormSheet
+import it.marcocalbucci.pitlane.ui.works.WorkFormViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksExplorerViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksScreen
 import java.util.UUID
@@ -294,6 +297,7 @@ private fun MainContent(
                 var nameRequest by rememberSaveable { mutableStateOf<FolderNameRequest?>(null) }
                 var deletion by rememberSaveable { mutableStateOf<FolderDeletion?>(null) }
                 var moveRequest by rememberSaveable { mutableStateOf<FolderMoveRequest?>(null) }
+                var workRequest by rememberSaveable { mutableStateOf<WorkFormRequest?>(null) }
                 // Also after a process restore, before the deletion can be confirmed; a closed panel
                 // clears the expectation.
                 LaunchedEffect(deletion) { worksViewModel.expectDeletion(deletion) }
@@ -312,6 +316,18 @@ private fun MainContent(
                                 parentId = shown.folderId,
                                 folderId = null,
                                 initialName = "",
+                            )
+                        }
+                    },
+                    onCreateWork = {
+                        val shown = shownState
+                        val folderId = shown?.folderId
+                        if (shown != null && folderId != null) {
+                            workRequest = WorkFormRequest(
+                                token = UUID.randomUUID().toString(),
+                                motorcycleId = shown.motorcycleId,
+                                usesHours = state.active.usesHours,
+                                folderId = folderId,
                             )
                         }
                     },
@@ -342,6 +358,17 @@ private fun MainContent(
                         )
                     },
                 )
+                workRequest?.takeIf { it.motorcycleId == state.active.id }?.let { request ->
+                    val workViewModel: WorkFormViewModel = viewModel(
+                        key = "work-form-${request.token}",
+                        factory = WorkFormViewModel.factory(container, state.active, request),
+                    )
+                    WorkFormSheet(
+                        viewModel = workViewModel,
+                        usesHours = request.usesHours,
+                        onDismissRequest = { workRequest = null },
+                    )
+                }
                 nameRequest?.let { request ->
                     val nameViewModel: FolderNameViewModel = viewModel(
                         key = "folder-name-${request.token}",

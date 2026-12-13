@@ -11,6 +11,25 @@ import java.io.Serializable
 /** A folder can be created in the root (null) and in every folder but the system one. */
 fun canCreateIn(current: Folder?): Boolean = current?.isSystem != true
 
+/** What "+" offers in the shown folder. */
+enum class AddAction {
+    /** The root takes folders only: "+" creates one at once. */
+    NewFolder,
+
+    /** A valid folder: "Nuovo lavoro" or "Nuova cartella". */
+    WorkOrFolder,
+
+    /** The system root: nothing, no "+". */
+    None,
+}
+
+/** [current] is null in the root. */
+fun addActionOf(current: Folder?): AddAction = when {
+    !canCreateIn(current) -> AddAction.None
+    current == null -> AddAction.NewFolder
+    else -> AddAction.WorkOrFolder
+}
+
 /** Rename, move and delete exist for every folder but the system one. */
 fun canModify(folder: Folder): Boolean = !folder.isSystem
 
