@@ -16,8 +16,12 @@ data class WorksExplorerState(
     val crumbs: List<Crumb>,
     val folders: List<Folder>,
     val works: List<Work>,
+    /** Null in the root. */
+    val currentFolder: Folder?,
 ) {
     val folderId: String? get() = crumbs.last().folderId
+    val canCreateHere: Boolean get() = canCreateIn(currentFolder)
+    val canModifyCurrent: Boolean get() = currentFolder?.let(::canModify) == true
     val canGoUp: Boolean get() = crumbs.size > 1
 
     /** The folder one level up; null is the root (also when already there). */
@@ -33,6 +37,7 @@ fun explorerStateOf(motorcycleId: String, content: FolderContent): WorksExplorer
         crumbs = breadcrumbOf(content.path),
         folders = content.subfolders,
         works = content.works,
+        currentFolder = content.folder,
     )
 
 /** [path] goes from the root to the current folder, the root itself excluded. */

@@ -16,12 +16,17 @@ class WorksExplorerStateTest {
 
     private val created = Instant.parse("2026-12-13T10:00:00.000Z")
 
-    private fun folder(id: String, parentId: String? = null, name: String = id) = Folder(
+    private fun folder(
+        id: String,
+        parentId: String? = null,
+        name: String = id,
+        isSystem: Boolean = false,
+    ) = Folder(
         id = id,
         motorcycleId = "moto",
         parentId = parentId,
         name = name,
-        isSystem = false,
+        isSystem = isSystem,
         createdAt = created,
     )
 
@@ -98,6 +103,33 @@ class WorksExplorerStateTest {
 
         assertEquals(listOf("z", "a"), state.folders.map { it.id })
         assertEquals(listOf("2", "1"), state.works.map { it.id })
+    }
+
+    @Test
+    fun theRootAllowsCreationAndHasNoCurrentFolderToModify() {
+        val state = explorerStateOf("moto", content())
+
+        assertNull(state.currentFolder)
+        assertTrue(state.canCreateHere)
+        assertFalse(state.canModifyCurrent)
+    }
+
+    @Test
+    fun theSystemRootAllowsNeitherCreationNorChanges() {
+        val state = explorerStateOf("moto", content(path = listOf(folder("system", isSystem = true))))
+
+        assertFalse(state.canCreateHere)
+        assertFalse(state.canModifyCurrent)
+    }
+
+    @Test
+    fun aSubfolderOfTheSystemFolderIsANormalOne() {
+        val path = listOf(folder("system", isSystem = true), folder("sub", parentId = "system"))
+        val state = explorerStateOf("moto", content(path = path))
+
+        assertEquals("sub", state.currentFolder?.id)
+        assertTrue(state.canCreateHere)
+        assertTrue(state.canModifyCurrent)
     }
 
     @Test

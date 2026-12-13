@@ -32,6 +32,9 @@ class WorksExplorerViewModel(
     observeFolderContent: ObserveFolderContent,
 ) : ViewModel() {
 
+    /** The folder the delete panel is open on: if it disappears, the explorer goes to its parent. */
+    private var expectedDeletion: FolderDeletion? = null
+
     init {
         viewModelScope.launch {
             observeActiveMotorcycle()
@@ -62,8 +65,8 @@ class WorksExplorerViewModel(
                 } else {
                     observeFolderContent(motorcycleId, folderId).map { content ->
                         if (content == null) {
-                            // The folder is gone: back to the root.
-                            savedState[KEY_FOLDER] = null
+                            // The folder is gone: to its parent if deleted from here, else to the root.
+                            savedState[KEY_FOLDER] = fallbackFolderId(folderId, expectedDeletion)
                             null
                         } else {
                             explorerStateOf(motorcycleId, content)
@@ -77,6 +80,19 @@ class WorksExplorerViewModel(
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS, replayExpirationMillis = 0),
                 null,
             )
+
+    fun expectDeletion(deletion: FolderDeletion) {
+        expectedDeletion = deletion
+    }
+
+    /** The deletion is written: leaves the deleted folder, if it is still the one shown. */
+    fun onFolderDeleted(deletion: FolderDeletion) {
+        savedState[KEY_FOLDER] = folderAfterDelete(
+            shownMotorcycleId = savedState[KEY_MOTORCYCLE],
+            shownFolderId = savedState[KEY_FOLDER],
+            deletion = deletion,
+        )
+    }
 
     fun openFolder(folderId: String) {
         savedState[KEY_FOLDER] = folderId

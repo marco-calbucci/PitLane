@@ -21,6 +21,7 @@
     <!-- Azioni -->
     <string name="action_cancel">Annulla</string>
     <string name="action_ok">OK</string>
+    <string name="action_close">Chiudi</string>
     <string name="hold_to_confirm">%1$s (tieni premuto)</string>
 
     <!-- Segnaposto -->
@@ -302,6 +303,33 @@
     <string name="works_open_folder">Apri la cartella</string>
     <string name="works_empty_title">Cartella vuota</string>
     <string name="works_empty_message">Qui non ci sono cartelle né lavori.</string>
+    <string name="works_empty_message_create">Qui non ci sono cartelle né lavori. Crea una cartella con il pulsante +.</string>
+
+    <!-- Lavori: crea, rinomina ed elimina cartelle (6c-2) -->
+    <string name="works_folder_options">Opzioni della cartella %1$s</string>
+    <string name="works_folder_rename">Rinomina</string>
+    <string name="works_folder_delete">Elimina</string>
+    <string name="works_folder_new_title">Nuova cartella</string>
+    <string name="works_folder_rename_title">Rinomina cartella</string>
+    <string name="works_folder_field_name">Nome</string>
+    <string name="works_folder_save">Salva</string>
+    <string name="works_folder_error_name_empty">Inserisci un nome</string>
+    <string name="works_folder_error_name_too_long">Il nome può avere al massimo %1$d caratteri</string>
+    <string name="works_folder_error_invalid_parent">Qui non si può più creare una cartella.</string>
+    <string name="works_folder_error_moto_gone">Questa moto non esiste più.</string>
+    <string name="works_folder_error_gone">Questa cartella non esiste più.</string>
+    <string name="works_folder_error_system">La cartella di sistema non si può modificare.</string>
+    <string name="works_folder_error_rejected">Nel frattempo qualcosa è cambiato. Riprova.</string>
+    <string name="works_folder_error_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="works_folder_delete_title">Eliminare la cartella?</string>
+    <string name="works_folder_delete_message">«%1$s» verrà eliminata. Non potrai annullare.</string>
+    <string name="works_folder_delete_confirm">Elimina</string>
+    <string name="works_folder_error_delete_failed">Eliminazione non riuscita. Riprova.</string>
+    <string name="works_folder_not_empty_title">Cartella non vuota</string>
+    <string name="works_folder_not_empty_message">«%1$s» si può eliminare solo quando è vuota.</string>
+    <string name="works_folder_not_empty_subfolders">Sottocartelle: %1$d</string>
+    <string name="works_folder_not_empty_works">Lavori: %1$d</string>
+    <string name="works_folder_not_empty_archived">Contano anche i lavori archiviati, che qui non si vedono.</string>
 
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>

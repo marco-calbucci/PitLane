@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,6 +59,12 @@ import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.works.FolderDeleteSheet
+import it.marcocalbucci.pitlane.ui.works.FolderDeleteViewModel
+import it.marcocalbucci.pitlane.ui.works.FolderDeletion
+import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
+import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
+import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksExplorerViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksScreen
 import java.util.UUID
@@ -278,15 +285,76 @@ private fun MainContent(
                     factory = WorksExplorerViewModel.factory(container),
                 )
                 val worksState by worksViewModel.state.collectAsStateWithLifecycle()
+                // Never the folder of the previous motorcycle, not even for a frame.
+                val shownState = worksState?.takeIf { it.motorcycleId == state.active.id }
+                // Open folder panels (null = closed), each with a new token at every opening.
+                var nameRequest by rememberSaveable { mutableStateOf<FolderNameRequest?>(null) }
+                var deletion by rememberSaveable { mutableStateOf<FolderDeletion?>(null) }
                 WorksScreen(
                     motorcycleName = state.active.name,
-                    // Never the folder of the previous motorcycle, not even for a frame.
-                    state = worksState?.takeIf { it.motorcycleId == state.active.id },
+                    state = shownState,
                     onOpenSelector = { selectorOpen = true },
                     onOpenFolder = worksViewModel::openFolder,
                     onOpenCrumb = worksViewModel::openCrumb,
                     onUp = worksViewModel::goUp,
+                    onCreateFolder = {
+                        shownState?.let { shown ->
+                            nameRequest = FolderNameRequest(
+                                token = UUID.randomUUID().toString(),
+                                motorcycleId = shown.motorcycleId,
+                                parentId = shown.folderId,
+                                folderId = null,
+                                initialName = "",
+                            )
+                        }
+                    },
+                    onRenameFolder = { folder ->
+                        nameRequest = FolderNameRequest(
+                            token = UUID.randomUUID().toString(),
+                            motorcycleId = folder.motorcycleId,
+                            parentId = folder.parentId,
+                            folderId = folder.id,
+                            initialName = folder.name,
+                        )
+                    },
+                    onDeleteFolder = { folder ->
+                        deletion = FolderDeletion(
+                            token = UUID.randomUUID().toString(),
+                            motorcycleId = folder.motorcycleId,
+                            folderId = folder.id,
+                            parentId = folder.parentId,
+                            name = folder.name,
+                        )
+                    },
                 )
+                nameRequest?.let { request ->
+                    val nameViewModel: FolderNameViewModel = viewModel(
+                        key = "folder-name-${request.token}",
+                        factory = FolderNameViewModel.factory(container, request),
+                    )
+                    FolderNameSheet(
+                        viewModel = nameViewModel,
+                        isRename = request.isRename,
+                        onDismissRequest = { nameRequest = null },
+                    )
+                }
+                deletion?.let { target ->
+                    // Also after a process restore, before the deletion can be confirmed.
+                    LaunchedEffect(target) { worksViewModel.expectDeletion(target) }
+                    val deleteViewModel: FolderDeleteViewModel = viewModel(
+                        key = "folder-delete-${target.token}",
+                        factory = FolderDeleteViewModel.factory(container, target.folderId),
+                    )
+                    FolderDeleteSheet(
+                        viewModel = deleteViewModel,
+                        folderName = target.name,
+                        onDismissRequest = { deletion = null },
+                        onDeleted = {
+                            worksViewModel.onFolderDeleted(target)
+                            deletion = null
+                        },
+                    )
+                }
             }
             composable<RidesRoute> {
                 SectionPlaceholderScreen(

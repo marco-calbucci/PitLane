@@ -12,8 +12,10 @@ import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
+import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
@@ -24,6 +26,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
+import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
@@ -86,4 +89,7 @@ class AppContainer(context: Context) {
     val observeMaintenanceHistory = ObserveMaintenanceHistory(data.maintenanceRepository)
 
     val observeFolderContent = ObserveFolderContent(data.folderRepository, data.workRepository)
+    val createFolder = CreateFolder(data.motorcycleRepository, data.folderRepository, idGenerator, timeProvider)
+    val renameFolder = RenameFolder(data.folderRepository, timeProvider)
+    val deleteFolder = DeleteFolder(data.folderRepository, data.workRepository, timeProvider)
 }
