@@ -81,7 +81,7 @@ class WorksExplorerViewModel(
                 null,
             )
 
-    fun expectDeletion(deletion: FolderDeletion) {
+    fun expectDeletion(deletion: FolderDeletion?) {
         expectedDeletion = deletion
     }
 

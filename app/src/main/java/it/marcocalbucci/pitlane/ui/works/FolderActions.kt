@@ -11,7 +11,7 @@ import java.io.Serializable
 /** A folder can be created in the root (null) and in every folder but the system one. */
 fun canCreateIn(current: Folder?): Boolean = current?.isSystem != true
 
-/** Rename and delete exist for every folder but the system one. */
+/** Rename, move and delete exist for every folder but the system one. */
 fun canModify(folder: Folder): Boolean = !folder.isSystem
 
 /**

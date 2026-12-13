@@ -53,8 +53,8 @@ import it.marcocalbucci.pitlane.ui.components.StatusBadge
 /**
  * "Lavori" section: the breadcrumb, then the folders and the works of the current folder. A folder
  * opens it; the system back goes one level up until the root. "+" creates a folder (not in the root
- * of the system one); ⋮ renames or deletes a folder, on its row or, for the current one, in the top
- * bar. [state] is null while loading.
+ * of the system one); ⋮ renames, moves or deletes a folder, on its row or, for the current one, in
+ * the top bar. [state] is null while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +67,7 @@ fun WorksScreen(
     onUp: () -> Unit,
     onCreateFolder: () -> Unit,
     onRenameFolder: (Folder) -> Unit,
+    onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
 ) {
     BackHandler(enabled = state?.canGoUp == true, onBack = onUp)
@@ -84,6 +85,7 @@ fun WorksScreen(
                                 FolderMenu(
                                     folder = current,
                                     onRename = onRenameFolder,
+                                    onMove = onMoveFolder,
                                     onDelete = onDeleteFolder,
                                 )
                             }
@@ -123,6 +125,7 @@ fun WorksScreen(
                         state = state,
                         onOpenFolder = onOpenFolder,
                         onRenameFolder = onRenameFolder,
+                        onMoveFolder = onMoveFolder,
                         onDeleteFolder = onDeleteFolder,
                     )
                 }
@@ -136,6 +139,7 @@ private fun FolderList(
     state: WorksExplorerState,
     onOpenFolder: (String) -> Unit,
     onRenameFolder: (Folder) -> Unit,
+    onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
 ) {
     if (state.isEmpty) {
@@ -161,6 +165,7 @@ private fun FolderList(
                 folder = folder,
                 onClick = { onOpenFolder(folder.id) },
                 onRename = onRenameFolder,
+                onMove = onMoveFolder,
                 onDelete = onDeleteFolder,
             )
             HorizontalDivider()
@@ -177,6 +182,7 @@ private fun FolderRow(
     folder: Folder,
     onClick: () -> Unit,
     onRename: (Folder) -> Unit,
+    onMove: (Folder) -> Unit,
     onDelete: (Folder) -> Unit,
 ) {
     Row(
@@ -199,7 +205,7 @@ private fun FolderRow(
             modifier = Modifier.weight(1f),
         )
         if (canModify(folder)) {
-            FolderMenu(folder = folder, onRename = onRename, onDelete = onDelete)
+            FolderMenu(folder = folder, onRename = onRename, onMove = onMove, onDelete = onDelete)
         } else {
             // Same width as the menu button, so the rows stay aligned.
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -213,11 +219,12 @@ private fun FolderRow(
     }
 }
 
-/** The ⋮ of one folder: "Rinomina" and "Elimina". */
+/** The ⋮ of one folder: "Rinomina", "Sposta" and "Elimina". */
 @Composable
 private fun FolderMenu(
     folder: Folder,
     onRename: (Folder) -> Unit,
+    onMove: (Folder) -> Unit,
     onDelete: (Folder) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -234,6 +241,13 @@ private fun FolderMenu(
                 onClick = {
                     open = false
                     onRename(folder)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.works_folder_move)) },
+                onClick = {
+                    open = false
+                    onMove(folder)
                 },
             )
             DropdownMenuItem(

@@ -62,6 +62,9 @@ import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteSheet
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderDeletion
+import it.marcocalbucci.pitlane.ui.works.FolderMoveRequest
+import it.marcocalbucci.pitlane.ui.works.FolderMoveSheet
+import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
@@ -290,6 +293,10 @@ private fun MainContent(
                 // Open folder panels (null = closed), each with a new token at every opening.
                 var nameRequest by rememberSaveable { mutableStateOf<FolderNameRequest?>(null) }
                 var deletion by rememberSaveable { mutableStateOf<FolderDeletion?>(null) }
+                var moveRequest by rememberSaveable { mutableStateOf<FolderMoveRequest?>(null) }
+                // Also after a process restore, before the deletion can be confirmed; a closed panel
+                // clears the expectation.
+                LaunchedEffect(deletion) { worksViewModel.expectDeletion(deletion) }
                 WorksScreen(
                     motorcycleName = state.active.name,
                     state = shownState,
@@ -317,6 +324,14 @@ private fun MainContent(
                             initialName = folder.name,
                         )
                     },
+                    onMoveFolder = { folder ->
+                        moveRequest = FolderMoveRequest(
+                            token = UUID.randomUUID().toString(),
+                            motorcycleId = folder.motorcycleId,
+                            folderId = folder.id,
+                            name = folder.name,
+                        )
+                    },
                     onDeleteFolder = { folder ->
                         deletion = FolderDeletion(
                             token = UUID.randomUUID().toString(),
@@ -339,8 +354,6 @@ private fun MainContent(
                     )
                 }
                 deletion?.let { target ->
-                    // Also after a process restore, before the deletion can be confirmed.
-                    LaunchedEffect(target) { worksViewModel.expectDeletion(target) }
                     val deleteViewModel: FolderDeleteViewModel = viewModel(
                         key = "folder-delete-${target.token}",
                         factory = FolderDeleteViewModel.factory(container, target.folderId),
@@ -353,6 +366,17 @@ private fun MainContent(
                             worksViewModel.onFolderDeleted(target)
                             deletion = null
                         },
+                    )
+                }
+                moveRequest?.let { request ->
+                    val moveViewModel: FolderMoveViewModel = viewModel(
+                        key = "folder-move-${request.token}",
+                        factory = FolderMoveViewModel.factory(container, request),
+                    )
+                    FolderMoveSheet(
+                        viewModel = moveViewModel,
+                        folderName = request.name,
+                        onDismissRequest = { moveRequest = null },
                     )
                 }
             }

@@ -47,7 +47,11 @@ fun FolderDeleteSheet(
         ),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onDismissRequest,
+                enabled = current != FolderDeleteState.Deleting,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(if (closeOnly) R.string.action_close else R.string.action_cancel))
             }
             if (!closeOnly) {

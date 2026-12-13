@@ -18,8 +18,10 @@ import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderContent
+import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderTree
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceDetail
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceHistory
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
@@ -92,4 +94,6 @@ class AppContainer(context: Context) {
     val createFolder = CreateFolder(data.motorcycleRepository, data.folderRepository, idGenerator, timeProvider)
     val renameFolder = RenameFolder(data.folderRepository, timeProvider)
     val deleteFolder = DeleteFolder(data.folderRepository, data.workRepository, timeProvider)
+    val observeFolderTree = ObserveFolderTree(data.folderRepository)
+    val moveFolder = MoveFolder(data.folderRepository, timeProvider)
 }

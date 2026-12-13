@@ -331,6 +331,20 @@
     <string name="works_folder_not_empty_works">Lavori: %1$d</string>
     <string name="works_folder_not_empty_archived">Contano anche i lavori archiviati, che qui non si vedono.</string>
 
+    <!-- Lavori: sposta cartelle (6c-3) -->
+    <string name="works_folder_move">Sposta</string>
+    <string name="works_folder_move_title">Sposta cartella</string>
+    <string name="works_folder_move_message">Scegli dove spostare «%1$s».</string>
+    <string name="works_folder_move_confirm">Sposta</string>
+    <string name="works_folder_move_current">Posizione attuale</string>
+    <string name="works_folder_move_none">Non ci sono altre destinazioni.</string>
+    <string name="works_folder_move_error_load">Lettura non riuscita. Chiudi e riprova.</string>
+    <string name="works_folder_move_error_destination_gone">La destinazione scelta non è più disponibile. Scegline un\'altra.</string>
+    <string name="works_folder_move_error_other_moto">La destinazione appartiene a un\'altra moto.</string>
+    <string name="works_folder_move_error_destination_system">Non si può spostare direttamente nella cartella di sistema.</string>
+    <string name="works_folder_move_error_cycle">Una cartella non si può spostare dentro se stessa o in una sua sottocartella.</string>
+    <string name="works_folder_move_error_failed">Spostamento non riuscito. Riprova.</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>
