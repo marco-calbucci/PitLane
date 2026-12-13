@@ -449,6 +449,21 @@
     <string name="work_section_delete_confirm">Elimina</string>
     <string name="work_step_number">%1$d.</string>
 
+    <!-- Lavori: passi di smontaggio (6e-3) -->
+    <string name="work_step_add">Aggiungi passo</string>
+    <string name="work_step_reorder">Riordina passi</string>
+    <string name="work_step_reorder_done">Fine</string>
+    <string name="work_step_options">Opzioni del passo %1$s</string>
+    <string name="work_step_move_up">Sposta su %1$s</string>
+    <string name="work_step_move_down">Sposta giù %1$s</string>
+    <string name="work_step_edit">Modifica</string>
+    <string name="work_step_delete">Elimina</string>
+    <string name="work_step_delete_title">Eliminare il passo?</string>
+    <string name="work_step_delete_message">«%1$s» verrà eliminato. Non potrai annullare.</string>
+    <string name="work_step_delete_confirm">Elimina</string>
+    <string name="work_step_new_title">Nuovo passo</string>
+    <string name="work_step_edit_title">Modifica passo</string>
+
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>
     <string name="home_section_due_soon">IN SCADENZA</string>

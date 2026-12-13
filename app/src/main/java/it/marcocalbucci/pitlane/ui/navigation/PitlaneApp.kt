@@ -61,6 +61,9 @@ import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
 import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyBlock
+import it.marcocalbucci.pitlane.ui.works.DisassemblyStepRequest
+import it.marcocalbucci.pitlane.ui.works.DisassemblyStepSheet
+import it.marcocalbucci.pitlane.ui.works.DisassemblyStepViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteSheet
 import it.marcocalbucci.pitlane.ui.works.FolderDeleteViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderDeletion
@@ -457,6 +460,14 @@ private fun MainContent(
                         disassemblyViewModel.clearError()
                         textRequest = WorkTextRequest(UUID.randomUUID().toString(), kind, targetId, text)
                     }
+                    // The open step panel (null = closed), with a new token at every opening.
+                    var stepRequest by rememberSaveable { mutableStateOf<DisassemblyStepRequest?>(null) }
+                    val openStepSheet: (DisassemblyStepRequest) -> Unit = { request ->
+                        detailViewModel.clearErrors()
+                        checklistViewModel.clearError()
+                        disassemblyViewModel.clearError()
+                        stepRequest = request
+                    }
                     WorkDetailScreen(
                         state = detailState,
                         usesHours = state.active.usesHours,
@@ -509,18 +520,52 @@ private fun MainContent(
                                 onRename = { sectionId, title ->
                                     openTextSheet(WorkTextKind.RenameSection, sectionId, title)
                                 },
+                                onAddStep = { sectionId ->
+                                    openStepSheet(
+                                        DisassemblyStepRequest(
+                                            token = UUID.randomUUID().toString(),
+                                            sectionId = sectionId,
+                                        ),
+                                    )
+                                },
+                                onEditStep = { sectionId, step ->
+                                    openStepSheet(
+                                        DisassemblyStepRequest(
+                                            token = UUID.randomUUID().toString(),
+                                            sectionId = sectionId,
+                                            stepId = step.id,
+                                            initialTitle = step.title,
+                                            initialNotes = step.notes.orEmpty(),
+                                        ),
+                                    )
+                                },
                             )
                         },
                     )
                     textRequest?.let { request ->
                         val textViewModel: WorkTextViewModel = viewModel(
                             key = "work-text-${request.token}",
-                            factory = WorkTextViewModel.factory(container, request),
+                            factory = WorkTextViewModel.factory(container, request, disassemblyViewModel.writes),
                         )
                         WorkTextSheet(
                             viewModel = textViewModel,
                             kind = request.kind,
                             onDismissRequest = { textRequest = null },
+                        )
+                    }
+                    stepRequest?.let { request ->
+                        val stepViewModel: DisassemblyStepViewModel = viewModel(
+                            key = "work-step-${request.token}",
+                            factory = DisassemblyStepViewModel.factory(
+                                container,
+                                request,
+                                disassemblyViewModel.writes,
+                            ),
+                        )
+                        DisassemblyStepSheet(
+                            viewModel = stepViewModel,
+                            isEdit = request.isEdit,
+                            onDismissRequest = { stepRequest = null },
                         )
                     }
                     workMoveRequest?.let { request ->

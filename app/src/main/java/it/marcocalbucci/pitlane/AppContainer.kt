@@ -10,6 +10,7 @@ import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.AddSection
+import it.marcocalbucci.pitlane.domain.usecase.AddStep
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
@@ -25,10 +26,12 @@ import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
+import it.marcocalbucci.pitlane.domain.usecase.DeleteStep
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
 import it.marcocalbucci.pitlane.domain.usecase.MoveChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
 import it.marcocalbucci.pitlane.domain.usecase.MoveSection
+import it.marcocalbucci.pitlane.domain.usecase.MoveStep
 import it.marcocalbucci.pitlane.domain.usecase.MoveWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveChecklist
@@ -51,6 +54,7 @@ import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
 import it.marcocalbucci.pitlane.domain.usecase.UpdateChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.UpdateStep
 import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
 
 /**
@@ -137,4 +141,8 @@ class AppContainer(context: Context) {
     val renameSection = RenameSection(data.disassemblyRepository, timeProvider)
     val deleteSection = DeleteSection(data.disassemblyRepository, timeProvider)
     val moveSection = MoveSection(data.disassemblyRepository, timeProvider)
+    val addStep = AddStep(data.disassemblyRepository, idGenerator, timeProvider)
+    val updateStep = UpdateStep(data.disassemblyRepository, timeProvider)
+    val deleteStep = DeleteStep(data.disassemblyRepository, timeProvider)
+    val moveStep = MoveStep(data.disassemblyRepository, timeProvider)
 }

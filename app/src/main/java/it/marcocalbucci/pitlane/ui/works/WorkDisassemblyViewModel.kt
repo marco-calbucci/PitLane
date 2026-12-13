@@ -8,8 +8,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.rules.MoveDirection
 import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
+import it.marcocalbucci.pitlane.domain.usecase.DeleteStep
 import it.marcocalbucci.pitlane.domain.usecase.DisassemblyResult
 import it.marcocalbucci.pitlane.domain.usecase.MoveSection
+import it.marcocalbucci.pitlane.domain.usecase.MoveStep
 import it.marcocalbucci.pitlane.domain.usecase.ObserveDisassembly
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,14 +28,19 @@ class WorkDisassemblyViewModel(
     private val observeDisassembly: ObserveDisassembly,
     private val moveSection: MoveSection,
     private val deleteSection: DeleteSection,
+    private val moveStep: MoveStep,
+    private val deleteStep: DeleteStep,
     private val workId: String,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WorkDisassemblyState())
     val state: StateFlow<WorkDisassemblyState> = _state.asStateFlow()
 
-    /** One write at a time, in the order of the taps (the mutex is fair). */
-    private val writes = Mutex()
+    /**
+     * One write at a time on sections and steps, in the order of the taps (the mutex is fair). The
+     * panels that add or edit them take the same lock.
+     */
+    val writes = Mutex()
 
     /** Follows the sections while the block is shown: the block calls it. */
     suspend fun observeSections() {
@@ -43,15 +50,20 @@ class WorkDisassemblyViewModel(
     }
 
     fun move(sectionId: String, direction: MoveDirection) {
-        _state.update { it.actionStarted() }
-        viewModelScope.launch {
-            val result = write { moveSection(sectionId, direction) }
-            _state.update { it.actionFinished(result) }
-        }
+        launchWrite { moveSection(sectionId, direction) }
+    }
+
+    // Not called "moveStep": the member function would win over the use case and call itself.
+    fun moveStepInSection(stepId: String, direction: MoveDirection) {
+        launchWrite { moveStep(stepId, direction) }
     }
 
     fun toggleReordering() {
         _state.update { it.toggleReordering() }
+    }
+
+    fun toggleStepReordering(sectionId: String) {
+        _state.update { it.toggleStepReordering(sectionId) }
     }
 
     fun askDelete(sectionId: String) {
@@ -66,15 +78,34 @@ class WorkDisassemblyViewModel(
         val sectionId = _state.value.deleteTarget?.id ?: return
         // Closed at once: a second tap finds nothing to delete.
         _state.update { it.dismissDelete() }
-        viewModelScope.launch {
-            val result = write { deleteSection(sectionId) }
-            _state.update { it.actionFinished(result) }
-        }
+        launchWrite { deleteSection(sectionId) }
+    }
+
+    fun askDeleteStep(stepId: String) {
+        _state.update { it.askDeleteStep(stepId) }
+    }
+
+    fun dismissDeleteStep() {
+        _state.update { it.dismissDeleteStep() }
+    }
+
+    fun confirmDeleteStep() {
+        val stepId = _state.value.deleteStepTarget?.id ?: return
+        _state.update { it.dismissDeleteStep() }
+        launchWrite { deleteStep(stepId) }
     }
 
     /** Before opening another panel: an old failure is not left on screen. */
     fun clearError() {
         _state.update { it.actionStarted() }
+    }
+
+    private fun launchWrite(action: suspend () -> DisassemblyResult) {
+        _state.update { it.actionStarted() }
+        viewModelScope.launch {
+            val result = write(action)
+            _state.update { it.actionFinished(result) }
+        }
     }
 
     /** Null on an unexpected failure. */
@@ -96,6 +127,8 @@ class WorkDisassemblyViewModel(
                         observeDisassembly = container.observeDisassembly,
                         moveSection = container.moveSection,
                         deleteSection = container.deleteSection,
+                        moveStep = container.moveStep,
+                        deleteStep = container.deleteStep,
                         workId = workId,
                     )
                 }

@@ -87,6 +87,85 @@ class WorkDisassemblyTest {
     }
 
     @Test
+    fun theStepArrowsAreOffAtTheEdgesOfTheirSection() {
+        val rows = loaded(a, b, section("d", 2, steps = 1)).rows
+
+        assertEquals(listOf(false, true), rows[0].steps.map { it.canMoveUp })
+        assertEquals(listOf(true, false), rows[0].steps.map { it.canMoveDown })
+        assertEquals(listOf(false, true, true), rows[1].steps.map { it.canMoveUp })
+        assertEquals(listOf(true, true, false), rows[1].steps.map { it.canMoveDown })
+        assertFalse(rows[2].steps.single().canMoveUp)
+        assertFalse(rows[2].steps.single().canMoveDown)
+    }
+
+    @Test
+    fun reorderingTheStepsNeedsTwoSteps() {
+        val state = loaded(a, section("d", 1, steps = 1), section("e", 2))
+
+        assertNull(state.toggleStepReordering("d").reorderingSectionId)
+        assertNull(state.toggleStepReordering("e").reorderingSectionId)
+        val reordering = state.toggleStepReordering("a")
+        assertEquals("a", reordering.reorderingSectionId)
+        assertNull(reordering.toggleStepReordering("a").reorderingSectionId)
+    }
+
+    @Test
+    fun onlyOneReorderModeAtATime() {
+        val steps = loaded(a, b).toggleReordering().toggleStepReordering("a")
+        assertFalse(steps.reordering)
+        assertEquals("a", steps.reorderingSectionId)
+
+        assertEquals("b", steps.toggleStepReordering("b").reorderingSectionId)
+
+        val sections = steps.toggleReordering()
+        assertTrue(sections.reordering)
+        assertNull(sections.reorderingSectionId)
+    }
+
+    @Test
+    fun reorderingTheStepsClosesBelowTwoSteps() {
+        val state = loaded(a, b).toggleStepReordering("a")
+
+        assertNull(state.withSections(listOf(section("a", 0, steps = 1), b)).reorderingSectionId)
+        assertNull(state.withSections(listOf(b)).reorderingSectionId)
+        assertNull(state.loadFailure().reorderingSectionId)
+    }
+
+    @Test
+    fun aMovedStepTakesTheNumberAndTheArrowsOfItsNewPlace() {
+        val moved = b.copy(steps = listOf(b.steps[1], b.steps[0], b.steps[2]))
+        val state = loaded(a, b).toggleStepReordering("b").withSections(listOf(a, moved))
+
+        val steps = state.rows[1].steps
+        assertEquals("b", state.reorderingSectionId)
+        assertEquals(listOf("b1", "b0", "b2"), steps.map { it.id })
+        assertEquals(listOf(1, 2, 3), steps.map { it.number })
+        assertFalse(steps.first().canMoveUp)
+        assertTrue(steps.first().canMoveDown)
+    }
+
+    @Test
+    fun theStepConfirmationFollowsItsStep() {
+        val asked = loaded(a, b).askDeleteStep("b1")
+
+        assertEquals("b1", asked.deleteStepTarget?.id)
+        assertNull(asked.dismissDeleteStep().deleteStepTarget)
+        assertNull(asked.withSections(listOf(a)).deleteStepTarget)
+        assertNull(asked.withSections(listOf(a, section("b", 1, steps = 1))).deleteStepTarget)
+    }
+
+    @Test
+    fun onlyOneConfirmationAtATime() {
+        val step = loaded(a, b).askDelete("a").askDeleteStep("b0")
+        assertNull(step.deleteTarget)
+        assertEquals("b0", step.deleteStepTarget?.id)
+
+        val section = step.askDelete("a")
+        assertNull(section.deleteStepTarget)
+        assertEquals("a", section.deleteTarget?.id)
+    }
+
+    @Test
     fun aMissingTargetIsSilent() {
         listOf(
             DisassemblyResult.Changed,

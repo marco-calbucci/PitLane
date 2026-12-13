@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What the single-field panel writes. */
 enum class WorkTextKind(val maxLength: Int) {
@@ -109,6 +111,7 @@ class WorkTextViewModel(
     private val updateChecklistItem: UpdateChecklistItem,
     private val addSection: AddSection,
     private val renameSection: RenameSection,
+    private val disassemblyWrites: Mutex,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WorkTextState(text = request.initialText))
@@ -133,8 +136,10 @@ class WorkTextViewModel(
         when (request.kind) {
             WorkTextKind.NewChecklistItem -> textOutcomeOf(addChecklistItem(request.targetId, text))
             WorkTextKind.EditChecklistItem -> textOutcomeOf(updateChecklistItem(request.targetId, text))
-            WorkTextKind.NewSection -> textOutcomeOf(addSection(request.targetId, text))
-            WorkTextKind.RenameSection -> textOutcomeOf(renameSection(request.targetId, text))
+            WorkTextKind.NewSection ->
+                textOutcomeOf(disassemblyWrites.withLock { addSection(request.targetId, text) })
+            WorkTextKind.RenameSection ->
+                textOutcomeOf(disassemblyWrites.withLock { renameSection(request.targetId, text) })
         }
     } catch (e: CancellationException) {
         throw e
@@ -143,7 +148,12 @@ class WorkTextViewModel(
     }
 
     companion object {
-        fun factory(container: AppContainer, request: WorkTextRequest): ViewModelProvider.Factory =
+        /** [disassemblyWrites] is the lock of the disassembly: the section writes take it. */
+        fun factory(
+            container: AppContainer,
+            request: WorkTextRequest,
+            disassemblyWrites: Mutex,
+        ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
                     WorkTextViewModel(
@@ -152,6 +162,7 @@ class WorkTextViewModel(
                         updateChecklistItem = container.updateChecklistItem,
                         addSection = container.addSection,
                         renameSection = container.renameSection,
+                        disassemblyWrites = disassemblyWrites,
                     )
                 }
             }
