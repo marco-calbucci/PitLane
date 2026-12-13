@@ -367,8 +367,8 @@
     <string name="work_error_title_too_long">Il titolo può avere al massimo %1$d caratteri</string>
     <string name="work_error_date">Data non valida</string>
     <string name="work_error_folder_gone">Qui non si può più creare un lavoro.</string>
-    <string name="work_error_work_gone">Questo lavoro non è più disponibile</string>
-    <string name="work_error_load_failed">Impossibile caricare il lavoro</string>
+    <string name="work_error_work_gone">Questo lavoro non è più disponibile.</string>
+    <string name="work_error_load_failed">Impossibile caricare il lavoro.</string>
 
     <!-- Lavori: dettaglio e modifica (6d-2) -->
     <string name="works_open_work">Apri il dettaglio</string>
@@ -383,6 +383,23 @@
     <string name="work_detail_status_failed">Cambio di stato non riuscito. Riprova.</string>
     <string name="work_detail_not_found_title">Lavoro non trovato</string>
     <string name="work_detail_not_found_message">Potrebbe essere stato eliminato.</string>
+
+    <!-- Lavori: sposta ed elimina (6d-3) -->
+    <string name="work_action_move">Sposta</string>
+    <string name="work_action_delete">Elimina</string>
+    <string name="work_move_title">Sposta lavoro</string>
+    <string name="work_delete_title">Eliminare il lavoro?</string>
+    <string name="work_delete_message">«%1$s» verrà eliminato. Non potrai annullare.</string>
+    <plurals name="work_delete_reopened">
+        <item quantity="one">Verrà riaperta questa manutenzione:</item>
+        <item quantity="other">Verranno riaperte queste manutenzioni:</item>
+    </plurals>
+    <string name="work_delete_periodic">(periodica)</string>
+    <plurals name="work_delete_others">
+        <item quantity="one">e un\'altra</item>
+        <item quantity="other">e altre %d</item>
+    </plurals>
+    <string name="work_delete_confirm">Elimina</string>
 
     <!-- Home: sezioni delle manutenzioni (5c-3) -->
     <string name="home_section_overdue">SCADUTE</string>

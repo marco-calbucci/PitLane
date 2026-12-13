@@ -11,6 +11,7 @@ import it.marcocalbucci.pitlane.domain.service.TimeProvider
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
+import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletion
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
 import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
@@ -20,7 +21,9 @@ import it.marcocalbucci.pitlane.domain.usecase.CreateWork
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
+import it.marcocalbucci.pitlane.domain.usecase.MoveWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderContent
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderTree
@@ -107,4 +110,7 @@ class AppContainer(context: Context) {
     val observeWorkDetail = ObserveWorkDetail(data.folderRepository, data.workRepository)
     val updateWork = UpdateWork(data.motorcycleRepository, data.workRepository, idGenerator, timeProvider)
     val setWorkStatus = SetWorkStatus(data.workRepository, timeProvider)
+    val moveWork = MoveWork(data.workRepository, data.folderRepository, timeProvider)
+    val checkWorkDeletion = CheckWorkDeletion(data.workRepository, data.maintenanceRepository)
+    val deleteWork = DeleteWork(checkWorkDeletion, data.workRepository, timeProvider)
 }

@@ -74,6 +74,9 @@ import it.marcocalbucci.pitlane.ui.works.WorkDetailViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkFormRequest
 import it.marcocalbucci.pitlane.ui.works.WorkFormSheet
 import it.marcocalbucci.pitlane.ui.works.WorkFormViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkMoveRequest
+import it.marcocalbucci.pitlane.ui.works.WorkMoveSheet
+import it.marcocalbucci.pitlane.ui.works.WorkMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksExplorerViewModel
 import it.marcocalbucci.pitlane.ui.works.WorksScreen
 import java.util.UUID
@@ -428,13 +431,15 @@ private fun MainContent(
                     val detailState by detailViewModel.state.collectAsStateWithLifecycle()
                     // The open edit panel (null = closed), with a new token at every opening.
                     var editRequest by rememberSaveable { mutableStateOf<WorkFormRequest?>(null) }
+                    // Same for the move panel.
+                    var workMoveRequest by rememberSaveable { mutableStateOf<WorkMoveRequest?>(null) }
                     WorkDetailScreen(
                         state = detailState,
                         usesHours = state.active.usesHours,
                         onBack = { navController.popBackStack() },
                         onEdit = {
                             (detailState as? WorkDetailState.Loaded)?.let { loaded ->
-                                detailViewModel.clearStatusError()
+                                detailViewModel.clearErrors()
                                 editRequest = WorkFormRequest(
                                     token = UUID.randomUUID().toString(),
                                     motorcycleId = openedFor,
@@ -444,8 +449,36 @@ private fun MainContent(
                                 )
                             }
                         },
+                        onMove = {
+                            (detailState as? WorkDetailState.Loaded)?.let { loaded ->
+                                detailViewModel.clearErrors()
+                                workMoveRequest = WorkMoveRequest(
+                                    token = UUID.randomUUID().toString(),
+                                    motorcycleId = openedFor,
+                                    workId = route.id,
+                                    title = loaded.detail.entry.work.title,
+                                    folderId = loaded.detail.entry.work.folderId,
+                                )
+                            }
+                        },
+                        onDelete = detailViewModel::askDelete,
+                        onConfirmDelete = detailViewModel::confirmDelete,
+                        onDismissDelete = detailViewModel::dismissDelete,
+                        // By route, so it cannot pop a second screen if the user already went back.
+                        onDeleted = { navController.popBackStack<WorkDetailRoute>(inclusive = true) },
                         onStatusChange = detailViewModel::changeStatus,
                     )
+                    workMoveRequest?.let { request ->
+                        val moveViewModel: WorkMoveViewModel = viewModel(
+                            key = "work-move-${request.token}",
+                            factory = WorkMoveViewModel.factory(container, request),
+                        )
+                        WorkMoveSheet(
+                            viewModel = moveViewModel,
+                            workTitle = request.title,
+                            onDismissRequest = { workMoveRequest = null },
+                        )
+                    }
                     editRequest?.let { request ->
                         val editViewModel: WorkFormViewModel = viewModel(
                             key = "work-form-${request.token}",

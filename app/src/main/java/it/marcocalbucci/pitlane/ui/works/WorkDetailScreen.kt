@@ -26,25 +26,29 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
+import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 import it.marcocalbucci.pitlane.ui.components.EmptyState
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 import it.marcocalbucci.pitlane.ui.counters.currentLocale
 
 /**
  * Detail of one work (secondary screen: back arrow, no bottom bar): title, quick status change,
- * folder, date, km, hours (only if the motorcycle uses them) and notes. The menu ⋮ has "Modifica".
+ * folder, date, km, hours (only if the motorcycle uses them) and notes. The menu ⋮ has "Modifica",
+ * "Sposta" and "Elimina"; [onDeleted] is called once the work is gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,10 +57,18 @@ fun WorkDetailScreen(
     usesHours: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+    onConfirmDelete: () -> Unit,
+    onDismissDelete: () -> Unit,
+    onDeleted: () -> Unit,
     onStatusChange: (WorkStatus) -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val loaded = state as? WorkDetailState.Loaded
+    LaunchedEffect(state) {
+        if (state == WorkDetailState.Deleted) onDeleted()
+    }
 
     Scaffold(
         topBar = {
@@ -72,7 +84,7 @@ fun WorkDetailScreen(
                 },
                 actions = {
                     if (loaded != null) {
-                        IconButton(onClick = { menuOpen = true }, enabled = loaded.canEdit) {
+                        IconButton(onClick = { menuOpen = true }, enabled = loaded.canAct) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
                                 contentDescription = stringResource(R.string.cd_more_options),
@@ -86,6 +98,20 @@ fun WorkDetailScreen(
                                     onEdit()
                                 },
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.work_action_move)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onMove()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.work_action_delete)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onDelete()
+                                },
+                            )
                         }
                     }
                 },
@@ -93,7 +119,8 @@ fun WorkDetailScreen(
         },
     ) { padding ->
         when (state) {
-            WorkDetailState.Loading -> Box(modifier = Modifier.fillMaxSize().padding(padding))
+            WorkDetailState.Loading, WorkDetailState.Deleted ->
+                Box(modifier = Modifier.fillMaxSize().padding(padding))
 
             WorkDetailState.NotFound -> Box(
                 modifier = Modifier
@@ -119,6 +146,37 @@ fun WorkDetailScreen(
             )
         }
     }
+
+    (loaded?.deletion as? WorkDeletion.Confirm)?.let { confirm ->
+        DeleteConfirmation(
+            confirm = confirm,
+            onConfirm = onConfirmDelete,
+            onDismissRequest = onDismissDelete,
+        )
+    }
+}
+
+@Composable
+private fun DeleteConfirmation(
+    confirm: WorkDeletion.Confirm,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val hidden = confirm.reopened.size - MAX_REOPENED_TITLES
+    ConfirmSheet(
+        title = stringResource(R.string.work_delete_title),
+        message = workDeleteText(
+            message = stringResource(R.string.work_delete_message, confirm.title),
+            header = pluralStringResource(R.plurals.work_delete_reopened, confirm.reopened.size),
+            periodicMark = stringResource(R.string.work_delete_periodic),
+            others = pluralStringResource(R.plurals.work_delete_others, hidden, hidden),
+            reopened = confirm.reopened,
+        ),
+        confirmLabel = stringResource(R.string.work_delete_confirm),
+        onConfirm = onConfirm,
+        onDismissRequest = onDismissRequest,
+        destructive = true,
+    )
 }
 
 @Composable
@@ -146,6 +204,14 @@ private fun DetailContent(
             modifier = Modifier.semantics { heading() },
         )
 
+        if (state.deletion == WorkDeletion.Failed) {
+            Text(
+                text = stringResource(R.string.works_folder_error_delete_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
         Column {
             SectionTitle(stringResource(R.string.work_field_status))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,7 +219,7 @@ private fun DetailContent(
                     FilterChip(
                         selected = work.status == status,
                         onClick = { onStatusChange(status) },
-                        enabled = !state.changingStatus,
+                        enabled = state.canAct,
                         label = { Text(stringResource(statusRes(status))) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )

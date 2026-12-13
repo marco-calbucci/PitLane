@@ -1,37 +1,22 @@
 package it.marcocalbucci.pitlane.ui.works
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder as FolderIcon
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
-
-/** Deeper levels share the same indentation, so names keep room on narrow screens. */
-private const val MAX_INDENT_DEPTH = 6
 
 /** Choice of the new place of a folder: pick a row, then "Sposta". It closes itself once moved. */
 @Composable
@@ -101,48 +86,6 @@ fun FolderMoveSheet(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
-        }
-    }
-}
-
-@Composable
-private fun DestinationRow(
-    destination: FolderDestination,
-    name: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onSelect: () -> Unit,
-) {
-    val color = if (destination.kind == DestinationKind.Selectable) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-            .heightIn(min = 56.dp)
-            .padding(start = (minOf(destination.depth, MAX_INDENT_DEPTH) * 24).dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // The whole row is the control.
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Icon(
-            imageVector = Icons.Filled.FolderIcon,
-            contentDescription = null,
-            tint = color,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.titleMedium, color = color)
-            if (destination.kind == DestinationKind.Current) {
-                Text(
-                    text = stringResource(R.string.works_folder_move_current),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

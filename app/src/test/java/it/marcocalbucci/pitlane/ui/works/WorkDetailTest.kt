@@ -1,10 +1,17 @@
 package it.marcocalbucci.pitlane.ui.works
 
+import it.marcocalbucci.pitlane.domain.model.Maintenance
+import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
+import it.marcocalbucci.pitlane.domain.model.MaintenanceWithDues
+import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.model.Work
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.rules.DestinationError
 import it.marcocalbucci.pitlane.domain.usecase.ChangeWorkResult
+import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletionResult
+import it.marcocalbucci.pitlane.domain.usecase.DeleteWorkResult
+import it.marcocalbucci.pitlane.domain.usecase.ReopenedMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.WorkDetail
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,7 +58,7 @@ class WorkDetailTest {
         assertFalse(state.canChangeTo(WorkStatus.Todo))
         assertTrue(state.canChangeTo(WorkStatus.InProgress))
         assertTrue(state.canChangeTo(WorkStatus.Done))
-        assertTrue(state.canEdit)
+        assertTrue(state.canAct)
     }
 
     @Test
@@ -60,7 +67,7 @@ class WorkDetailTest {
 
         assertTrue(state.changingStatus)
         assertFalse(state.canChangeTo(WorkStatus.Done))
-        assertFalse(state.canEdit)
+        assertFalse(state.canAct)
     }
 
     @Test
@@ -81,5 +88,119 @@ class WorkDetailTest {
             statusChangeAfter(ChangeWorkResult.InvalidDestination(DestinationError.SystemFolder)),
         )
         assertEquals(StatusChange.Failed, statusChangeAfter(null))
+    }
+
+    private fun loadedWith(deletion: WorkDeletion) =
+        workDetailStateOf(detail, StatusChange.Idle, deletion) as WorkDetailState.Loaded
+
+    @Test
+    fun nothingElseStartsWhileDeleting() {
+        listOf(
+            WorkDeletion.Checking,
+            WorkDeletion.Confirm("Pistone", emptyList()),
+            WorkDeletion.Deleting,
+        ).forEach {
+            val state = loadedWith(it)
+
+            assertTrue(it.isBusy)
+            assertFalse(state.canAct)
+            assertFalse(state.canChangeTo(WorkStatus.Done))
+        }
+    }
+
+    @Test
+    fun aFailedDeletionCanBeRetried() {
+        assertTrue(loadedWith(WorkDeletion.Failed).canAct)
+    }
+
+    @Test
+    fun aDeletedWorkIsNeverShownAsNotFound() {
+        assertEquals(
+            WorkDetailState.Loading,
+            workDetailStateOf(null, StatusChange.Idle, WorkDeletion.Deleting),
+        )
+        listOf(null, detail).forEach {
+            assertEquals(
+                WorkDetailState.Deleted,
+                workDetailStateOf(it, StatusChange.Idle, WorkDeletion.Deleted),
+            )
+        }
+    }
+
+    private fun reopened(title: String, periodicity: Periodicity) = ReopenedMaintenance(
+        entry = MaintenanceWithDues(
+            maintenance = Maintenance(
+                id = title,
+                motorcycleId = "moto",
+                title = title,
+                notes = null,
+                status = MaintenanceStatus.Closed,
+                periodicity = Periodicity.None,
+                askKeepPeriodicity = true,
+                createdAt = Instant.parse("2026-12-13T10:00:00.000Z"),
+            ),
+            dues = emptyList(),
+        ),
+        periodicity = periodicity,
+    )
+
+    @Test
+    fun everyCheckOutcomeIsHandled() {
+        val ready = CheckWorkDeletionResult.Ready(
+            work = detail.entry.work,
+            reopened = listOf(
+                reopened("Olio", Periodicity.Active),
+                reopened("Candela", Periodicity.None),
+            ),
+        )
+
+        assertEquals(
+            WorkDeletion.Confirm(
+                "Pistone",
+                listOf(ReopenedTitle("Olio", true), ReopenedTitle("Candela", false)),
+            ),
+            workDeletionAfterCheck(ready),
+        )
+        assertEquals(WorkDeletion.Idle, workDeletionAfterCheck(CheckWorkDeletionResult.WorkNotFound))
+        assertEquals(WorkDeletion.Failed, workDeletionAfterCheck(null))
+    }
+
+    @Test
+    fun everyDeleteOutcomeIsHandled() {
+        assertEquals(WorkDeletion.Deleted, workDeletionAfterDelete(DeleteWorkResult.Deleted(emptyList())))
+        assertEquals(WorkDeletion.Deleted, workDeletionAfterDelete(DeleteWorkResult.WorkNotFound))
+        assertEquals(WorkDeletion.Failed, workDeletionAfterDelete(DeleteWorkResult.Rejected))
+        assertEquals(WorkDeletion.Failed, workDeletionAfterDelete(null))
+    }
+
+    private fun text(reopened: List<ReopenedTitle>) = workDeleteText(
+        message = "Messaggio",
+        header = "Riaperte:",
+        periodicMark = "(periodica)",
+        others = "e altre 2",
+        reopened = reopened,
+    )
+
+    @Test
+    fun withNothingToReopenThereIsOnlyTheMessage() {
+        assertEquals("Messaggio", text(emptyList()))
+    }
+
+    @Test
+    fun oneReopenedMaintenanceIsListedWithItsPeriodicity() {
+        assertEquals(
+            "Messaggio\n\nRiaperte:\n• Olio (periodica)",
+            text(listOf(ReopenedTitle("Olio", true))),
+        )
+    }
+
+    @Test
+    fun beyondFiveTitlesTheOthersAreCounted() {
+        val seven = (1..7).map { ReopenedTitle("M$it", false) }
+
+        assertEquals(
+            "Messaggio\n\nRiaperte:\n• M1\n• M2\n• M3\n• M4\n• M5\ne altre 2",
+            text(seven),
+        )
     }
 }
