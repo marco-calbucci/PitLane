@@ -1,13 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Regole del backup automatico per Android 11 e precedenti (ignorate dall'API 31 in poi, dove
+    valgono data_extraction_rules.xml): il database e gli allegati ne restano fuori. I dati si
+    spostano solo con il backup manuale dell'app. Le preferenze locali restano incluse.
+    Vedi https://developer.android.com/guide/topics/data/autobackup
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="attachments/" />
 </full-backup-content>

@@ -145,11 +145,13 @@ class FakeChecklistRepository(
 
 /**
  * In-memory attachments. Deleted attachments are removed. [isOwnerLive] tells whether an owner can
- * still get attachments; [rejectWrites] makes every conditional write return false.
+ * still get attachments; [rejectWrites] makes every conditional write return false. [workOfStep]
+ * gives the work of a live step, for [observeByWork] (steps are grouped by id, not by position).
  */
 class FakeAttachmentRepository(
     initial: List<Attachment> = emptyList(),
     private val isOwnerLive: (AttachmentOwner) -> Boolean = { true },
+    private val workOfStep: (String) -> String? = { null },
 ) : AttachmentRepository {
     private val attachments = MutableStateFlow(initial)
 
@@ -167,6 +169,20 @@ class FakeAttachmentRepository(
         attachments.map { list -> list.filter { it.owner == owner }.sortedWith(AttachmentOrder) }
 
     override suspend fun listByOwner(owner: AttachmentOwner): List<Attachment> = ofOwner(owner)
+
+    override fun observeByWork(workId: String): Flow<List<Attachment>> = attachments.map { list ->
+        list.filter { attachment ->
+            when (val owner = attachment.owner) {
+                is AttachmentOwner.OfWork -> owner.workId == workId
+                is AttachmentOwner.OfStep -> workOfStep(owner.stepId) == workId
+            }
+        }.sortedWith(
+            compareBy<Attachment>(
+                { it.owner is AttachmentOwner.OfStep },
+                { (it.owner as? AttachmentOwner.OfStep)?.stepId.orEmpty() },
+            ).then(AttachmentOrder),
+        )
+    }
 
     override suspend fun find(id: String): Attachment? = attachments.value.firstOrNull { it.id == id }
 

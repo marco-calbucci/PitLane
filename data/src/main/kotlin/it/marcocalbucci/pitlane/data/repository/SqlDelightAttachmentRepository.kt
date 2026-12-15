@@ -42,6 +42,9 @@ class SqlDelightAttachmentRepository(
         liveOf(owner).executeAsList()
     }
 
+    override fun observeByWork(workId: String): Flow<List<Attachment>> =
+        queries.selectByWorkWithSteps(workId, ::toAttachment).asFlow().mapToList(ioContext)
+
     override suspend fun find(id: String): Attachment? = withContext(ioContext) {
         queries.selectLiveById(id, ::toAttachment).executeAsOneOrNull()
     }

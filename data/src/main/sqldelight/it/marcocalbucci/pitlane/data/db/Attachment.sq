@@ -53,6 +53,15 @@ SELECT * FROM attachment
 WHERE step_id = :step_id AND deleted_at IS NULL
 ORDER BY position, id;
 
+-- Allegati vivi del lavoro e dei suoi passi vivi: prima quelli del lavoro, poi per sezione e passo.
+selectByWorkWithSteps:
+SELECT a.* FROM attachment a
+LEFT JOIN disassembly_step t ON t.id = a.step_id
+LEFT JOIN disassembly_section s ON s.id = t.section_id
+WHERE a.deleted_at IS NULL
+  AND (a.work_id = :work_id OR (s.work_id = :work_id AND s.deleted_at IS NULL AND t.deleted_at IS NULL))
+ORDER BY a.step_id IS NOT NULL, s.position, s.id, t.position, t.id, a.position, a.id;
+
 selectByMotorcycle:
 SELECT * FROM attachment
 WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL

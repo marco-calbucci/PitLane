@@ -20,6 +20,12 @@ interface AttachmentRepository {
 
     suspend fun listByOwner(owner: AttachmentOwner): List<Attachment>
 
+    /**
+     * The attachments of the work and of all its disassembly steps: first those of the work, then
+     * those of the steps, grouped by step. Within an owner the order is `position, id`.
+     */
+    fun observeByWork(workId: String): Flow<List<Attachment>>
+
     suspend fun find(id: String): Attachment?
 
     /** False if the owner is no longer live. */

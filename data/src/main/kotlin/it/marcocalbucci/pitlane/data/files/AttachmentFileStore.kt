@@ -82,6 +82,13 @@ class AttachmentFileStore(
             }
         }
 
+    /**
+     * Where the attachment [fileName] lives, for reading it; null if the name is not one of this
+     * store. The file is not checked for existence.
+     */
+    fun fileOf(fileName: String): File? =
+        if (AttachmentValidator.isValidFileName(fileName)) File(directory, fileName) else null
+
     /** Deletes a file. False if the name is not valid or there is no such file. */
     suspend fun delete(fileName: String): Boolean = withContext(ioContext) {
         AttachmentValidator.isValidFileName(fileName) && File(directory, fileName).delete()

@@ -34,6 +34,11 @@ class ObserveAttachments(private val attachments: AttachmentRepository) {
     operator fun invoke(owner: AttachmentOwner): Flow<List<Attachment>> = attachments.observeByOwner(owner)
 }
 
+/** The attachments of a work together with those of its disassembly steps, in one flow. */
+class ObserveWorkAttachments(private val attachments: AttachmentRepository) {
+    operator fun invoke(workId: String): Flow<List<Attachment>> = attachments.observeByWork(workId)
+}
+
 /**
  * Records the metadata of a file already stored by the app, at the end of the owner's attachments.
  * The motorcycle is taken from the owner: the work, or step -> section -> work.
