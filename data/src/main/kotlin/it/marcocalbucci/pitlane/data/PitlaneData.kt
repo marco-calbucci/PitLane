@@ -4,6 +4,8 @@ import android.content.Context
 import it.marcocalbucci.pitlane.data.db.DatabaseDriverFactory
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.data.files.AttachmentFileStore
+import it.marcocalbucci.pitlane.data.media.PhotoProcessor
+import it.marcocalbucci.pitlane.data.media.VideoMetadataReader
 import it.marcocalbucci.pitlane.data.preferences.SharedPreferencesLocalPreferences
 import it.marcocalbucci.pitlane.data.purge.TrashPurger
 import it.marcocalbucci.pitlane.data.repository.SqlDelightAttachmentRepository
@@ -27,9 +29,10 @@ import java.io.File
 
 /**
  * Entry point of `:data` for the app layer. It creates the database and the implementations and
- * exposes only the interfaces of `:domain` (plus [attachmentFileStore] and [trashPurger], whose
- * public API has no database type): no SQLDelight type crosses the module boundary, so `:app` does not depend on the database
- * library. The database is opened on first use.
+ * exposes only the interfaces of `:domain` (plus [attachmentFileStore], [trashPurger],
+ * [photoProcessor] and [videoMetadataReader], whose public API has no database type): no SQLDelight
+ * type crosses the module boundary, so `:app` does not depend on the database library. The database
+ * is opened on first use.
  */
 class PitlaneData(context: Context) {
     private val appContext: Context = context.applicationContext
@@ -58,6 +61,11 @@ class PitlaneData(context: Context) {
     val attachmentFileStore: AttachmentFileStore by lazy {
         AttachmentFileStore(File(appContext.filesDir, ATTACHMENTS_DIRECTORY))
     }
+
+    /** Reduces the picked photos to the stored JPEG, without EXIF data. */
+    val photoProcessor: PhotoProcessor by lazy { PhotoProcessor() }
+
+    val videoMetadataReader: VideoMetadataReader by lazy { VideoMetadataReader() }
 
     /** Physical purge of the records deleted more than 30 days ago. Not called yet (step 6h). */
     val trashPurger: TrashPurger by lazy { TrashPurger(database, attachmentFileStore) }

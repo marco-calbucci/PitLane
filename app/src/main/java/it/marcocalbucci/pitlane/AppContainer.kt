@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane
 
 import android.content.Context
+import it.marcocalbucci.pitlane.attachments.AttachmentImporter
 import it.marcocalbucci.pitlane.data.PitlaneData
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
@@ -8,6 +9,7 @@ import it.marcocalbucci.pitlane.domain.service.IdGenerator
 import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
 import it.marcocalbucci.pitlane.domain.service.SystemTimeProvider
 import it.marcocalbucci.pitlane.domain.service.TimeProvider
+import it.marcocalbucci.pitlane.domain.usecase.AddAttachment
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.AddSection
 import it.marcocalbucci.pitlane.domain.usecase.AddStep
@@ -21,6 +23,7 @@ import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.CreateWork
+import it.marcocalbucci.pitlane.domain.usecase.DeleteAttachment
 import it.marcocalbucci.pitlane.domain.usecase.DeleteChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
@@ -34,6 +37,7 @@ import it.marcocalbucci.pitlane.domain.usecase.MoveSection
 import it.marcocalbucci.pitlane.domain.usecase.MoveStep
 import it.marcocalbucci.pitlane.domain.usecase.MoveWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveChecklist
 import it.marcocalbucci.pitlane.domain.usecase.ObserveDisassembly
 import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderContent
@@ -43,6 +47,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenanceHistory
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMaintenances
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
@@ -56,13 +61,14 @@ import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateStep
 import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Manual dependency wiring (stack-v1.md): one instance, created by [PitlaneApplication].
  * `:data` is reached only through [PitlaneData], which hands out `:domain` interfaces; the screens
  * get the use cases from here.
  */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, applicationScope: CoroutineScope) {
 
     private val appContext: Context = context.applicationContext
 
@@ -145,4 +151,23 @@ class AppContainer(context: Context) {
     val updateStep = UpdateStep(data.disassemblyRepository, timeProvider)
     val deleteStep = DeleteStep(data.disassemblyRepository, timeProvider)
     val moveStep = MoveStep(data.disassemblyRepository, timeProvider)
+
+    val observeAttachments = ObserveAttachments(data.attachmentRepository)
+    val observeWorkAttachments = ObserveWorkAttachments(data.attachmentRepository)
+    val addAttachment = AddAttachment(
+        data.workRepository,
+        data.disassemblyRepository,
+        data.attachmentRepository,
+        idGenerator,
+        timeProvider,
+    )
+    val deleteAttachment = DeleteAttachment(data.attachmentRepository, timeProvider)
+    val attachmentImporter = AttachmentImporter(
+        appContext,
+        applicationScope,
+        data.attachmentFileStore,
+        data.photoProcessor,
+        data.videoMetadataReader,
+        addAttachment,
+    )
 }
