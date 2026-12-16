@@ -40,7 +40,7 @@ import java.time.LocalDate
 
 /**
  * "Storico" tab: filters by maintenance (distinct titles) and period, then the closures, most
- * recent first. [state] is null while loading.
+ * recent first. [state] is null while loading. [onOpenWork] opens the work linked to a closure.
  */
 @Composable
 fun MaintenanceHistoryTab(
@@ -51,6 +51,7 @@ fun MaintenanceHistoryTab(
     onFromChange: (LocalDate?) -> Unit,
     onToChange: (LocalDate?) -> Unit,
     onClearFilters: () -> Unit,
+    onOpenWork: (String) -> Unit,
 ) {
     if (state == null) return
     if (!state.hasHistory) {
@@ -98,7 +99,12 @@ fun MaintenanceHistoryTab(
             }
         } else {
             items(state.rows, key = { it.id }) { entry ->
-                HistoryRow(entry = entry, usesHours = usesHours, modifier = Modifier.padding(horizontal = 16.dp))
+                HistoryRow(
+                    entry = entry,
+                    usesHours = usesHours,
+                    onOpenWork = onOpenWork,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
                 HorizontalDivider()
             }
         }

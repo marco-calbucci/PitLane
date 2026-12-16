@@ -147,6 +147,10 @@ private fun MainContent(
     val openMaintenance: (String) -> Unit = { id ->
         navController.navigate(MaintenanceDetailRoute(id)) { launchSingleTop = true }
     }
+    // Opened from the works explorer and from the history of the maintenances.
+    val openWork: (String) -> Unit = { id ->
+        navController.navigate(WorkDetailRoute(id)) { launchSingleTop = true }
+    }
     // Same pattern for the new-maintenance sheet (5c-1): a new token at every opening.
     var maintenanceSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
     val openMaintenanceSheet = { maintenanceSheetKey = UUID.randomUUID().toString() }
@@ -226,6 +230,7 @@ private fun MainContent(
                             onFromChange = historyViewModel::onFromChange,
                             onToChange = historyViewModel::onToChange,
                             onClearFilters = historyViewModel::clearFilters,
+                            onOpenWork = openWork,
                         )
                     },
                 )
@@ -264,6 +269,7 @@ private fun MainContent(
                     onDelete = detailViewModel::delete,
                     // By route, so it cannot pop a second screen if the user already went back.
                     onDeleted = { navController.popBackStack<MaintenanceDetailRoute>(inclusive = true) },
+                    onOpenWork = openWork,
                 )
                 editSheetKey?.let { sheetKey ->
                     // Scope: this back stack entry; the token keeps every opening clean.
@@ -330,9 +336,7 @@ private fun MainContent(
                     state = shownState,
                     onOpenSelector = { selectorOpen = true },
                     onOpenFolder = worksViewModel::openFolder,
-                    onOpenWork = { id ->
-                        navController.navigate(WorkDetailRoute(id)) { launchSingleTop = true }
-                    },
+                    onOpenWork = openWork,
                     onOpenCrumb = worksViewModel::openCrumb,
                     onUp = worksViewModel::goUp,
                     onCreateFolder = {

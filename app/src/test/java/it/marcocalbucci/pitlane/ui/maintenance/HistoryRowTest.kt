@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
 import it.marcocalbucci.pitlane.domain.model.HistoryEntry
+import it.marcocalbucci.pitlane.domain.model.LinkedWork
 import it.marcocalbucci.pitlane.domain.model.PeriodicityChoice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,22 +32,22 @@ class HistoryRowTest {
     )
 
     @Test
-    fun aRowWithoutWorkSaysNothing() {
-        assertEquals(HistoryWork.None, historyWorkOf(row()))
+    fun aRowWithoutWorkShowsNothing() {
+        assertEquals(LinkedWork.None, row().linkedWork)
     }
 
     @Test
-    fun aLiveWorkIsLinked() {
+    fun aLiveWorkGivesTheIdTheLinkOpens() {
         assertEquals(
-            HistoryWork.Linked,
-            historyWorkOf(row(workId = "w", hadLinkedWork = true, linkedWorkAlive = true)),
+            LinkedWork.Alive("w"),
+            row(workId = "w", hadLinkedWork = true, linkedWorkAlive = true).linkedWork,
         )
     }
 
     @Test
-    fun aDeletedOrPurgedWorkIsReportedAsDeleted() {
-        assertEquals(HistoryWork.Deleted, historyWorkOf(row(workId = "w", hadLinkedWork = true)))
-        assertEquals(HistoryWork.Deleted, historyWorkOf(row(hadLinkedWork = true)))
+    fun aDeletedOrPurgedWorkHasNoLink() {
+        assertEquals(LinkedWork.Deleted, row(workId = "w", hadLinkedWork = true).linkedWork)
+        assertEquals(LinkedWork.Deleted, row(hadLinkedWork = true).linkedWork)
     }
 
     @Test

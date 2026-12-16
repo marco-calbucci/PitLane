@@ -61,7 +61,8 @@ import java.util.Locale
  * and the menu ⋮ (Rimuovi periodicità). The history closes the screen. Hours are hidden when the
  * motorcycle does not use them. [onDelete] deletes or removes the periodicity, [onDeleted] is
  * called once that is written. With [closureStarted] or [reactivationStarted] a maintenance
- * changed by that action is not drawn: the screen is about to be left.
+ * changed by that action is not drawn: the screen is about to be left. [onOpenWork] opens the work
+ * linked to a closure of the history.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +77,7 @@ fun MaintenanceDetailScreen(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onDeleted: () -> Unit,
+    onOpenWork: (String) -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -187,6 +189,7 @@ fun MaintenanceDetailScreen(
                         detail = state.detail,
                         usesHours = usesHours,
                         deleteFailed = state.deleteFailed,
+                        onOpenWork = onOpenWork,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(padding),
@@ -233,6 +236,7 @@ private fun DetailContent(
     detail: MaintenanceDetail,
     usesHours: Boolean,
     deleteFailed: Boolean,
+    onOpenWork: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -322,7 +326,7 @@ private fun DetailContent(
             Column {
                 detail.history.forEachIndexed { index, entry ->
                     if (index > 0) HorizontalDivider()
-                    HistoryRow(entry = entry, usesHours = usesHours)
+                    HistoryRow(entry = entry, usesHours = usesHours, onOpenWork = onOpenWork)
                 }
             }
         }
