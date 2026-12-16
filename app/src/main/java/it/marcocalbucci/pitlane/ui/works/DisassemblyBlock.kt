@@ -37,23 +37,29 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
+import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.domain.rules.MoveDirection
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 
 /**
- * The "Smontaggio" section of the work detail: sections with their steps. With [enabled] false
- * nothing can be touched.
+ * The "Smontaggio" section of the work detail: sections with their steps and the attachments of
+ * each step. With [enabled] false nothing can be touched.
  */
 @Composable
 fun DisassemblyBlock(
     viewModel: WorkDisassemblyViewModel,
+    attachmentsViewModel: WorkAttachmentsViewModel,
+    thumbnails: ThumbnailLoader,
     enabled: Boolean,
     onAdd: () -> Unit,
     onRename: (sectionId: String, title: String) -> Unit,
     onAddStep: (sectionId: String) -> Unit,
     onEditStep: (sectionId: String, step: StepRow) -> Unit,
+    onTakeStepPhoto: (stepId: String) -> Unit,
+    onPickStepMedia: (stepId: String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val attachments by attachmentsViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.observeSections() }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -113,6 +119,11 @@ fun DisassemblyBlock(
                     onMoveStep = viewModel::moveStepInSection,
                     onEditStep = { onEditStep(section.id, it) },
                     onDeleteStep = viewModel::askDeleteStep,
+                    attachments = attachments,
+                    attachmentsViewModel = attachmentsViewModel,
+                    thumbnails = thumbnails,
+                    onTakeStepPhoto = onTakeStepPhoto,
+                    onPickStepMedia = onPickStepMedia,
                 )
             }
         }
@@ -131,11 +142,14 @@ fun DisassemblyBlock(
         ConfirmSheet(
             title = stringResource(R.string.work_section_delete_title),
             // Italian has no "zero" plural form: an empty section has its own text.
-            message = if (steps == 0) {
-                stringResource(R.string.work_section_delete_message, section.title)
-            } else {
-                pluralStringResource(R.plurals.work_section_delete_message_steps, steps, section.title, steps)
-            },
+            message = withAttachmentsLine(
+                if (steps == 0) {
+                    stringResource(R.string.work_section_delete_message, section.title)
+                } else {
+                    pluralStringResource(R.plurals.work_section_delete_message_steps, steps, section.title, steps)
+                },
+                attachmentsLine(attachments.attachmentCountOf(section.steps.map { it.id })),
+            ),
             confirmLabel = stringResource(R.string.work_section_delete_confirm),
             onConfirm = viewModel::confirmDelete,
             onDismissRequest = viewModel::dismissDelete,
@@ -146,13 +160,24 @@ fun DisassemblyBlock(
     state.deleteStepTarget?.let { step ->
         ConfirmSheet(
             title = stringResource(R.string.work_step_delete_title),
-            message = stringResource(R.string.work_step_delete_message, step.title),
+            message = withAttachmentsLine(
+                stringResource(R.string.work_step_delete_message, step.title),
+                attachmentsLine(attachments.attachmentCountOf(listOf(step.id))),
+            ),
             confirmLabel = stringResource(R.string.work_step_delete_confirm),
             onConfirm = viewModel::confirmDeleteStep,
             onDismissRequest = viewModel::dismissDeleteStep,
             destructive = true,
         )
     }
+}
+
+/** A null [count] is unknown; with no attachments there is no line. */
+@Composable
+private fun attachmentsLine(count: Int?): String? = when {
+    count == null -> stringResource(R.string.work_attachments_delete_unknown)
+    count > 0 -> pluralStringResource(R.plurals.work_delete_attachments, count, count)
+    else -> null
 }
 
 @Composable
@@ -170,6 +195,11 @@ private fun SectionView(
     onMoveStep: (stepId: String, direction: MoveDirection) -> Unit,
     onEditStep: (StepRow) -> Unit,
     onDeleteStep: (stepId: String) -> Unit,
+    attachments: WorkAttachmentsState,
+    attachmentsViewModel: WorkAttachmentsViewModel,
+    thumbnails: ThumbnailLoader,
+    onTakeStepPhoto: (stepId: String) -> Unit,
+    onPickStepMedia: (stepId: String) -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -238,7 +268,18 @@ private fun SectionView(
                     onMove = { onMoveStep(step.id, it) },
                     onEdit = { onEditStep(step) },
                     onDelete = { onDeleteStep(step.id) },
+                    canAddAttachment = !attachments.preparing,
+                    onTakePhoto = { onTakeStepPhoto(step.id) },
+                    onPickMedia = { onPickStepMedia(step.id) },
                 )
+                attachments.steps[step.id]?.let { stepAttachments ->
+                    StepAttachmentsView(
+                        attachments = stepAttachments,
+                        viewModel = attachmentsViewModel,
+                        thumbnails = thumbnails,
+                        enabled = enabled,
+                    )
+                }
             }
         }
 
@@ -283,6 +324,9 @@ private fun StepView(
     onMove: (MoveDirection) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    canAddAttachment: Boolean,
+    onTakePhoto: () -> Unit,
+    onPickMedia: () -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -304,7 +348,7 @@ private fun StepView(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.widthIn(min = 24.dp),
             )
-            // Title, notes and, from 6f, the thumbnails of the attachments.
+            // The thumbnails are outside this row: they have their own taps.
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -349,6 +393,22 @@ private fun StepView(
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.work_attachments_take_photo)) },
+                        enabled = canAddAttachment,
+                        onClick = {
+                            menuOpen = false
+                            onTakePhoto()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.work_attachments_pick)) },
+                        enabled = canAddAttachment,
+                        onClick = {
+                            menuOpen = false
+                            onPickMedia()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.work_step_delete)) },
                         onClick = {
                             menuOpen = false
@@ -358,6 +418,37 @@ private fun StepView(
                 }
             }
         }
+    }
+}
+
+/** Imports, error and thumbnails of one step, indented under its title. */
+@Composable
+private fun StepAttachmentsView(
+    attachments: StepAttachments,
+    viewModel: WorkAttachmentsViewModel,
+    thumbnails: ThumbnailLoader,
+    enabled: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Width of the step number plus its spacing.
+            .padding(start = 32.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        attachments.error?.let { BlockError(stringResource(errorRes(it))) }
+        attachments.imports.forEach { row ->
+            key(row.jobId) {
+                ImportRowView(row = row, onDismiss = { viewModel.dismissImport(row.jobId) })
+            }
+        }
+        AttachmentGrid(
+            tiles = attachments.tiles,
+            thumbnails = thumbnails,
+            enabled = enabled,
+            onOpen = viewModel::openAttachment,
+            onDelete = { viewModel.askDelete(it.id) },
+        )
     }
 }
 

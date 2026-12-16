@@ -500,6 +500,21 @@ private fun MainContent(
                         attachmentsViewModel.clearError()
                         stepRequest = request
                     }
+                    // A null step is the work itself.
+                    val takePhoto: (String?) -> Unit = { stepId -> attachmentsViewModel.takePhoto(stepId) }
+                    val pickFromGallery: (String?) -> Unit = { stepId ->
+                        if (attachmentsViewModel.startPicking(stepId)) {
+                            try {
+                                pickMedia.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageAndVideo,
+                                    ),
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                attachmentsViewModel.onGalleryUnavailable()
+                            }
+                        }
+                    }
                     WorkDetailScreen(
                         state = detailState,
                         usesHours = state.active.usesHours,
@@ -547,6 +562,8 @@ private fun MainContent(
                         disassembly = { enabled ->
                             DisassemblyBlock(
                                 viewModel = disassemblyViewModel,
+                                attachmentsViewModel = attachmentsViewModel,
+                                thumbnails = container.thumbnailLoader,
                                 enabled = enabled,
                                 onAdd = { openTextSheet(WorkTextKind.NewSection, route.id, "") },
                                 onRename = { sectionId, title ->
@@ -571,6 +588,14 @@ private fun MainContent(
                                         ),
                                     )
                                 },
+                                onTakeStepPhoto = { stepId ->
+                                    disassemblyViewModel.clearError()
+                                    takePhoto(stepId)
+                                },
+                                onPickStepMedia = { stepId ->
+                                    disassemblyViewModel.clearError()
+                                    pickFromGallery(stepId)
+                                },
                             )
                         },
                         attachments = { enabled ->
@@ -579,20 +604,8 @@ private fun MainContent(
                                 thumbnails = container.thumbnailLoader,
                                 photos = container.fullPhotoLoader,
                                 enabled = enabled,
-                                onTakePhoto = attachmentsViewModel::takePhoto,
-                                onPickFromGallery = {
-                                    if (attachmentsViewModel.startPicking()) {
-                                        try {
-                                            pickMedia.launch(
-                                                PickVisualMediaRequest(
-                                                    ActivityResultContracts.PickVisualMedia.ImageAndVideo,
-                                                ),
-                                            )
-                                        } catch (_: ActivityNotFoundException) {
-                                            attachmentsViewModel.onGalleryUnavailable()
-                                        }
-                                    }
-                                },
+                                onTakePhoto = { takePhoto(null) },
+                                onPickFromGallery = { pickFromGallery(null) },
                             )
                         },
                     )

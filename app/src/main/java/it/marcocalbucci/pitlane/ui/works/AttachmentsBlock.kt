@@ -67,7 +67,8 @@ private val THUMBNAIL_SIZE = 128.dp
 
 /**
  * The "Allegati" section of the work detail: the two sources, the imports and the grid of the
- * thumbnails. With [enabled] false nothing can be touched.
+ * thumbnails. It also holds the panels of every attachment, those of the steps included. With
+ * [enabled] false nothing can be touched.
  */
 @Composable
 fun AttachmentsBlock(
@@ -121,27 +122,13 @@ fun AttachmentsBlock(
             )
         }
 
-        // Plain rows: a lazy grid cannot live inside the vertical scroll of the detail.
-        state.tiles.chunked(COLUMNS).forEach { tiles ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                tiles.forEach { tile ->
-                    key(tile.id) {
-                        TileView(
-                            tile = tile,
-                            thumbnails = thumbnails,
-                            enabled = enabled,
-                            onOpen = { viewModel.openAttachment(tile) },
-                            onDelete = { viewModel.askDelete(tile.id) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                repeat(COLUMNS - tiles.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        AttachmentGrid(
+            tiles = state.tiles,
+            thumbnails = thumbnails,
+            enabled = enabled,
+            onOpen = viewModel::openAttachment,
+            onDelete = { viewModel.askDelete(it.id) },
+        )
     }
 
     state.openedPhoto?.let { photo ->
@@ -198,9 +185,40 @@ private fun SourceButton(text: String, icon: ImageVector, enabled: Boolean, onCl
     }
 }
 
+/** The thumbnails in plain rows: a lazy grid cannot live inside the vertical scroll of the detail. */
+@Composable
+internal fun AttachmentGrid(
+    tiles: List<AttachmentTile>,
+    thumbnails: ThumbnailLoader,
+    enabled: Boolean,
+    onOpen: (AttachmentTile) -> Unit,
+    onDelete: (AttachmentTile) -> Unit,
+) {
+    tiles.chunked(COLUMNS).forEach { rowTiles ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            rowTiles.forEach { tile ->
+                key(tile.id) {
+                    TileView(
+                        tile = tile,
+                        thumbnails = thumbnails,
+                        enabled = enabled,
+                        onOpen = { onOpen(tile) },
+                        onDelete = { onDelete(tile) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            repeat(COLUMNS - rowTiles.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
 /** A running import, or a failed one with the button that closes it. */
 @Composable
-private fun ImportRowView(row: ImportRow, onDismiss: () -> Unit) {
+internal fun ImportRowView(row: ImportRow, onDismiss: () -> Unit) {
     val failure = row.failure
     Row(
         modifier = Modifier
@@ -229,7 +247,7 @@ private fun ImportRowView(row: ImportRow, onDismiss: () -> Unit) {
                         AttachmentKind.Video -> R.string.work_attachments_failed_video
                         null -> R.string.work_attachments_failed
                     },
-                    stringResource(failureRes(failure)),
+                    stringResource(failureRes(failure, row.ofStep)),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
@@ -371,7 +389,7 @@ private fun ErrorText(text: String) {
     )
 }
 
-private fun errorRes(error: AttachmentsError): Int = when (error) {
+internal fun errorRes(error: AttachmentsError): Int = when (error) {
     AttachmentsError.CameraUnavailable -> R.string.work_attachments_no_camera
     AttachmentsError.PrepareFailed -> R.string.work_attachments_prepare_failed
     AttachmentsError.DeleteFailed -> R.string.work_attachments_delete_failed
@@ -381,10 +399,14 @@ private fun errorRes(error: AttachmentsError): Int = when (error) {
     AttachmentsError.VideoOpenFailed -> R.string.work_attachments_video_open_failed
 }
 
-private fun failureRes(failure: ImportFailure): Int = when (failure) {
+private fun failureRes(failure: ImportFailure, ofStep: Boolean): Int = when (failure) {
     ImportFailure.UnknownFormat -> R.string.attachment_import_unknown_format
     ImportFailure.Unreadable -> R.string.attachment_import_unreadable
-    ImportFailure.OwnerNotFound -> R.string.attachment_import_owner_not_found
+    ImportFailure.OwnerNotFound -> if (ofStep) {
+        R.string.attachment_import_step_not_found
+    } else {
+        R.string.attachment_import_owner_not_found
+    }
     ImportFailure.InvalidData -> R.string.attachment_import_invalid_data
     ImportFailure.Rejected -> R.string.attachment_import_rejected
     ImportFailure.StorageError -> R.string.attachment_import_storage_error

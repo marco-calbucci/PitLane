@@ -474,6 +474,7 @@
     <string name="attachment_import_invalid_data">I dati del file non sono validi</string>
     <string name="attachment_import_rejected">Salvataggio rifiutato, riprova</string>
     <string name="attachment_import_storage_error">Impossibile salvare il file</string>
+    <string name="attachment_import_step_not_found">Il passo non è più disponibile</string>
 
     <!-- Lavori: allegati (6f-2b) -->
     <string name="work_attachments_title">Allegati</string>
@@ -504,6 +505,8 @@
     <string name="work_attachments_delete_message_photo">La foto %1$d verrà eliminata. Non potrai annullare.</string>
     <string name="work_attachments_delete_message_video">Il video %1$d verrà eliminato. Non potrai annullare.</string>
     <string name="work_attachments_delete_confirm">Elimina</string>
+    <!-- Lavori: allegati dei passi (6f-4) -->
+    <string name="work_attachments_delete_unknown">Verranno eliminati anche gli eventuali allegati.</string>
     <!-- Lavori: apertura allegati (6f-3) -->
     <string name="work_attachments_open">Apri</string>
     <string name="work_attachments_no_gallery">Nessuna galleria disponibile.</string>
