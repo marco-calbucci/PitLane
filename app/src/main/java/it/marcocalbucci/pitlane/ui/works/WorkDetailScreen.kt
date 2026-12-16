@@ -47,9 +47,9 @@ import it.marcocalbucci.pitlane.ui.counters.currentLocale
 
 /**
  * Detail of one work (secondary screen: back arrow, no bottom bar): title, quick status change,
- * folder, date, km, hours (only if the motorcycle uses them), notes and the [checklist] and
- * [disassembly] sections, which are told whether they can be used. The menu ⋮ has "Modifica",
- * "Sposta" and "Elimina"; [onDeleted] is called once the work is gone.
+ * folder, date, km, hours (only if the motorcycle uses them), notes and the [checklist],
+ * [disassembly] and [attachments] sections, which are told whether they can be used. The menu ⋮ has
+ * "Modifica", "Sposta" and "Elimina"; [onDeleted] is called once the work is gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +66,7 @@ fun WorkDetailScreen(
     onStatusChange: (WorkStatus) -> Unit,
     checklist: @Composable (enabled: Boolean) -> Unit,
     disassembly: @Composable (enabled: Boolean) -> Unit,
+    attachments: @Composable (enabled: Boolean) -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val loaded = state as? WorkDetailState.Loaded
@@ -145,6 +146,7 @@ fun WorkDetailScreen(
                 onStatusChange = onStatusChange,
                 checklist = checklist,
                 disassembly = disassembly,
+                attachments = attachments,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -176,6 +178,11 @@ private fun DeleteConfirmation(
             periodicMark = stringResource(R.string.work_delete_periodic),
             others = pluralStringResource(R.plurals.work_delete_others, hidden, hidden),
             reopened = confirm.reopened,
+            attachmentsLine = if (confirm.attachments > 0) {
+                pluralStringResource(R.plurals.work_delete_attachments, confirm.attachments, confirm.attachments)
+            } else {
+                null
+            },
         ),
         confirmLabel = stringResource(R.string.work_delete_confirm),
         onConfirm = onConfirm,
@@ -191,6 +198,7 @@ private fun DetailContent(
     onStatusChange: (WorkStatus) -> Unit,
     checklist: @Composable (enabled: Boolean) -> Unit,
     disassembly: @Composable (enabled: Boolean) -> Unit,
+    attachments: @Composable (enabled: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -263,6 +271,7 @@ private fun DetailContent(
         }
         checklist(checklistEnabled(state.deletion))
         disassembly(disassemblyEnabled(state.deletion))
+        attachments(!state.deletion.isBusy)
     }
 }
 

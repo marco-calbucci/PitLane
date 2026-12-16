@@ -2,6 +2,8 @@ package it.marcocalbucci.pitlane
 
 import android.content.Context
 import it.marcocalbucci.pitlane.attachments.AttachmentImporter
+import it.marcocalbucci.pitlane.attachments.CameraCapture
+import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.data.PitlaneData
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
@@ -170,4 +172,6 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
         data.videoMetadataReader,
         addAttachment,
     )
+    val cameraCapture = CameraCapture(appContext)
+    val thumbnailLoader = ThumbnailLoader(data.attachmentFileStore)
 }

@@ -469,4 +469,43 @@
     <string name="home_section_due_soon">IN SCADENZA</string>
     <string name="home_section_upcoming">PROSSIME</string>
     <string name="attachment_import_unknown_format">Formato non riconosciuto</string>
+    <string name="attachment_import_unreadable">Il file non può essere letto</string>
+    <string name="attachment_import_owner_not_found">Il lavoro non è più disponibile</string>
+    <string name="attachment_import_invalid_data">I dati del file non sono validi</string>
+    <string name="attachment_import_rejected">Salvataggio rifiutato, riprova</string>
+    <string name="attachment_import_storage_error">Impossibile salvare il file</string>
+
+    <!-- Lavori: allegati (6f-2b) -->
+    <string name="work_attachments_title">Allegati</string>
+    <string name="work_attachments_empty">Nessun allegato.</string>
+    <string name="work_attachments_take_photo">Scatta foto</string>
+    <string name="work_attachments_pick">Scegli dalla galleria</string>
+    <string name="work_attachments_importing">Importazione in corso…</string>
+    <string name="work_attachments_importing_photo">Importazione foto in corso…</string>
+    <string name="work_attachments_importing_video">Importazione video in corso…</string>
+    <string name="work_attachments_failed">Allegato non aggiunto: %1$s.</string>
+    <string name="work_attachments_failed_photo">Foto non aggiunta: %1$s.</string>
+    <string name="work_attachments_failed_video">Video non aggiunto: %1$s.</string>
+    <string name="work_attachments_dismiss_error">Chiudi l\'errore</string>
+    <string name="work_attachments_no_camera">Nessuna app fotocamera disponibile.</string>
+    <string name="work_attachments_prepare_failed">Operazione non riuscita. Riprova.</string>
+    <string name="work_attachments_delete_failed">Eliminazione non riuscita. Riprova.</string>
+    <string name="work_attachments_load_failed">Impossibile caricare gli allegati.</string>
+    <string name="work_attachments_photo">Foto %1$d</string>
+    <string name="work_attachments_video">Video %1$d</string>
+    <string name="work_attachments_missing">File mancante</string>
+    <string name="work_attachments_unreadable">Anteprima non disponibile</string>
+    <string name="work_attachments_options">Opzioni dell\'allegato %1$d</string>
+    <string name="work_attachments_delete">Elimina</string>
+    <string name="work_attachments_large_video_title">Video grande</string>
+    <string name="work_attachments_large_video_message">Questo video occupa %1$d MiB di spazio.</string>
+    <string name="work_attachments_large_video_confirm">Aggiungi comunque</string>
+    <string name="work_attachments_delete_title">Eliminare l\'allegato?</string>
+    <string name="work_attachments_delete_message_photo">La foto %1$d verrà eliminata. Non potrai annullare.</string>
+    <string name="work_attachments_delete_message_video">Il video %1$d verrà eliminato. Non potrai annullare.</string>
+    <string name="work_attachments_delete_confirm">Elimina</string>
+    <plurals name="work_delete_attachments">
+        <item quantity="one">Verrà eliminato anche %d allegato.</item>
+        <item quantity="other">Verranno eliminati anche %d allegati.</item>
+    </plurals>
 </resources>

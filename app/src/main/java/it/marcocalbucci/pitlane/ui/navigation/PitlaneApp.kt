@@ -1,5 +1,10 @@
 package it.marcocalbucci.pitlane.ui.navigation
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -59,6 +64,7 @@ import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.works.AttachmentsBlock
 import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyStepRequest
@@ -73,6 +79,7 @@ import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
+import it.marcocalbucci.pitlane.ui.works.WorkAttachmentsViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkChecklistViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkDetailScreen
 import it.marcocalbucci.pitlane.ui.works.WorkDetailState
@@ -452,12 +459,36 @@ private fun MainContent(
                         key = "work-disassembly-$openedFor-${route.id}",
                         factory = WorkDisassemblyViewModel.factory(container, route.id),
                     )
+                    val attachmentsViewModel: WorkAttachmentsViewModel = viewModel(
+                        key = "work-attachments-$openedFor-${route.id}",
+                        factory = WorkAttachmentsViewModel.factory(container, route.id),
+                    )
+                    val attachmentsState by attachmentsViewModel.state.collectAsStateWithLifecycle()
+                    // Registered whatever the detail shows: a result can arrive after a process restart.
+                    val takePicture = rememberLauncherForActivityResult(
+                        ActivityResultContracts.TakePicture(),
+                    ) { saved -> attachmentsViewModel.onCaptureResult(saved) }
+                    val pickMedia = rememberLauncherForActivityResult(
+                        ActivityResultContracts.PickVisualMedia(),
+                    ) { uri -> attachmentsViewModel.onPicked(uri) }
+                    val cameraRequest = attachmentsState.cameraRequest
+                    LaunchedEffect(cameraRequest) {
+                        if (cameraRequest != null) {
+                            try {
+                                takePicture.launch(Uri.parse(cameraRequest))
+                                attachmentsViewModel.onCameraLaunched()
+                            } catch (_: ActivityNotFoundException) {
+                                attachmentsViewModel.onCameraUnavailable()
+                            }
+                        }
+                    }
                     // Same for the single-field panel.
                     var textRequest by rememberSaveable { mutableStateOf<WorkTextRequest?>(null) }
                     val openTextSheet: (WorkTextKind, String, String) -> Unit = { kind, targetId, text ->
                         detailViewModel.clearErrors()
                         checklistViewModel.clearError()
                         disassemblyViewModel.clearError()
+                        attachmentsViewModel.clearError()
                         textRequest = WorkTextRequest(UUID.randomUUID().toString(), kind, targetId, text)
                     }
                     // The open step panel (null = closed), with a new token at every opening.
@@ -466,6 +497,7 @@ private fun MainContent(
                         detailViewModel.clearErrors()
                         checklistViewModel.clearError()
                         disassemblyViewModel.clearError()
+                        attachmentsViewModel.clearError()
                         stepRequest = request
                     }
                     WorkDetailScreen(
@@ -538,6 +570,23 @@ private fun MainContent(
                                             initialNotes = step.notes.orEmpty(),
                                         ),
                                     )
+                                },
+                            )
+                        },
+                        attachments = { enabled ->
+                            AttachmentsBlock(
+                                viewModel = attachmentsViewModel,
+                                thumbnails = container.thumbnailLoader,
+                                enabled = enabled,
+                                onTakePhoto = attachmentsViewModel::takePhoto,
+                                onPickFromGallery = {
+                                    if (attachmentsViewModel.startPicking()) {
+                                        pickMedia.launch(
+                                            PickVisualMediaRequest(
+                                                ActivityResultContracts.PickVisualMedia.ImageAndVideo,
+                                            ),
+                                        )
+                                    }
                                 },
                             )
                         },

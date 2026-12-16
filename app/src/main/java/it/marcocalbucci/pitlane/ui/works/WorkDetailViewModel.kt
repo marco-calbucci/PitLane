@@ -8,7 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletion
+import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletionResult
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
+import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
 import kotlinx.coroutines.CancellationException
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +33,7 @@ class WorkDetailViewModel(
     private val setWorkStatus: SetWorkStatus,
     private val checkWorkDeletion: CheckWorkDeletion,
     private val deleteWork: DeleteWork,
+    private val observeWorkAttachments: ObserveWorkAttachments,
     motorcycleId: String,
     private val workId: String,
 ) : ViewModel() {
@@ -62,14 +66,20 @@ class WorkDetailViewModel(
         }
     }
 
-    /** "Elimina": reads what would be reopened, then asks for confirmation. */
+    /** "Elimina": reads what would be reopened and lost, then asks for confirmation. */
     fun askDelete() {
         if (state.value !is WorkDetailState.Loaded || isBusy) return
         change.value = StatusChange.Idle
         deletion.value = WorkDeletion.Checking
         viewModelScope.launch {
             deletion.value = try {
-                workDeletionAfterCheck(checkWorkDeletion(workId))
+                val result = checkWorkDeletion(workId)
+                val attachments = if (result is CheckWorkDeletionResult.Ready) {
+                    observeWorkAttachments(workId).first().size
+                } else {
+                    0
+                }
+                workDeletionAfterCheck(result, attachments)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -114,6 +124,7 @@ class WorkDetailViewModel(
                         setWorkStatus = container.setWorkStatus,
                         checkWorkDeletion = container.checkWorkDeletion,
                         deleteWork = container.deleteWork,
+                        observeWorkAttachments = container.observeWorkAttachments,
                         motorcycleId = motorcycleId,
                         workId = workId,
                     )

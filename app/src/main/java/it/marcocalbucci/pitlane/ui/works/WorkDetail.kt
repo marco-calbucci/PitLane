@@ -22,7 +22,12 @@ sealed interface WorkDeletion {
     /** Reading what the deletion would reopen. */
     data object Checking : WorkDeletion
 
-    data class Confirm(val title: String, val reopened: List<ReopenedTitle>) : WorkDeletion
+    /** [attachments] counts those of the work and of its disassembly steps. */
+    data class Confirm(
+        val title: String,
+        val reopened: List<ReopenedTitle>,
+        val attachments: Int = 0,
+    ) : WorkDeletion
 
     data object Deleting : WorkDeletion
 
@@ -36,12 +41,13 @@ sealed interface WorkDeletion {
 }
 
 /** A null [result] is an unexpected failure. A work that is gone shows itself as not found. */
-fun workDeletionAfterCheck(result: CheckWorkDeletionResult?): WorkDeletion = when (result) {
+fun workDeletionAfterCheck(result: CheckWorkDeletionResult?, attachments: Int = 0): WorkDeletion = when (result) {
     is CheckWorkDeletionResult.Ready -> WorkDeletion.Confirm(
         title = result.work.title,
         reopened = result.reopened.map {
             ReopenedTitle(it.entry.maintenance.title, it.periodicity == Periodicity.Active)
         },
+        attachments = attachments,
     )
     CheckWorkDeletionResult.WorkNotFound -> WorkDeletion.Idle
     null -> WorkDeletion.Failed
@@ -57,8 +63,9 @@ fun workDeletionAfterDelete(result: DeleteWorkResult?): WorkDeletion = when (res
 const val MAX_REOPENED_TITLES = 5
 
 /**
- * The text of the confirmation: [message], then, if something is reopened, [header] and one line per
- * maintenance. [others] is used only beyond [MAX_REOPENED_TITLES].
+ * The text of the confirmation: [message], [attachmentsLine] if there are attachments, then, if
+ * something is reopened, [header] and one line per maintenance. [others] is used only beyond
+ * [MAX_REOPENED_TITLES].
  */
 fun workDeleteText(
     message: String,
@@ -66,13 +73,15 @@ fun workDeleteText(
     periodicMark: String,
     others: String,
     reopened: List<ReopenedTitle>,
+    attachmentsLine: String? = null,
 ): String {
-    if (reopened.isEmpty()) return message
+    val intro = listOfNotNull(message, attachmentsLine).joinToString("\n")
+    if (reopened.isEmpty()) return intro
     val lines = reopened.take(MAX_REOPENED_TITLES).map {
         if (it.periodic) "• ${it.title} $periodicMark" else "• ${it.title}"
     }
     val rest = if (reopened.size > MAX_REOPENED_TITLES) listOf(others) else emptyList()
-    return (listOf(message, "", header) + lines + rest).joinToString("\n")
+    return (listOf(intro, "", header) + lines + rest).joinToString("\n")
 }
 
 /** What the detail screen shows: nothing yet, a missing work, the work, or a deleted one. */

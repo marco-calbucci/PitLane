@@ -173,13 +173,36 @@ class WorkDetailTest {
         assertEquals(WorkDeletion.Failed, workDeletionAfterDelete(null))
     }
 
-    private fun text(reopened: List<ReopenedTitle>) = workDeleteText(
+    private fun text(reopened: List<ReopenedTitle>, attachmentsLine: String? = null) = workDeleteText(
         message = "Messaggio",
         header = "Riaperte:",
         periodicMark = "(periodica)",
         others = "e altre 2",
         reopened = reopened,
+        attachmentsLine = attachmentsLine,
     )
+
+    @Test
+    fun theAttachmentCountReachesTheConfirmation() {
+        val ready = CheckWorkDeletionResult.Ready(work = detail.entry.work, reopened = emptyList())
+
+        listOf(0, 1, 4).forEach {
+            assertEquals(WorkDeletion.Confirm("Pistone", emptyList(), it), workDeletionAfterCheck(ready, it))
+        }
+    }
+
+    @Test
+    fun oneAttachmentHasItsLineAfterTheMessage() {
+        assertEquals("Messaggio\nUn allegato", text(emptyList(), "Un allegato"))
+    }
+
+    @Test
+    fun theLineOfSeveralAttachmentsComesBeforeTheReopened() {
+        assertEquals(
+            "Messaggio\n3 allegati\n\nRiaperte:\n• Olio",
+            text(listOf(ReopenedTitle("Olio", false)), "3 allegati"),
+        )
+    }
 
     @Test
     fun withNothingToReopenThereIsOnlyTheMessage() {
