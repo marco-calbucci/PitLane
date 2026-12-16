@@ -577,15 +577,20 @@ private fun MainContent(
                             AttachmentsBlock(
                                 viewModel = attachmentsViewModel,
                                 thumbnails = container.thumbnailLoader,
+                                photos = container.fullPhotoLoader,
                                 enabled = enabled,
                                 onTakePhoto = attachmentsViewModel::takePhoto,
                                 onPickFromGallery = {
                                     if (attachmentsViewModel.startPicking()) {
-                                        pickMedia.launch(
-                                            PickVisualMediaRequest(
-                                                ActivityResultContracts.PickVisualMedia.ImageAndVideo,
-                                            ),
-                                        )
+                                        try {
+                                            pickMedia.launch(
+                                                PickVisualMediaRequest(
+                                                    ActivityResultContracts.PickVisualMedia.ImageAndVideo,
+                                                ),
+                                            )
+                                        } catch (_: ActivityNotFoundException) {
+                                            attachmentsViewModel.onGalleryUnavailable()
+                                        }
                                     }
                                 },
                             )

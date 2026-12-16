@@ -2,6 +2,7 @@ package it.marcocalbucci.pitlane.ui.works
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -50,10 +52,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.attachments.AttachmentFormat
+import it.marcocalbucci.pitlane.attachments.FullPhotoLoader
 import it.marcocalbucci.pitlane.attachments.ImportFailure
 import it.marcocalbucci.pitlane.attachments.Thumbnail
 import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.domain.model.AttachmentKind
+import it.marcocalbucci.pitlane.ui.attachments.PhotoViewerDialog
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 
 private const val COLUMNS = 3
@@ -69,6 +73,7 @@ private val THUMBNAIL_SIZE = 128.dp
 fun AttachmentsBlock(
     viewModel: WorkAttachmentsViewModel,
     thumbnails: ThumbnailLoader,
+    photos: FullPhotoLoader,
     enabled: Boolean,
     onTakePhoto: () -> Unit,
     onPickFromGallery: () -> Unit,
@@ -128,6 +133,7 @@ fun AttachmentsBlock(
                             tile = tile,
                             thumbnails = thumbnails,
                             enabled = enabled,
+                            onOpen = { viewModel.openAttachment(tile) },
                             onDelete = { viewModel.askDelete(tile.id) },
                             modifier = Modifier.weight(1f),
                         )
@@ -136,6 +142,15 @@ fun AttachmentsBlock(
                 repeat(COLUMNS - tiles.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+
+    state.openedPhoto?.let { photo ->
+        PhotoViewerDialog(
+            title = stringResource(R.string.work_attachments_photo, photo.number),
+            fileName = photo.fileName,
+            loader = photos,
+            onClose = viewModel::closePhoto,
+        )
     }
 
     state.largeVideo?.let { video ->
@@ -230,16 +245,17 @@ private fun ImportRowView(row: ImportRow, onDismiss: () -> Unit) {
     }
 }
 
-/** A square thumbnail with its menu. Opening the attachment arrives with 6f-3. */
+/** A square thumbnail that opens its attachment, with its menu. */
 @Composable
 private fun TileView(
     tile: AttachmentTile,
     thumbnails: ThumbnailLoader,
     enabled: Boolean,
+    onOpen: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val sizePx = with(LocalDensity.current) { THUMBNAIL_SIZE.roundToPx() }
     val thumbnail by produceState<Thumbnail?>(initialValue = null, tile.fileName, sizePx) {
         value = thumbnails.load(tile.fileName, tile.kind, sizePx)
@@ -256,7 +272,13 @@ private fun TileView(
         modifier = modifier
             .aspectRatio(1f)
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(
+                enabled = enabled,
+                onClickLabel = stringResource(R.string.work_attachments_open),
+                role = Role.Button,
+                onClick = onOpen,
+            ),
     ) {
         when (val current = thumbnail) {
             null -> Unit
@@ -353,6 +375,10 @@ private fun errorRes(error: AttachmentsError): Int = when (error) {
     AttachmentsError.CameraUnavailable -> R.string.work_attachments_no_camera
     AttachmentsError.PrepareFailed -> R.string.work_attachments_prepare_failed
     AttachmentsError.DeleteFailed -> R.string.work_attachments_delete_failed
+    AttachmentsError.GalleryUnavailable -> R.string.work_attachments_no_gallery
+    AttachmentsError.VideoMissing -> R.string.work_attachments_video_missing
+    AttachmentsError.NoVideoPlayer -> R.string.work_attachments_no_video_player
+    AttachmentsError.VideoOpenFailed -> R.string.work_attachments_video_open_failed
 }
 
 private fun failureRes(failure: ImportFailure): Int = when (failure) {

@@ -11,7 +11,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.attachments.AttachmentImporter
 import it.marcocalbucci.pitlane.attachments.CameraCapture
+import it.marcocalbucci.pitlane.attachments.VideoOpenResult
+import it.marcocalbucci.pitlane.attachments.VideoOpener
 import it.marcocalbucci.pitlane.domain.model.Attachment
+import it.marcocalbucci.pitlane.domain.model.AttachmentKind
 import it.marcocalbucci.pitlane.domain.model.AttachmentOwner
 import it.marcocalbucci.pitlane.domain.usecase.AttachmentResult
 import it.marcocalbucci.pitlane.domain.usecase.DeleteAttachment
@@ -35,12 +38,14 @@ class WorkAttachmentsViewModel(
     private val importer: AttachmentImporter,
     private val cameraCapture: CameraCapture,
     private val deleteAttachment: DeleteAttachment,
+    private val videoOpener: VideoOpener,
     private val savedState: SavedStateHandle,
     workId: String,
 ) : ViewModel() {
 
     private val owner = AttachmentOwner.OfWork(workId)
-    private val local = MutableStateFlow(AttachmentsLocal())
+    // The open photo survives rotation and process restore.
+    private val local = MutableStateFlow(AttachmentsLocal(openedPhotoId = savedState[KEY_OPENED_PHOTO]))
 
     private val attachments: Flow<List<Attachment>?> = observeAttachments(owner)
         .map<List<Attachment>, List<Attachment>?> { it }
@@ -130,6 +135,42 @@ class WorkAttachmentsViewModel(
         local.update { it.dismissLargeVideo() }
     }
 
+    /** A photo goes on the full screen viewer, a video to an app of the system. */
+    fun openAttachment(tile: AttachmentTile) {
+        when (tile.kind) {
+            AttachmentKind.Photo -> {
+                savedState[KEY_OPENED_PHOTO] = tile.id
+                local.update { it.openPhoto(tile.id) }
+            }
+
+            AttachmentKind.Video -> openVideo(tile)
+        }
+    }
+
+    fun closePhoto() {
+        savedState.remove<String>(KEY_OPENED_PHOTO)
+        local.update { it.closePhoto() }
+    }
+
+    /** No app can show the gallery picker. */
+    fun onGalleryUnavailable() {
+        local.update { it.galleryUnavailable() }
+    }
+
+    private fun openVideo(tile: AttachmentTile) {
+        if (local.value.openingVideo) return
+        local.update { it.videoOpeningStarted() }
+        viewModelScope.launch {
+            val error = when (videoOpener.open(tile.fileName, tile.mimeType)) {
+                VideoOpenResult.Opened -> null
+                VideoOpenResult.Missing -> AttachmentsError.VideoMissing
+                VideoOpenResult.NoApp -> AttachmentsError.NoVideoPlayer
+                VideoOpenResult.Failed -> AttachmentsError.VideoOpenFailed
+            }
+            local.update { it.videoOpeningFinished(error) }
+        }
+    }
+
     fun askDelete(id: String) {
         local.update { it.askDelete(id) }
     }
@@ -170,6 +211,7 @@ class WorkAttachmentsViewModel(
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
         private const val KEY_CAPTURE_PATH = "capturePath"
+        private const val KEY_OPENED_PHOTO = "openedPhotoId"
 
         fun factory(container: AppContainer, workId: String): ViewModelProvider.Factory =
             viewModelFactory {
@@ -179,6 +221,7 @@ class WorkAttachmentsViewModel(
                         importer = container.attachmentImporter,
                         cameraCapture = container.cameraCapture,
                         deleteAttachment = container.deleteAttachment,
+                        videoOpener = container.videoOpener,
                         savedState = createSavedStateHandle(),
                         workId = workId,
                     )

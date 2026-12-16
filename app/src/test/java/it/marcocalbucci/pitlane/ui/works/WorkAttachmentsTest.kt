@@ -109,4 +109,63 @@ class WorkAttachmentsTest {
         assertEquals(AttachmentsError.CameraUnavailable, failed.error)
         assertNull(failed.preparationStarted().error)
     }
+
+    @Test
+    fun theOpenPhotoCarriesItsNumber() {
+        val list = listOf(attachment("first", 0), attachment("second", 1))
+
+        val state = stateOf(list, local = AttachmentsLocal().openPhoto("second"))
+
+        assertEquals(2, state.openedPhoto?.number)
+        assertEquals("image/jpeg", state.openedPhoto?.mimeType)
+        assertNull(stateOf(list, local = AttachmentsLocal().openPhoto("second").closePhoto()).openedPhoto)
+    }
+
+    @Test
+    fun theViewerClosesOnlyAfterARead() {
+        // As restored after a process restart: the id is there before the attachments.
+        val restored = AttachmentsLocal(openedPhotoId = "first")
+
+        assertFalse(WorkAttachmentsState().loaded)
+        assertEquals("first", stateOf(listOf(attachment("first", 0)), local = restored).openedPhoto?.id)
+        val gone = stateOf(emptyList(), local = restored)
+        assertTrue(gone.loaded)
+        assertNull(gone.openedPhoto)
+    }
+
+    @Test
+    fun aVideoNeverGoesOnTheViewer() {
+        val video = attachment("video", 0).copy(kind = AttachmentKind.Video, mimeType = "video/mp4")
+
+        assertNull(stateOf(listOf(video), local = AttachmentsLocal().openPhoto("video")).openedPhoto)
+    }
+
+    @Test
+    fun aVideoThatCannotBeOpenedLeavesTheScreenUsable() {
+        val errors = listOf(
+            AttachmentsError.VideoMissing,
+            AttachmentsError.NoVideoPlayer,
+            AttachmentsError.VideoOpenFailed,
+        )
+
+        errors.forEach { error ->
+            val opening = AttachmentsLocal().videoOpeningStarted()
+            val failed = opening.videoOpeningFinished(error)
+
+            assertTrue(opening.openingVideo)
+            assertFalse(failed.openingVideo)
+            assertFalse(failed.preparing)
+            assertEquals(error, stateOf(local = failed).error)
+            assertNull(failed.videoOpeningStarted().error)
+        }
+    }
+
+    @Test
+    fun aMissingGalleryTurnsTheButtonsOnAgain() {
+        val failed = AttachmentsLocal().preparationStarted().galleryUnavailable()
+
+        assertFalse(failed.preparing)
+        assertEquals(AttachmentsError.GalleryUnavailable, failed.error)
+        assertNull(failed.openPhoto("first").error)
+    }
 }

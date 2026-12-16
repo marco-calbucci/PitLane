@@ -16,6 +16,7 @@ data class AttachmentTile(
     val kind: AttachmentKind,
     val number: Int,
     val durationS: Long?,
+    val mimeType: String,
 )
 
 /** One import of this work; a null [failure] means still running, a null [kind] not yet read. */
@@ -25,7 +26,15 @@ data class ImportRow(val jobId: String, val kind: AttachmentKind?, val failure: 
 data class LargeVideo(val uri: String, val sizeBytes: Long)
 
 /** Failures that are not tied to an import job. */
-enum class AttachmentsError { CameraUnavailable, PrepareFailed, DeleteFailed }
+enum class AttachmentsError {
+    CameraUnavailable,
+    PrepareFailed,
+    DeleteFailed,
+    GalleryUnavailable,
+    VideoMissing,
+    NoVideoPlayer,
+    VideoOpenFailed,
+}
 
 /** What the screen itself is doing, apart from the data it observes. */
 data class AttachmentsLocal(
@@ -35,6 +44,9 @@ data class AttachmentsLocal(
     val cameraRequest: String? = null,
     val largeVideo: LargeVideo? = null,
     val deleteTargetId: String? = null,
+    val openedPhotoId: String? = null,
+    /** A video is being handed to another app: a second tap is ignored. */
+    val openingVideo: Boolean = false,
     val error: AttachmentsError? = null,
 ) {
     fun preparationStarted() = copy(preparing = true, error = null)
@@ -58,6 +70,17 @@ data class AttachmentsLocal(
 
     fun deleteFailed() = copy(error = AttachmentsError.DeleteFailed)
 
+    fun openPhoto(id: String) = copy(openedPhotoId = id, error = null)
+
+    fun closePhoto() = copy(openedPhotoId = null)
+
+    fun videoOpeningStarted() = copy(openingVideo = true, error = null)
+
+    /** A null [error] is a video that was opened. */
+    fun videoOpeningFinished(error: AttachmentsError? = null) = copy(openingVideo = false, error = error)
+
+    fun galleryUnavailable() = preparationFailed(AttachmentsError.GalleryUnavailable)
+
     fun errorCleared() = copy(error = null)
 }
 
@@ -71,6 +94,9 @@ data class WorkAttachmentsState(
     val cameraRequest: String? = null,
     val largeVideo: LargeVideo? = null,
     val deleteTarget: AttachmentTile? = null,
+    /** The photo on the full screen viewer; null while it is closed or before the first read. */
+    val openedPhoto: AttachmentTile? = null,
+    val openingVideo: Boolean = false,
     val error: AttachmentsError? = null,
 ) {
     val isEmpty: Boolean get() = loaded && !loadFailed && tiles.isEmpty() && imports.isEmpty()
@@ -86,7 +112,9 @@ fun workAttachmentsStateOf(
     val tiles = attachments.orEmpty()
         .filter { it.owner == owner }
         .sortedBy { it.position }
-        .mapIndexed { index, it -> AttachmentTile(it.id, it.fileName, it.kind, index + 1, it.durationS) }
+        .mapIndexed { index, it ->
+            AttachmentTile(it.id, it.fileName, it.kind, index + 1, it.durationS, it.mimeType)
+        }
     return WorkAttachmentsState(
         tiles = tiles,
         imports = jobs
@@ -99,6 +127,9 @@ fun workAttachmentsStateOf(
         largeVideo = local.largeVideo,
         // Gone meanwhile: the confirmation closes by itself.
         deleteTarget = tiles.firstOrNull { it.id == local.deleteTargetId },
+        // Gone meanwhile: the viewer closes by itself.
+        openedPhoto = tiles.firstOrNull { it.id == local.openedPhotoId && it.kind == AttachmentKind.Photo },
+        openingVideo = local.openingVideo,
         error = local.error,
     )
 }

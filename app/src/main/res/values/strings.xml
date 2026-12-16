@@ -504,6 +504,15 @@
     <string name="work_attachments_delete_message_photo">La foto %1$d verrà eliminata. Non potrai annullare.</string>
     <string name="work_attachments_delete_message_video">Il video %1$d verrà eliminato. Non potrai annullare.</string>
     <string name="work_attachments_delete_confirm">Elimina</string>
+    <!-- Lavori: apertura allegati (6f-3) -->
+    <string name="work_attachments_open">Apri</string>
+    <string name="work_attachments_no_gallery">Nessuna galleria disponibile.</string>
+    <string name="work_attachments_video_missing">Il file del video non c\'è più.</string>
+    <string name="work_attachments_no_video_player">Nessuna app per aprire i video.</string>
+    <string name="work_attachments_video_open_failed">Impossibile aprire il video.</string>
+    <string name="photo_viewer_loading">Caricamento della foto</string>
+    <string name="photo_viewer_missing">Il file della foto non c\'è più.</string>
+    <string name="photo_viewer_unreadable">Impossibile mostrare la foto.</string>
     <plurals name="work_delete_attachments">
         <item quantity="one">Verrà eliminato anche %d allegato.</item>
         <item quantity="other">Verranno eliminati anche %d allegati.</item>
