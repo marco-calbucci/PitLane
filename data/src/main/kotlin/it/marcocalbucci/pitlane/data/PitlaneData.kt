@@ -67,7 +67,7 @@ class PitlaneData(context: Context) {
 
     val videoMetadataReader: VideoMetadataReader by lazy { VideoMetadataReader() }
 
-    /** Physical purge of the records deleted more than 30 days ago. Not called yet (step 6h). */
+    /** Physical purge of the records deleted more than 30 days ago, run once at app start. */
     val trashPurger: TrashPurger by lazy { TrashPurger(database, attachmentFileStore) }
 
     val localPreferences: LocalPreferences by lazy {

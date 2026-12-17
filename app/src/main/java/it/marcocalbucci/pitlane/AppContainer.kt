@@ -7,6 +7,7 @@ import it.marcocalbucci.pitlane.attachments.FullPhotoLoader
 import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.attachments.VideoOpener
 import it.marcocalbucci.pitlane.data.PitlaneData
+import it.marcocalbucci.pitlane.data.purge.PurgeResult
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
 import it.marcocalbucci.pitlane.domain.service.IdGenerator
@@ -89,6 +90,9 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     private val idGenerator: IdGenerator = RandomUuidGenerator()
 
     val localPreferences: LocalPreferences get() = data.localPreferences
+
+    /** Physical purge of the trash; the database is opened here if nothing has used it yet. */
+    suspend fun purgeTrash(): PurgeResult = data.trashPurger.purge(timeProvider.now())
 
     /** Names of the two system folders created with every motorcycle (user-facing text lives here). */
     val systemFolderNames = SystemFolderNames(
