@@ -18,6 +18,7 @@ import it.marcocalbucci.pitlane.domain.usecase.AddAttachment
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.AddSection
 import it.marcocalbucci.pitlane.domain.usecase.AddStep
+import it.marcocalbucci.pitlane.domain.usecase.ArchiveWork
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
@@ -58,6 +59,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
 import it.marcocalbucci.pitlane.domain.usecase.RenameSection
+import it.marcocalbucci.pitlane.domain.usecase.RestoreWork
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.SetChecklistItemDone
@@ -149,6 +151,8 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val updateWork = UpdateWork(data.motorcycleRepository, data.workRepository, idGenerator, timeProvider)
     val setWorkStatus = SetWorkStatus(data.workRepository, timeProvider)
     val moveWork = MoveWork(data.workRepository, data.folderRepository, timeProvider)
+    val archiveWork = ArchiveWork(data.workRepository, timeProvider)
+    val restoreWork = RestoreWork(data.workRepository, timeProvider)
     val checkWorkDeletion = CheckWorkDeletion(data.workRepository, data.maintenanceRepository)
     val deleteWork = DeleteWork(checkWorkDeletion, data.workRepository, timeProvider)
 

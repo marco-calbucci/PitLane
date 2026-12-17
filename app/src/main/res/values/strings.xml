@@ -420,6 +420,12 @@
     </plurals>
     <string name="work_delete_confirm">Elimina</string>
 
+    <!-- Lavori: archivia e ripristina (6h-2) -->
+    <string name="work_action_archive">Archivia</string>
+    <string name="work_action_restore">Ripristina</string>
+    <string name="work_detail_archived">Archiviato</string>
+    <string name="work_detail_archive_failed">Operazione non riuscita. Riprova.</string>
+
     <!-- Lavori: checklist (6e-1) -->
     <string name="work_checklist_title">Checklist</string>
     <string name="work_checklist_empty">Nessuna voce.</string>

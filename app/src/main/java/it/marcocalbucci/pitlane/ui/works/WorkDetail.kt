@@ -12,6 +12,21 @@ import it.marcocalbucci.pitlane.domain.usecase.WorkDetail
 /** The quick status change in progress, or its failure. */
 enum class StatusChange { Idle, Running, Failed }
 
+/** The archive or restore in progress, or its failure. */
+enum class ArchiveChange { Idle, Running, Failed }
+
+/** The archive action the menu offers: the opposite of the work's current state. */
+enum class ArchiveAction { Archive, Restore }
+
+fun archiveActionFor(archived: Boolean): ArchiveAction =
+    if (archived) ArchiveAction.Restore else ArchiveAction.Archive
+
+/** A null [result] is an unexpected failure. A work that is gone shows itself as not found. */
+fun archiveChangeAfter(result: ChangeWorkResult?): ArchiveChange = when (result) {
+    ChangeWorkResult.Changed, ChangeWorkResult.WorkNotFound -> ArchiveChange.Idle
+    ChangeWorkResult.Rejected, is ChangeWorkResult.InvalidDestination, null -> ArchiveChange.Failed
+}
+
 /** A maintenance that the deletion reopens; [periodic] if its periodicity stays active. */
 data class ReopenedTitle(val title: String, val periodic: Boolean)
 
@@ -98,12 +113,20 @@ sealed interface WorkDetailState {
         val changingStatus: Boolean = false,
         val statusFailed: Boolean = false,
         val deletion: WorkDeletion = WorkDeletion.Idle,
+        val changingArchive: Boolean = false,
+        val archiveFailed: Boolean = false,
     ) : WorkDetailState {
+        val archived: Boolean get() = detail.entry.work.archived
+
+        /** "Archivia" or "Ripristina", whichever applies to the work now. */
+        val archiveAction: ArchiveAction get() = archiveActionFor(archived)
+
         /**
          * Menu and chips. An edit opened while the status is being written would load, and save
-         * back, the old one; nothing else starts while the work is being deleted.
+         * back, the old one; nothing else starts while the archive is being changed or the work is
+         * being deleted.
          */
-        val canAct: Boolean get() = !changingStatus && !deletion.isBusy
+        val canAct: Boolean get() = !changingStatus && !changingArchive && !deletion.isBusy
 
         /** False while an operation is running (no double tap) and for the status already set. */
         fun canChangeTo(status: WorkStatus): Boolean = canAct && detail.entry.work.status != status
@@ -114,6 +137,7 @@ fun workDetailStateOf(
     detail: WorkDetail?,
     change: StatusChange,
     deletion: WorkDeletion = WorkDeletion.Idle,
+    archive: ArchiveChange = ArchiveChange.Idle,
 ): WorkDetailState = when {
     deletion == WorkDeletion.Deleted -> WorkDetailState.Deleted
     detail != null -> WorkDetailState.Loaded(
@@ -121,6 +145,8 @@ fun workDetailStateOf(
         changingStatus = change == StatusChange.Running,
         statusFailed = change == StatusChange.Failed,
         deletion = deletion,
+        changingArchive = archive == ArchiveChange.Running,
+        archiveFailed = archive == ArchiveChange.Failed,
     )
     // The write can reach the observed data before its result: no flash of "not found".
     deletion == WorkDeletion.Deleting -> WorkDetailState.Loading

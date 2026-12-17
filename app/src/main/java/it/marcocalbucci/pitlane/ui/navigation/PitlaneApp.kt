@@ -547,6 +547,8 @@ private fun MainContent(
                                 )
                             }
                         },
+                        onArchive = detailViewModel::archive,
+                        onRestore = detailViewModel::restore,
                         onDelete = detailViewModel::askDelete,
                         onConfirmDelete = detailViewModel::confirmDelete,
                         onDismissDelete = detailViewModel::dismissDelete,

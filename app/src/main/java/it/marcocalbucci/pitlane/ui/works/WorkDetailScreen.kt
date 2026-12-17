@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -49,7 +50,8 @@ import it.marcocalbucci.pitlane.ui.counters.currentLocale
  * Detail of one work (secondary screen: back arrow, no bottom bar): title, quick status change,
  * folder, date, km, hours (only if the motorcycle uses them), notes and the [checklist],
  * [disassembly] and [attachments] sections, which are told whether they can be used. The menu ⋮ has
- * "Modifica", "Sposta" and "Elimina"; [onDeleted] is called once the work is gone.
+ * "Modifica", "Sposta", "Archivia" or "Ripristina" (whichever applies) and "Elimina"; an archived
+ * work shows an "Archiviato" label. [onDeleted] is called once the work is gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +61,8 @@ fun WorkDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onMove: () -> Unit,
+    onArchive: () -> Unit,
+    onRestore: () -> Unit,
     onDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
     onDismissDelete: () -> Unit,
@@ -109,6 +113,22 @@ fun WorkDetailScreen(
                                     onMove()
                                 },
                             )
+                            when (loaded.archiveAction) {
+                                ArchiveAction.Archive -> DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.work_action_archive)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onArchive()
+                                    },
+                                )
+                                ArchiveAction.Restore -> DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.work_action_restore)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        onRestore()
+                                    },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.work_action_delete)) },
                                 onClick = {
@@ -218,6 +238,28 @@ private fun DetailContent(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
+
+        if (state.archived) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text = stringResource(R.string.work_detail_archived),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        if (state.archiveFailed) {
+            Text(
+                text = stringResource(R.string.work_detail_archive_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         if (state.deletion == WorkDeletion.Failed) {
             Text(

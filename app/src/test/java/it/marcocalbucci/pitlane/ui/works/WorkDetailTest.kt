@@ -127,6 +127,81 @@ class WorkDetailTest {
         }
     }
 
+    private val archivedDetail = detail.copy(
+        entry = detail.entry.copy(
+            work = detail.entry.work.copy(archivedAt = Instant.parse("2026-12-14T08:00:00.000Z")),
+        ),
+    )
+
+    private fun loadedArchive(
+        archive: ArchiveChange,
+        from: WorkDetail = detail,
+        deletion: WorkDeletion = WorkDeletion.Idle,
+    ) = workDetailStateOf(from, StatusChange.Idle, deletion, archive) as WorkDetailState.Loaded
+
+    @Test
+    fun theMenuOffersTheOppositeOfTheCurrentArchiveState() {
+        assertEquals(ArchiveAction.Archive, archiveActionFor(archived = false))
+        assertEquals(ArchiveAction.Restore, archiveActionFor(archived = true))
+        assertEquals(ArchiveAction.Archive, loadedArchive(ArchiveChange.Idle).archiveAction)
+        assertEquals(ArchiveAction.Restore, loadedArchive(ArchiveChange.Idle, archivedDetail).archiveAction)
+    }
+
+    @Test
+    fun theArchivedFlagFollowsTheWork() {
+        assertFalse(loadedArchive(ArchiveChange.Idle).archived)
+        assertTrue(loadedArchive(ArchiveChange.Idle, archivedDetail).archived)
+    }
+
+    @Test
+    fun whileArchivingNothingElseCanBeDone() {
+        listOf(detail, archivedDetail).forEach {
+            val state = loadedArchive(ArchiveChange.Running, it)
+
+            assertTrue(state.changingArchive)
+            assertFalse(state.canAct)
+            assertFalse(state.canChangeTo(WorkStatus.Done))
+        }
+    }
+
+    @Test
+    fun aFailedArchiveChangeIsShownAndCanBeRetried() {
+        val state = loadedArchive(ArchiveChange.Failed)
+
+        assertTrue(state.archiveFailed)
+        assertTrue(state.canAct)
+        assertTrue(state.canChangeTo(WorkStatus.Done))
+    }
+
+    @Test
+    fun anArchivedWorkCanStillChangeStatusAndBeDeleted() {
+        val state = loadedArchive(ArchiveChange.Idle, archivedDetail)
+
+        assertTrue(state.canAct)
+        assertTrue(state.canChangeTo(WorkStatus.Done))
+        assertFalse(loadedArchive(ArchiveChange.Idle, archivedDetail, WorkDeletion.Deleting).canAct)
+    }
+
+    @Test
+    fun aDeletedArchivedWorkClosesTheDetail() {
+        assertEquals(
+            WorkDetailState.Deleted,
+            workDetailStateOf(archivedDetail, StatusChange.Idle, WorkDeletion.Deleted, ArchiveChange.Idle),
+        )
+    }
+
+    @Test
+    fun everyArchiveOutcomeIsHandled() {
+        assertEquals(ArchiveChange.Idle, archiveChangeAfter(ChangeWorkResult.Changed))
+        assertEquals(ArchiveChange.Idle, archiveChangeAfter(ChangeWorkResult.WorkNotFound))
+        assertEquals(ArchiveChange.Failed, archiveChangeAfter(ChangeWorkResult.Rejected))
+        assertEquals(
+            ArchiveChange.Failed,
+            archiveChangeAfter(ChangeWorkResult.InvalidDestination(DestinationError.SystemFolder)),
+        )
+        assertEquals(ArchiveChange.Failed, archiveChangeAfter(null))
+    }
+
     private fun reopened(title: String, periodicity: Periodicity) = ReopenedMaintenance(
         entry = MaintenanceWithDues(
             maintenance = Maintenance(
