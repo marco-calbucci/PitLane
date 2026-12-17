@@ -13,10 +13,13 @@ import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceWithWork
 import it.marcocalbucci.pitlane.domain.usecase.ClosureInput
+import it.marcocalbucci.pitlane.domain.usecase.ObserveFolderTree
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
+import it.marcocalbucci.pitlane.domain.usecase.WorkDestination
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormState
 import it.marcocalbucci.pitlane.ui.works.WorkFormState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,10 +42,13 @@ class ClosureViewModel(
     private val checkClosure: CheckClosure,
     private val closeMaintenance: CloseMaintenance,
     private val closeWithWork: CloseMaintenanceWithWork,
+    private val observeFolderTree: ObserveFolderTree,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ClosureFormState(ReadingFormState(today = today)))
     val state: StateFlow<ClosureFormState> = _state.asStateFlow()
+
+    private var foldersJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -82,6 +88,29 @@ class ClosureViewModel(
 
     private fun editWork(change: (WorkFormState) -> WorkFormState) = _state.update { it.withWork(change) }
 
+    /**
+     * Follows the folder tree, for step 3. Only one collector at a time; after a failure the next
+     * call tries again.
+     */
+    fun observeFolders() {
+        if (foldersJob?.isActive == true) return
+        _state.update { it.foldersLoading() }
+        foldersJob = viewModelScope.launch {
+            try {
+                observeFolderTree(motorcycle.id).collect { tree -> _state.update { it.withTree(tree) } }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                foldersJob = null
+                _state.update { it.foldersLoadFailed() }
+            }
+        }
+    }
+
+    fun onToggleFolderPicker() = _state.update { it.toggleFolderPicker() }
+
+    fun onDestinationChange(value: WorkDestination) = _state.update { it.selectDestination(value) }
+
     fun back() {
         val current = _state.value
         if (current.busy) return
@@ -112,20 +141,21 @@ class ClosureViewModel(
         execute { it.withCloseResult(closeMaintenance(maintenanceId, input, keepPeriodicity, current.updateCounter)) }
     }
 
-    /** "Salva e chiudi": closure and work in one write, in a new folder of "Manutenzioni". */
+    /** "Salva e chiudi": closure and work in one write, in the chosen destination. */
     fun saveWork() {
         when (val submission = _state.value.workSubmission(motorcycle.usesHours) ?: return) {
             is ClosureWorkSubmission.Invalid -> _state.update { it.withWorkErrors(submission.errors) }
             is ClosureWorkSubmission.Send -> execute {
-                it.withWorkResult(
-                    closeWithWork(
-                        maintenanceId = maintenanceId,
-                        closure = submission.closure,
-                        work = submission.work,
-                        keepPeriodicity = submission.keepPeriodicity,
-                        updateCounter = submission.updateCounter,
-                    ),
+                val result = closeWithWork(
+                    maintenanceId = maintenanceId,
+                    closure = submission.closure,
+                    work = submission.work,
+                    destination = submission.destination,
+                    keepPeriodicity = submission.keepPeriodicity,
+                    updateCounter = submission.updateCounter,
                 )
+                // Not "it": the folders may have changed while writing.
+                _state.value.withWorkResult(result)
             }
         }
     }
@@ -156,6 +186,7 @@ class ClosureViewModel(
                         checkClosure = container.checkClosure,
                         closeMaintenance = container.closeMaintenance,
                         closeWithWork = container.closeMaintenanceWithWork,
+                        observeFolderTree = container.observeFolderTree,
                     )
                 }
             }

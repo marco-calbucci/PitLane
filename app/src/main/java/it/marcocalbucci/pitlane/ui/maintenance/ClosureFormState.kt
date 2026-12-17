@@ -3,21 +3,26 @@ package it.marcocalbucci.pitlane.ui.maintenance
 import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.model.WorkInput
+import it.marcocalbucci.pitlane.domain.rules.FolderTree
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceResult
 import it.marcocalbucci.pitlane.domain.usecase.CloseWithWorkResult
 import it.marcocalbucci.pitlane.domain.usecase.ClosureCheckResult
 import it.marcocalbucci.pitlane.domain.usecase.ClosureInput
 import it.marcocalbucci.pitlane.domain.usecase.ClosurePreview
 import it.marcocalbucci.pitlane.domain.usecase.ClosureWorkDefaults
+import it.marcocalbucci.pitlane.domain.usecase.WorkDestination
 import it.marcocalbucci.pitlane.ui.counters.FormInput
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormError
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormState
 import it.marcocalbucci.pitlane.ui.counters.toFormErrors
+import it.marcocalbucci.pitlane.ui.works.DestinationKind
+import it.marcocalbucci.pitlane.ui.works.FolderDestination
 import it.marcocalbucci.pitlane.ui.works.WorkFormError
 import it.marcocalbucci.pitlane.ui.works.WorkFormState
 import it.marcocalbucci.pitlane.ui.works.WorkParse
 import it.marcocalbucci.pitlane.ui.works.toWorkFormErrors
+import it.marcocalbucci.pitlane.ui.works.workDestinations
 import java.time.LocalDate
 
 /** Which buttons the confirmation step offers. */
@@ -48,8 +53,8 @@ enum class ClosureBlock { NotOpen, NotFound }
 /** The panel shown: data, confirmation, or the form of the linked work. */
 enum class ClosureStep { Data, Confirm, Work }
 
-/** The work cannot go in its default folder. */
-enum class ClosureWorkFailure { InvalidFolderName, SystemFolderMissing }
+/** Problem with the destination folder of the work. */
+enum class ClosureWorkFailure { InvalidFolderName, SystemFolderMissing, FolderGone }
 
 /** Result of reading the fields: a closure input, or the errors to show. */
 sealed interface ClosureParse {
@@ -65,6 +70,7 @@ sealed interface ClosureWorkSubmission {
         val work: WorkInput,
         val keepPeriodicity: Boolean?,
         val updateCounter: Boolean,
+        val destination: WorkDestination,
     ) : ClosureWorkSubmission
 
     data class Invalid(val errors: Set<WorkFormError>) : ClosureWorkSubmission
@@ -95,6 +101,13 @@ data class ClosureFormState(
     /** Answer given on step 2, sent with the work. */
     val keepPeriodicity: Boolean? = null,
     val workFailure: ClosureWorkFailure? = null,
+    /** Where the work goes: it survives a return to step 2, not one to step 1. */
+    val destination: WorkDestination = WorkDestination.NewMaintenanceFolder,
+    /** Rows of the existing folders; null until they have been read. */
+    val folders: List<FolderDestination>? = null,
+    val foldersFailed: Boolean = false,
+    /** True while the folder list of step 3 is open. */
+    val pickingFolder: Boolean = false,
 ) {
     val closureCase: ClosureCase? get() = preview?.let(::closureCaseOf)
 
@@ -110,6 +123,12 @@ data class ClosureFormState(
 
     /** True when a repeated hours deadline cannot be computed (no hours, or hours not used). */
     val losesHoursRepetition: Boolean get() = preview?.skippedUnits?.contains(DueUnit.Hours) == true
+
+    /** The row of the chosen existing folder; null with the new folder. */
+    val selectedFolder: FolderDestination?
+        get() = (destination as? WorkDestination.Existing)?.let { chosen ->
+            folders?.firstOrNull { it.folderId == chosen.folderId }
+        }
 
     /** Km and hours of the current readings; hours only if the motorcycle uses them. */
     fun prefilled(current: CurrentReadings, usesHours: Boolean): ClosureFormState = copy(
@@ -142,6 +161,7 @@ data class ClosureFormState(
             keepPeriodicity = keep,
             failed = false,
             workFailure = null,
+            pickingFolder = false,
         )
     }
 
@@ -149,12 +169,49 @@ data class ClosureFormState(
     fun withWork(change: (WorkFormState) -> WorkFormState): ClosureFormState {
         val draft = workForm ?: return this
         if (!canAct) return this
-        return copy(workForm = change(draft), failed = false, workFailure = null)
+        // A lost folder is not solved by typing: that notice stays until a folder is chosen or saved.
+        return copy(
+            workForm = change(draft),
+            failed = false,
+            workFailure = workFailure?.takeIf { it == ClosureWorkFailure.FolderGone },
+        )
     }
 
-    /** Step 3 -> step 2, with the work draft intact. */
+    fun toggleFolderPicker(): ClosureFormState =
+        if (canAct && step == ClosureStep.Work) copy(pickingFolder = !pickingFolder) else this
+
+    /** A valid choice closes the list; a folder that cannot be chosen changes nothing. */
+    fun selectDestination(value: WorkDestination): ClosureFormState {
+        if (!canAct || step != ClosureStep.Work) return this
+        if (value is WorkDestination.Existing && !isSelectable(value.folderId)) return this
+        return copy(destination = value, pickingFolder = false, failed = false, workFailure = null)
+    }
+
+    /** A new reading of the folders starts. */
+    fun foldersLoading(): ClosureFormState = copy(foldersFailed = false)
+
+    fun foldersLoadFailed(): ClosureFormState = copy(foldersFailed = true)
+
+    /**
+     * A new tree. A chosen folder that is gone gives way to the new folder, but not while the
+     * closure is being written: then the result decides.
+     */
+    fun withTree(tree: FolderTree): ClosureFormState {
+        if (closed) return this
+        val updated = copy(
+            folders = workDestinations(tree, currentFolderId = null),
+            foldersFailed = false,
+        )
+        return if (busy) updated else updated.withoutLostFolder()
+    }
+
+    /** Step 3 -> step 2, with the work draft and its folder intact. */
     fun backToSummary(): ClosureFormState =
-        if (canAct) copy(onWorkStep = false, failed = false, workFailure = null) else this
+        if (canAct) {
+            copy(onWorkStep = false, failed = false, workFailure = null, pickingFolder = false)
+        } else {
+            this
+        }
 
     /** Null when "Salva e chiudi" cannot run now. */
     fun workSubmission(usesHours: Boolean): ClosureWorkSubmission? {
@@ -168,6 +225,7 @@ data class ClosureFormState(
                 work = parsed.input,
                 keepPeriodicity = keepPeriodicity,
                 updateCounter = updateCounter,
+                destination = destination,
             )
         }
     }
@@ -175,7 +233,8 @@ data class ClosureFormState(
     fun withWorkErrors(errors: Set<WorkFormError>): ClosureFormState =
         copy(workForm = workForm?.withErrors(errors), busy = false)
 
-    fun started(): ClosureFormState = copy(busy = true, failed = false, workFailure = null)
+    fun started(): ClosureFormState =
+        copy(busy = true, failed = false, workFailure = null, pickingFolder = false)
 
     fun parse(usesHours: Boolean): ClosureParse = when (val parsed = form.toInput(usesHours)) {
         is FormInput.Invalid -> ClosureParse.Invalid(parsed.errors)
@@ -225,15 +284,33 @@ data class ClosureFormState(
             copy(busy = false, workFailure = ClosureWorkFailure.InvalidFolderName)
         CloseWithWorkResult.SystemFolderMissing ->
             copy(busy = false, workFailure = ClosureWorkFailure.SystemFolderMissing)
-        // InvalidFolder concerns an existing folder, which cannot be chosen yet.
-        is CloseWithWorkResult.InvalidFolder,
-        CloseWithWorkResult.Rejected -> copy(busy = false, failed = true)
+        // Back to the new folder; nothing is sent again without a tap.
+        is CloseWithWorkResult.InvalidFolder -> copy(busy = false).folderGone()
+        // The tree may have changed while writing: check the chosen folder again.
+        CloseWithWorkResult.Rejected -> copy(busy = false, failed = true).withoutLostFolder()
     }
+
+    private fun isSelectable(folderId: String): Boolean =
+        folders.orEmpty().any { it.folderId == folderId && it.kind == DestinationKind.Selectable }
+
+    private fun withoutLostFolder(): ClosureFormState {
+        val chosen = destination as? WorkDestination.Existing ?: return this
+        return if (folders == null || isSelectable(chosen.folderId)) this else folderGone()
+    }
+
+    private fun folderGone(): ClosureFormState = copy(
+        destination = WorkDestination.NewMaintenanceFolder,
+        workFailure = ClosureWorkFailure.FolderGone,
+        failed = false,
+    )
 
     private fun blockedBy(block: ClosureBlock): ClosureFormState =
         withoutPreview().copy(busy = false, blocked = block)
 
-    /** Drops the confirmation and everything that depends on it. */
+    /**
+     * Drops the confirmation and everything that depends on it. [folders] stays: it follows the
+     * tree, not the preview, and its collector does not send an unchanged tree again.
+     */
     private fun withoutPreview(): ClosureFormState = copy(
         preview = null,
         updateCounter = false,
@@ -241,6 +318,9 @@ data class ClosureFormState(
         onWorkStep = false,
         keepPeriodicity = null,
         workFailure = null,
+        destination = WorkDestination.NewMaintenanceFolder,
+        foldersFailed = false,
+        pickingFolder = false,
     )
 
     private fun edited(newForm: ReadingFormState): ClosureFormState =

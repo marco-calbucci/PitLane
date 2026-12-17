@@ -20,9 +20,10 @@ data class WorkMoveRequest(
 /**
  * The rows of the panel: the tree in the order of the folders, root folders at depth 0. There is no
  * root row, because a work cannot stay there. The system folder is only a header for its subfolders
- * and appears only if it has some.
+ * and appears only if it has some. A null [currentFolderId] (work not created yet) marks no row
+ * as current.
  */
-fun workDestinations(tree: FolderTree, currentFolderId: String): List<FolderDestination> {
+fun workDestinations(tree: FolderTree, currentFolderId: String?): List<FolderDestination> {
     val rows = mutableListOf<FolderDestination>()
     val visited = hashSetOf<String>()
 

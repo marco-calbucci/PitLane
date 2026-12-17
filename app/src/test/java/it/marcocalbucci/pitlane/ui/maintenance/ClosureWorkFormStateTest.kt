@@ -2,6 +2,7 @@ package it.marcocalbucci.pitlane.ui.maintenance
 
 import it.marcocalbucci.pitlane.domain.model.DueInput
 import it.marcocalbucci.pitlane.domain.model.DueUnit
+import it.marcocalbucci.pitlane.domain.model.Folder
 import it.marcocalbucci.pitlane.domain.model.HistoryEntry
 import it.marcocalbucci.pitlane.domain.model.Maintenance
 import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
@@ -15,6 +16,7 @@ import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.rules.DestinationError
 import it.marcocalbucci.pitlane.domain.rules.FolderError
+import it.marcocalbucci.pitlane.domain.rules.FolderTree
 import it.marcocalbucci.pitlane.domain.rules.NextDues
 import it.marcocalbucci.pitlane.domain.rules.ReadingError
 import it.marcocalbucci.pitlane.domain.rules.WorkError
@@ -23,9 +25,12 @@ import it.marcocalbucci.pitlane.domain.usecase.CloseWithWorkResult
 import it.marcocalbucci.pitlane.domain.usecase.ClosureCheckResult
 import it.marcocalbucci.pitlane.domain.usecase.ClosureInput
 import it.marcocalbucci.pitlane.domain.usecase.ClosurePreview
+import it.marcocalbucci.pitlane.domain.usecase.WorkDestination
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormError
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormState
+import it.marcocalbucci.pitlane.ui.works.DestinationKind
 import it.marcocalbucci.pitlane.ui.works.WorkFormError
+import it.marcocalbucci.pitlane.ui.works.workDestinations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -72,6 +77,31 @@ class ClosureWorkFormStateTest {
     private fun onWork(keep: Boolean? = true) = onSummary().openWorkStep(keep, usesHours = true)
 
     private fun ClosureFormState.send() = workSubmission(usesHours = true) as ClosureWorkSubmission.Send
+
+    private fun folder(id: String, parentId: String? = null, isSystem: Boolean = false) = Folder(
+        id = id,
+        motorcycleId = "moto",
+        parentId = parentId,
+        name = id,
+        isSystem = isSystem,
+        createdAt = now,
+    )
+
+    /** system > pump; a; b. */
+    private val folders = listOf(
+        folder("system", isSystem = true),
+        folder("pump", parentId = "system"),
+        folder("a"),
+        folder("b"),
+    )
+    private val tree = FolderTree(folders)
+    private val treeWithoutA = FolderTree(folders.filterNot { it.id == "a" })
+
+    private val newFolder = WorkDestination.NewMaintenanceFolder
+    private val inA = WorkDestination.Existing("a")
+
+    /** Step 3 with the folders read and "a" chosen. */
+    private fun onWorkInA() = onWork().withTree(tree).selectDestination(inA)
 
     private fun closedResult(): CloseWithWorkResult.Closed = CloseWithWorkResult.Closed(
         history = HistoryEntry(
@@ -148,6 +178,7 @@ class ClosureWorkFormStateTest {
                 ),
                 keepPeriodicity = false,
                 updateCounter = true,
+                destination = newFolder,
             ),
             state.send(),
         )
@@ -263,12 +294,115 @@ class ClosureWorkFormStateTest {
 
     @Test
     fun aRefusedWriteCanBeRetried() {
-        listOf(CloseWithWorkResult.Rejected, CloseWithWorkResult.InvalidFolder(DestinationError.NotFound))
-            .forEach { result ->
-                val state = onWork().started().withWorkResult(result)
-                assertEquals(ClosureStep.Work, state.step)
-                assertTrue(state.failed)
-                assertEquals("Olio", state.send().work.title)
-            }
+        val state = onWorkInA().started().withWorkResult(CloseWithWorkResult.Rejected)
+
+        assertEquals(ClosureStep.Work, state.step)
+        assertTrue(state.failed)
+        assertEquals("Olio", state.send().work.title)
+        assertEquals(inA, state.send().destination)
+    }
+
+    @Test
+    fun aRefusedFolderGivesWayToTheNewOne() {
+        val state = onWorkInA().started()
+            .withWorkResult(CloseWithWorkResult.InvalidFolder(DestinationError.NotFound))
+
+        assertEquals(ClosureStep.Work, state.step)
+        assertEquals(ClosureWorkFailure.FolderGone, state.workFailure)
+        assertFalse(state.failed)
+        assertFalse(state.busy)
+        assertEquals(newFolder, state.send().destination)
+        // Typing does not dismiss the notice.
+        assertEquals(ClosureWorkFailure.FolderGone, state.withWork { it.withTitle("x") }.workFailure)
+    }
+
+    @Test
+    fun anExistingFolderCanBeChosenAndThenDropped() {
+        val open = onWork().withTree(tree).toggleFolderPicker()
+        assertTrue(open.pickingFolder)
+
+        val chosen = open.selectDestination(inA)
+        assertFalse(chosen.pickingFolder)
+        assertEquals(inA, chosen.send().destination)
+        assertEquals("a", chosen.selectedFolder?.name)
+
+        assertEquals(newFolder, chosen.selectDestination(newFolder).send().destination)
+    }
+
+    @Test
+    fun systemAndUnknownFoldersAreRefused() {
+        val open = onWork().withTree(tree).toggleFolderPicker()
+
+        assertEquals(open, open.selectDestination(WorkDestination.Existing("system")))
+        assertEquals(open, open.selectDestination(WorkDestination.Existing("other")))
+    }
+
+    @Test
+    fun nothingAboutTheFolderChangesWhileWriting() {
+        val sending = onWork().withTree(tree).started()
+
+        assertEquals(sending, sending.toggleFolderPicker())
+        assertEquals(sending, sending.selectDestination(inA))
+    }
+
+    @Test
+    fun theSummaryKeepsTheFolderAndTheDataDropIt() {
+        val summary = onWorkInA().toggleFolderPicker().backToSummary()
+        assertFalse(summary.pickingFolder)
+        assertEquals(inA, summary.openWorkStep(true, usesHours = true).send().destination)
+
+        val data = summary.backToForm()
+        assertEquals(newFolder, data.destination)
+        // The folders stay: the collector would not send the same tree again.
+        assertEquals(summary.folders, data.folders)
+    }
+
+    @Test
+    fun aFolderThatDisappearsGivesWayToTheNewOne() {
+        val state = onWorkInA().withTree(treeWithoutA)
+
+        assertEquals(newFolder, state.destination)
+        assertEquals(ClosureWorkFailure.FolderGone, state.workFailure)
+    }
+
+    @Test
+    fun whileWritingTheResultDecidesOnTheFolder() {
+        val sending = onWorkInA().started().withTree(treeWithoutA)
+        assertEquals(inA, sending.destination)
+        assertNull(sending.workFailure)
+
+        val refused = sending.withWorkResult(CloseWithWorkResult.Rejected)
+        assertEquals(newFolder, refused.destination)
+        assertEquals(ClosureWorkFailure.FolderGone, refused.workFailure)
+    }
+
+    @Test
+    fun unreadableFoldersDoNotBlockTheSave() {
+        val state = onWork().foldersLoading().foldersLoadFailed()
+
+        assertTrue(state.foldersFailed)
+        assertEquals(newFolder, state.send().destination)
+        assertFalse(state.foldersLoading().foldersFailed)
+    }
+
+    @Test
+    fun choosingAFolderClearsTheErrors() {
+        val missing = onWork().withTree(tree).started()
+            .withWorkResult(CloseWithWorkResult.SystemFolderMissing)
+        assertNull(missing.selectDestination(inA).workFailure)
+
+        val refused = onWork().withTree(tree).started().withWorkResult(CloseWithWorkResult.Rejected)
+        assertFalse(refused.selectDestination(inA).failed)
+    }
+
+    @Test
+    fun withoutACurrentFolderNoRowIsMarked() {
+        val rows = workDestinations(tree, currentFolderId = null)
+
+        assertFalse(rows.any { it.kind == DestinationKind.Current })
+        assertEquals(
+            listOf("pump", "a", "b"),
+            rows.filter { it.kind == DestinationKind.Selectable }.map { it.folderId },
+        )
     }
 }

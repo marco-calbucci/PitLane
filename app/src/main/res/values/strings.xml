@@ -260,10 +260,18 @@
     <string name="closure_keep_continue">Mantieni e continua</string>
     <string name="closure_suspend_continue">Sospendi e continua</string>
     <string name="closure_work_title">Nuovo lavoro</string>
-    <string name="closure_work_destination">Il lavoro andrà in una nuova cartella «%1$s» dentro «%2$s».</string>
     <string name="closure_work_save">Salva e chiudi</string>
-    <string name="closure_work_error_folder_name">Il titolo della manutenzione non è valido come nome di cartella.</string>
-    <string name="closure_work_error_system_folder">Manca la cartella «Manutenzioni»: il lavoro non può essere creato.</string>
+    <string name="closure_work_error_folder_name">Il titolo della manutenzione non è valido come nome di cartella. Scegli una cartella esistente.</string>
+    <string name="closure_work_error_system_folder">Manca la cartella «Manutenzioni». Scegli una cartella esistente.</string>
+
+    <!-- Manutenzioni: cartella del lavoro creato in chiusura (6g-3) -->
+    <string name="closure_work_folder_label">Cartella</string>
+    <string name="closure_work_folder_change">Cambia</string>
+    <string name="closure_work_folder_new">Nuova cartella «%1$s» in %2$s</string>
+    <string name="closure_work_folder_loading">Caricamento delle cartelle…</string>
+    <string name="closure_work_folder_load_failed">Impossibile leggere le cartelle. Puoi salvare lo stesso; per riprovare torna indietro e rientra.</string>
+    <string name="closure_work_folder_none">Non ci sono cartelle esistenti.</string>
+    <string name="closure_work_folder_gone">La cartella scelta non è più disponibile: il lavoro andrà in una nuova cartella. Controlla e salva.</string>
 
     <!-- Manutenzioni: sospese, riattivazione, storico (5e-2) -->
     <string name="maintenance_tab_todo">Da fare</string>
