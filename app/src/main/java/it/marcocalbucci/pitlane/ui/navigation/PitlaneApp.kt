@@ -64,6 +64,8 @@ import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.works.ArchiveScreen
+import it.marcocalbucci.pitlane.ui.works.ArchiveViewModel
 import it.marcocalbucci.pitlane.ui.works.AttachmentsBlock
 import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyBlock
@@ -337,6 +339,8 @@ private fun MainContent(
                     onOpenSelector = { selectorOpen = true },
                     onOpenFolder = worksViewModel::openFolder,
                     onOpenWork = openWork,
+                    // A double tap never stacks two copies of the archive.
+                    onOpenArchive = { navController.navigate(ArchiveRoute) { launchSingleTop = true } },
                     onOpenCrumb = worksViewModel::openCrumb,
                     onUp = worksViewModel::goUp,
                     onCreateFolder = {
@@ -435,6 +439,25 @@ private fun MainContent(
                         viewModel = moveViewModel,
                         folderName = request.name,
                         onDismissRequest = { moveRequest = null },
+                    )
+                }
+            }
+            composable<ArchiveRoute> {
+                // The motorcycle the archive was opened for: if another one becomes active, leave.
+                val openedFor = rememberSaveable { state.active.id }
+                if (openedFor != state.active.id) {
+                    LaunchedEffect(Unit) { navController.popBackStack<ArchiveRoute>(inclusive = true) }
+                } else {
+                    // Scope: this back stack entry.
+                    val archiveViewModel: ArchiveViewModel = viewModel(
+                        key = "archive-$openedFor",
+                        factory = ArchiveViewModel.factory(container, openedFor),
+                    )
+                    val archiveState by archiveViewModel.state.collectAsStateWithLifecycle()
+                    ArchiveScreen(
+                        state = archiveState,
+                        onBack = { navController.popBackStack() },
+                        onOpenWork = openWork,
                     )
                 }
             }

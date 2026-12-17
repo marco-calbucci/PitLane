@@ -348,7 +348,7 @@
     <string name="works_folder_not_empty_message">«%1$s» si può eliminare solo quando è vuota.</string>
     <string name="works_folder_not_empty_subfolders">Sottocartelle: %1$d</string>
     <string name="works_folder_not_empty_works">Lavori: %1$d</string>
-    <string name="works_folder_not_empty_archived">Contano anche i lavori archiviati, che qui non si vedono.</string>
+    <string name="works_folder_not_empty_archived">Contano anche i lavori archiviati, che trovi in Archivio.</string>
 
     <!-- Lavori: sposta cartelle (6c-3) -->
     <string name="works_folder_move">Sposta</string>
@@ -425,6 +425,12 @@
     <string name="work_action_restore">Ripristina</string>
     <string name="work_detail_archived">Archiviato</string>
     <string name="work_detail_archive_failed">Operazione non riuscita. Riprova.</string>
+
+    <!-- Lavori: archivio (6h-3) -->
+    <string name="works_menu_archive">Archivio</string>
+    <string name="archive_title">Archivio</string>
+    <string name="archive_empty_title">Archivio vuoto</string>
+    <string name="archive_empty_message">I lavori che archivi compaiono qui. Aprine uno per ripristinarlo o eliminarlo.</string>
 
     <!-- Lavori: checklist (6e-1) -->
     <string name="work_checklist_title">Checklist</string>

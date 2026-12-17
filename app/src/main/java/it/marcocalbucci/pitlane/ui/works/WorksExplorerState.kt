@@ -52,6 +52,20 @@ fun keptFolderId(
     activeMotorcycleId: String?,
 ): String? = savedFolderId.takeIf { savedMotorcycleId == activeMotorcycleId }
 
+/** The entries of the menu ⋮ of the top bar of "Lavori". */
+enum class WorksMenuItem { Archive, Rename, Move, Delete }
+
+/**
+ * "Archivio" is always there; the folder actions only for a folder that can be modified, so not in
+ * the root nor in the system folder. [currentFolder] is null in the root.
+ */
+fun worksMenuItemsOf(currentFolder: Folder?): List<WorksMenuItem> =
+    if (currentFolder != null && canModify(currentFolder)) {
+        listOf(WorksMenuItem.Archive, WorksMenuItem.Rename, WorksMenuItem.Move, WorksMenuItem.Delete)
+    } else {
+        listOf(WorksMenuItem.Archive)
+    }
+
 fun WorkStatus.toBadge(): BadgeStatus = when (this) {
     WorkStatus.Todo -> BadgeStatus.WorkTodo
     WorkStatus.InProgress -> BadgeStatus.WorkInProgress

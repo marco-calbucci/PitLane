@@ -44,6 +44,7 @@ import it.marcocalbucci.pitlane.domain.usecase.MoveSection
 import it.marcocalbucci.pitlane.domain.usecase.MoveStep
 import it.marcocalbucci.pitlane.domain.usecase.MoveWork
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.ObserveArchivedWorks
 import it.marcocalbucci.pitlane.domain.usecase.ObserveAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveChecklist
 import it.marcocalbucci.pitlane.domain.usecase.ObserveDisassembly
@@ -148,6 +149,7 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val checkNewWork = CheckNewWork(data.motorcycleRepository, data.folderRepository, data.odometerRepository, timeProvider)
     val createWork = CreateWork(checkNewWork, data.workRepository, idGenerator, timeProvider)
     val observeWorkDetail = ObserveWorkDetail(data.folderRepository, data.workRepository)
+    val observeArchivedWorks = ObserveArchivedWorks(data.workRepository)
     val updateWork = UpdateWork(data.motorcycleRepository, data.workRepository, idGenerator, timeProvider)
     val setWorkStatus = SetWorkStatus(data.workRepository, timeProvider)
     val moveWork = MoveWork(data.workRepository, data.folderRepository, timeProvider)

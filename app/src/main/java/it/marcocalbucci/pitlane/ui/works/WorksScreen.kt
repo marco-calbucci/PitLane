@@ -53,9 +53,9 @@ import it.marcocalbucci.pitlane.ui.components.StatusBadge
  * "Lavori" section: the breadcrumb, then the folders and the works of the current folder. A folder
  * opens it; the system back goes one level up until the root. "+" creates a folder in the root, and
  * offers a work or a folder inside a folder (nothing in the root of the system one); ⋮ renames,
- * moves or deletes a folder, on its row or, for the current one, in the top bar. A work opens its
- * detail. [state] is null
- * while loading.
+ * moves or deletes a folder, on its row or, for the current one, in the top bar. The ⋮ of the top
+ * bar is always there: "Archivio" first, then the folder actions when they apply. A work opens its
+ * detail. [state] is null while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +72,7 @@ fun WorksScreen(
     onMoveFolder: (Folder) -> Unit,
     onDeleteFolder: (Folder) -> Unit,
     onOpenWork: (String) -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     BackHandler(enabled = state?.canGoUp == true, onBack = onUp)
 
@@ -81,17 +82,16 @@ fun WorksScreen(
                 TopAppBar(
                     title = { MotoTitle(name = motorcycleName, onClick = onOpenSelector) },
                     actions = {
-                        val current = state?.currentFolder?.takeIf(::canModify)
-                        if (current != null) {
-                            // Keyed, so an open menu never carries over to another folder.
-                            key(current.id) {
-                                FolderMenu(
-                                    folder = current,
-                                    onRename = onRenameFolder,
-                                    onMove = onMoveFolder,
-                                    onDelete = onDeleteFolder,
-                                )
-                            }
+                        val current = state?.currentFolder
+                        // Keyed, so an open menu never carries over to another folder.
+                        key(current?.id) {
+                            WorksMenu(
+                                folder = current,
+                                onOpenArchive = onOpenArchive,
+                                onRename = onRenameFolder,
+                                onMove = onMoveFolder,
+                                onDelete = onDeleteFolder,
+                            )
                         }
                     },
                 )
@@ -135,6 +135,56 @@ fun WorksScreen(
                         onOpenWork = onOpenWork,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** The ⋮ of the top bar: see [worksMenuItemsOf]. [folder] is the current one, null in the root. */
+@Composable
+private fun WorksMenu(
+    folder: Folder?,
+    onOpenArchive: () -> Unit,
+    onRename: (Folder) -> Unit,
+    onMove: (Folder) -> Unit,
+    onDelete: (Folder) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val items = worksMenuItemsOf(folder)
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.cd_more_options),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            items.forEachIndexed { index, item ->
+                // The folder actions are set apart from "Archivio".
+                if (index == 1) HorizontalDivider()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                when (item) {
+                                    WorksMenuItem.Archive -> R.string.works_menu_archive
+                                    WorksMenuItem.Rename -> R.string.works_folder_rename
+                                    WorksMenuItem.Move -> R.string.works_folder_move
+                                    WorksMenuItem.Delete -> R.string.works_folder_delete
+                                },
+                            ),
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        when (item) {
+                            WorksMenuItem.Archive -> onOpenArchive()
+                            WorksMenuItem.Rename -> folder?.let(onRename)
+                            WorksMenuItem.Move -> folder?.let(onMove)
+                            WorksMenuItem.Delete -> folder?.let(onDelete)
+                        }
+                    },
+                )
             }
         }
     }

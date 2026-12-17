@@ -22,3 +22,6 @@ import kotlinx.serialization.Serializable
 
 /** Detail of the work [id] of the active motorcycle (secondary screen, no bottom bar). */
 @Serializable data class WorkDetailRoute(val id: String)
+
+/** Archived works of the active motorcycle (secondary screen, no bottom bar), opened from the menu of "Lavori". */
+@Serializable data object ArchiveRoute

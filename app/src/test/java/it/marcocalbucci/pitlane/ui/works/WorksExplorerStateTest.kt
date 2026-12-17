@@ -151,4 +151,30 @@ class WorksExplorerStateTest {
             WorkStatus.entries.map { it.toBadge() },
         )
     }
+
+    @Test
+    fun theRootMenuHasOnlyTheArchive() {
+        assertEquals(listOf(WorksMenuItem.Archive), worksMenuItemsOf(null))
+    }
+
+    @Test
+    fun theSystemFolderMenuHasOnlyTheArchive() {
+        assertEquals(listOf(WorksMenuItem.Archive), worksMenuItemsOf(folder("system", isSystem = true)))
+    }
+
+    @Test
+    fun aNormalFolderMenuHasTheArchiveFirstAndTheFolderActions() {
+        assertEquals(
+            listOf(WorksMenuItem.Archive, WorksMenuItem.Rename, WorksMenuItem.Move, WorksMenuItem.Delete),
+            worksMenuItemsOf(folder("a")),
+        )
+    }
+
+    @Test
+    fun aSubfolderOfTheSystemFolderHasTheFolderActions() {
+        assertEquals(
+            listOf(WorksMenuItem.Archive, WorksMenuItem.Rename, WorksMenuItem.Move, WorksMenuItem.Delete),
+            worksMenuItemsOf(folder("sub", parentId = "system")),
+        )
+    }
 }
