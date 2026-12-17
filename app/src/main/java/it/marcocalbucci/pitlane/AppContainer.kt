@@ -22,6 +22,7 @@ import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
 import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletion
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
+import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceWithWork
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
 import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
@@ -114,6 +115,14 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val countOpenHoursDue = CountOpenHoursDue(data.maintenanceRepository)
     val checkClosure = CheckClosure(data.motorcycleRepository, data.maintenanceRepository, data.odometerRepository, timeProvider)
     val closeMaintenance = CloseMaintenance(checkClosure, data.maintenanceRepository, idGenerator, timeProvider)
+    val closeMaintenanceWithWork = CloseMaintenanceWithWork(
+        checkClosure,
+        data.motorcycleRepository,
+        data.maintenanceRepository,
+        data.folderRepository,
+        idGenerator,
+        timeProvider,
+    )
     val reactivateMaintenance = ReactivateMaintenance(
         data.motorcycleRepository,
         data.maintenanceRepository,

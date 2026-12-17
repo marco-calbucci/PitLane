@@ -254,6 +254,17 @@
     <string name="closure_not_open">Questa manutenzione non è più aperta.</string>
     <string name="closure_failed">Chiusura non riuscita. Riprova.</string>
 
+    <!-- Manutenzioni: chiusura con "Crea lavoro" (6g-2) -->
+    <string name="closure_create_work">Crea lavoro</string>
+    <string name="closure_continue">Continua</string>
+    <string name="closure_keep_continue">Mantieni e continua</string>
+    <string name="closure_suspend_continue">Sospendi e continua</string>
+    <string name="closure_work_title">Nuovo lavoro</string>
+    <string name="closure_work_destination">Il lavoro andrà in una nuova cartella «%1$s» dentro «%2$s».</string>
+    <string name="closure_work_save">Salva e chiudi</string>
+    <string name="closure_work_error_folder_name">Il titolo della manutenzione non è valido come nome di cartella.</string>
+    <string name="closure_work_error_system_folder">Manca la cartella «Manutenzioni»: il lavoro non può essere creato.</string>
+
     <!-- Manutenzioni: sospese, riattivazione, storico (5e-2) -->
     <string name="maintenance_tab_todo">Da fare</string>
     <string name="maintenance_tab_history">Storico</string>

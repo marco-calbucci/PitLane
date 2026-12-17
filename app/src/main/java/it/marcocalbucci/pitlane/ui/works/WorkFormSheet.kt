@@ -123,7 +123,12 @@ fun WorkFormSheet(
                     WorkFields(
                         state = state,
                         usesHours = usesHours,
-                        viewModel = viewModel,
+                        onTitleChange = viewModel::onTitleChange,
+                        onStatusChange = viewModel::onStatusChange,
+                        onDateChange = viewModel::onDateChange,
+                        onKmChange = viewModel::onKmChange,
+                        onHoursChange = viewModel::onHoursChange,
+                        onNotesChange = viewModel::onNotesChange,
                         focusTitle = !titleFocused && !isEdit,
                         onTitleFocused = { titleFocused = true },
                     )
@@ -157,13 +162,19 @@ fun WorkFormSheet(
     }
 }
 
+/** The fields of a work, shared by this panel and by the closure with "Crea lavoro". */
 @Composable
-private fun WorkFields(
+internal fun WorkFields(
     state: WorkFormState,
     usesHours: Boolean,
-    viewModel: WorkFormViewModel,
-    focusTitle: Boolean,
-    onTitleFocused: () -> Unit,
+    onTitleChange: (String) -> Unit,
+    onStatusChange: (WorkStatus) -> Unit,
+    onDateChange: (LocalDate?) -> Unit,
+    onKmChange: (String) -> Unit,
+    onHoursChange: (String) -> Unit,
+    onNotesChange: (String) -> Unit,
+    focusTitle: Boolean = false,
+    onTitleFocused: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -175,7 +186,7 @@ private fun WorkFields(
     }
     OutlinedTextField(
         value = state.title,
-        onValueChange = viewModel::onTitleChange,
+        onValueChange = onTitleChange,
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
@@ -201,7 +212,7 @@ private fun WorkFields(
             WorkStatus.entries.forEach { status ->
                 FilterChip(
                     selected = state.status == status,
-                    onClick = { viewModel.onStatusChange(status) },
+                    onClick = { onStatusChange(status) },
                     label = { Text(stringResource(statusRes(status))) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
@@ -209,7 +220,7 @@ private fun WorkFields(
         }
     }
 
-    WorkDateField(state = state, onDateChange = viewModel::onDateChange)
+    WorkDateField(state = state, onDateChange = onDateChange)
 
     val kmError = when {
         WorkFormError.KmEmpty in state.errors -> R.string.reading_error_km_empty
@@ -219,7 +230,7 @@ private fun WorkFields(
     }
     OutlinedTextField(
         value = state.km,
-        onValueChange = viewModel::onKmChange,
+        onValueChange = onKmChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.reading_field_km)) },
         suffix = { Text(stringResource(R.string.unit_km)) },
@@ -237,7 +248,7 @@ private fun WorkFields(
         }
         OutlinedTextField(
             value = state.hours,
-            onValueChange = viewModel::onHoursChange,
+            onValueChange = onHoursChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.reading_field_hours)) },
             suffix = { Text(stringResource(R.string.unit_hours)) },
@@ -250,7 +261,7 @@ private fun WorkFields(
 
     OutlinedTextField(
         value = state.notes,
-        onValueChange = viewModel::onNotesChange,
+        onValueChange = onNotesChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.work_field_notes)) },
         maxLines = 5,

@@ -53,8 +53,9 @@ import it.marcocalbucci.pitlane.ui.counters.kmErrorText
 import java.util.Locale
 
 /**
- * Closure of a maintenance in two steps: data (date, km, hours), then confirmation with the next
- * deadlines, the warnings and the counter proposal. [onClosed] is called once the closure is written.
+ * Closure of a maintenance: data (date, km, hours), then confirmation with the next deadlines, the
+ * warnings, the counter proposal and "Crea lavoro", which adds a third step with the work form.
+ * [onClosed] is called once the closure is written.
  */
 @Composable
 fun ClosureSheet(
@@ -72,10 +73,16 @@ fun ClosureSheet(
     val onForm = !state.loading && blocked == null && preview == null
 
     BottomSheetForm(
-        title = stringResource(if (preview == null) R.string.closure_title else R.string.closure_confirm_title),
+        title = stringResource(
+            when (state.step) {
+                ClosureStep.Data -> R.string.closure_title
+                ClosureStep.Confirm -> R.string.closure_confirm_title
+                ClosureStep.Work -> R.string.closure_work_title
+            },
+        ),
         onDismissRequest = onDismissRequest,
         actions = {
-            // The confirmation step has its own full-width buttons.
+            // The other steps have their own buttons.
             if (preview == null) {
                 TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.action_cancel))
@@ -111,6 +118,13 @@ fun ClosureSheet(
                 CircularProgressIndicator()
             }
 
+            state.step == ClosureStep.Work -> ClosureWorkStep(
+                state = state,
+                usesHours = usesHours,
+                viewModel = viewModel,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+
             else -> {
                 // The content scrolls, the buttons below stay visible.
                 Column(
@@ -135,6 +149,11 @@ fun ClosureSheet(
                             usesHours = usesHours,
                             onUpdateCounterChange = viewModel::onUpdateCounterChange,
                         )
+                        CreateWorkSwitch(
+                            checked = state.createWork,
+                            enabled = state.canAct,
+                            onCheckedChange = viewModel::onCreateWorkChange,
+                        )
                     }
                     if (state.failed) {
                         Text(
@@ -149,7 +168,8 @@ fun ClosureSheet(
                     ClosureButtons(
                         closureCase = closureCase,
                         usesHours = usesHours,
-                        enabled = !state.busy && !state.closed,
+                        createWork = state.createWork,
+                        enabled = state.canAct,
                         onConfirm = viewModel::confirm,
                         onBack = viewModel::back,
                     )
@@ -361,10 +381,31 @@ private fun CounterSwitch(
     }
 }
 
+/** "Crea lavoro": off at every opening of the panel. */
+@Composable
+private fun CreateWorkSwitch(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.closure_create_work),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
 @Composable
 private fun ClosureButtons(
     closureCase: ClosureCase,
     usesHours: Boolean,
+    createWork: Boolean,
     enabled: Boolean,
     onConfirm: (Boolean?) -> Unit,
     onBack: () -> Unit,
@@ -376,21 +417,29 @@ private fun ClosureButtons(
         when (closureCase) {
             ClosureCase.NotPeriodic, ClosureCase.Automatic ->
                 Button(onClick = { onConfirm(null) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(stringResource(R.string.maintenance_action_close))
+                    Text(
+                        stringResource(
+                            if (createWork) R.string.closure_continue else R.string.maintenance_action_close,
+                        ),
+                    )
                 }
 
             ClosureCase.Ask -> {
                 Button(onClick = { onConfirm(true) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(stringResource(R.string.closure_keep))
+                    Text(stringResource(if (createWork) R.string.closure_keep_continue else R.string.closure_keep))
                 }
                 OutlinedButton(onClick = { onConfirm(false) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(stringResource(R.string.closure_suspend))
+                    Text(
+                        stringResource(if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend),
+                    )
                 }
             }
 
             ClosureCase.NoNextDue ->
                 Button(onClick = { onConfirm(false) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(stringResource(R.string.closure_suspend))
+                    Text(
+                        stringResource(if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend),
+                    )
                 }
         }
         TextButton(

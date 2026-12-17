@@ -159,6 +159,17 @@ data class WorkFormState(
         )
     }
 
+    /** A new work filled with [input], as proposed by a closure with "Crea lavoro". */
+    fun filledFrom(input: WorkInput, usesHours: Boolean): WorkFormState = copy(
+        title = input.title,
+        status = input.status,
+        date = input.workDate,
+        km = input.kmM?.let(::kmText).orEmpty(),
+        hours = if (usesHours) input.hoursS?.let(::hoursText).orEmpty() else "",
+        notes = input.notes.orEmpty(),
+        loading = false,
+    )
+
     fun loadFailed(value: WorkFormFailure): WorkFormState = copy(loading = false, failure = value)
 
     fun withTitle(value: String): WorkFormState =

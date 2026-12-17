@@ -8,11 +8,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.Motorcycle
+import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
+import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceWithWork
 import it.marcocalbucci.pitlane.domain.usecase.ClosureInput
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
 import it.marcocalbucci.pitlane.ui.counters.ReadingFormState
+import it.marcocalbucci.pitlane.ui.works.WorkFormState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +27,8 @@ import java.time.LocalDate
 
 /**
  * One instance per opening of the closure panel. The fields are prefilled once from the current
- * readings; [proceed] computes the preview (writes nothing), [confirm] closes the maintenance.
+ * readings; [proceed] computes the preview (writes nothing), [confirm] closes the maintenance or,
+ * with "Crea lavoro", opens the work form, which [saveWork] writes together with the closure.
  * Validation, next deadlines, counter proposal and persistence are the domain's.
  */
 class ClosureViewModel(
@@ -34,6 +38,7 @@ class ClosureViewModel(
     private val observeOdometer: ObserveOdometer,
     private val checkClosure: CheckClosure,
     private val closeMaintenance: CloseMaintenance,
+    private val closeWithWork: CloseMaintenanceWithWork,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ClosureFormState(ReadingFormState(today = today)))
@@ -61,8 +66,26 @@ class ClosureViewModel(
 
     fun onUpdateCounterChange(value: Boolean) = _state.update { it.withUpdateCounter(value) }
 
+    fun onCreateWorkChange(value: Boolean) = _state.update { it.withCreateWork(value) }
+
+    fun onWorkTitleChange(value: String) = editWork { it.withTitle(value) }
+
+    fun onWorkStatusChange(value: WorkStatus) = editWork { it.withStatus(value) }
+
+    fun onWorkDateChange(value: LocalDate?) = editWork { it.withDate(value) }
+
+    fun onWorkKmChange(value: String) = editWork { it.withKm(value) }
+
+    fun onWorkHoursChange(value: String) = editWork { it.withHours(value) }
+
+    fun onWorkNotesChange(value: String) = editWork { it.withNotes(value) }
+
+    private fun editWork(change: (WorkFormState) -> WorkFormState) = _state.update { it.withWork(change) }
+
     fun back() {
-        if (!_state.value.busy) _state.update { it.backToForm() }
+        val current = _state.value
+        if (current.busy) return
+        _state.update { if (it.step == ClosureStep.Work) it.backToSummary() else it.backToForm() }
     }
 
     /** Step 1 -> step 2. */
@@ -80,14 +103,36 @@ class ClosureViewModel(
         val current = _state.value
         val preview = current.preview ?: return
         if (current.busy || current.closed) return
+        if (current.createWork) {
+            _state.update { it.openWorkStep(keepPeriodicity, motorcycle.usesHours) }
+            return
+        }
         val values = preview.values
         val input = ClosureInput(values.readingDate, values.kmM, values.hoursS)
         execute { it.withCloseResult(closeMaintenance(maintenanceId, input, keepPeriodicity, current.updateCounter)) }
     }
 
+    /** "Salva e chiudi": closure and work in one write, in a new folder of "Manutenzioni". */
+    fun saveWork() {
+        when (val submission = _state.value.workSubmission(motorcycle.usesHours) ?: return) {
+            is ClosureWorkSubmission.Invalid -> _state.update { it.withWorkErrors(submission.errors) }
+            is ClosureWorkSubmission.Send -> execute {
+                it.withWorkResult(
+                    closeWithWork(
+                        maintenanceId = maintenanceId,
+                        closure = submission.closure,
+                        work = submission.work,
+                        keepPeriodicity = submission.keepPeriodicity,
+                        updateCounter = submission.updateCounter,
+                    ),
+                )
+            }
+        }
+    }
+
     /** Runs a domain call with the busy flag on; [block] returns how the state changes. */
     private fun execute(block: suspend (ClosureFormState) -> ClosureFormState) {
-        _state.update { it.copy(busy = true, failed = false) }
+        _state.update { it.started() }
         viewModelScope.launch {
             try {
                 _state.value = block(_state.value)
@@ -110,6 +155,7 @@ class ClosureViewModel(
                         observeOdometer = container.observeOdometer,
                         checkClosure = container.checkClosure,
                         closeMaintenance = container.closeMaintenance,
+                        closeWithWork = container.closeMaintenanceWithWork,
                     )
                 }
             }
