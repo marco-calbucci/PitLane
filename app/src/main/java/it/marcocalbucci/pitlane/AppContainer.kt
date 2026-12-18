@@ -62,6 +62,7 @@ import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
 import it.marcocalbucci.pitlane.domain.usecase.RenameSection
 import it.marcocalbucci.pitlane.domain.usecase.RestoreWork
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
+import it.marcocalbucci.pitlane.domain.usecase.SearchWorks
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.SetChecklistItemDone
 import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
@@ -150,6 +151,7 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val createWork = CreateWork(checkNewWork, data.workRepository, idGenerator, timeProvider)
     val observeWorkDetail = ObserveWorkDetail(data.folderRepository, data.workRepository)
     val observeArchivedWorks = ObserveArchivedWorks(data.workRepository)
+    val searchWorks = SearchWorks(data.workSearchRepository, data.folderRepository)
     val updateWork = UpdateWork(data.motorcycleRepository, data.workRepository, idGenerator, timeProvider)
     val setWorkStatus = SetWorkStatus(data.workRepository, timeProvider)
     val moveWork = MoveWork(data.workRepository, data.folderRepository, timeProvider)

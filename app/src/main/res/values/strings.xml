@@ -17,6 +17,7 @@
     <string name="cd_open_settings">Apri le impostazioni</string>
     <string name="cd_back">Indietro</string>
     <string name="cd_more_options">Altre opzioni</string>
+    <string name="cd_search_works">Cerca nei lavori</string>
 
     <!-- Azioni -->
     <string name="action_cancel">Annulla</string>
@@ -431,6 +432,20 @@
     <string name="archive_title">Archivio</string>
     <string name="archive_empty_title">Archivio vuoto</string>
     <string name="archive_empty_message">I lavori che archivi compaiono qui. Aprine uno per ripristinarlo o eliminarlo.</string>
+
+    <!-- Lavori: ricerca (6h-6) -->
+    <string name="search_field_hint">Cerca nei lavori</string>
+    <string name="search_clear">Cancella il testo</string>
+    <string name="search_folder_all">Tutte le cartelle</string>
+    <string name="search_folder_chip">Cartella: %1$s</string>
+    <string name="search_folder_title">Scegli la cartella</string>
+    <string name="search_idle_title">Cerca</string>
+    <string name="search_idle_message">Scrivi una o più parole, oppure scegli una cartella o uno stato.</string>
+    <string name="search_no_results_title">Nessun risultato</string>
+    <string name="search_no_results_message">Prova con altre parole o togli qualche filtro.</string>
+    <string name="search_failed_title">Ricerca non riuscita</string>
+    <string name="search_failed_message">Impossibile leggere i lavori. Riprova.</string>
+    <string name="search_result_archived">Archiviato</string>
 
     <!-- Lavori: checklist (6e-1) -->
     <string name="work_checklist_title">Checklist</string>

@@ -25,3 +25,6 @@ import kotlinx.serialization.Serializable
 
 /** Archived works of the active motorcycle (secondary screen, no bottom bar), opened from the menu of "Lavori". */
 @Serializable data object ArchiveRoute
+
+/** Search of the works of the active motorcycle (secondary screen, no bottom bar), opened from the top bar of "Lavori". */
+@Serializable data object SearchRoute

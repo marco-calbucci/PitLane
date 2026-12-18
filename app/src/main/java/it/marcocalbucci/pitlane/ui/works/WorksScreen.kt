@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Folder as FolderIcon
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +55,8 @@ import it.marcocalbucci.pitlane.ui.components.StatusBadge
  * opens it; the system back goes one level up until the root. "+" creates a folder in the root, and
  * offers a work or a folder inside a folder (nothing in the root of the system one); ⋮ renames,
  * moves or deletes a folder, on its row or, for the current one, in the top bar. The ⋮ of the top
- * bar is always there: "Archivio" first, then the folder actions when they apply. A work opens its
+ * bar is always there: "Archivio" first, then the folder actions when they apply. The magnifier
+ * before it opens the search. A work opens its
  * detail. [state] is null while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +75,7 @@ fun WorksScreen(
     onDeleteFolder: (Folder) -> Unit,
     onOpenWork: (String) -> Unit,
     onOpenArchive: () -> Unit,
+    onOpenSearch: () -> Unit,
 ) {
     BackHandler(enabled = state?.canGoUp == true, onBack = onUp)
 
@@ -82,6 +85,12 @@ fun WorksScreen(
                 TopAppBar(
                     title = { MotoTitle(name = motorcycleName, onClick = onOpenSelector) },
                     actions = {
+                        IconButton(onClick = onOpenSearch) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = stringResource(R.string.cd_search_works),
+                            )
+                        }
                         val current = state?.currentFolder
                         // Keyed, so an open menu never carries over to another folder.
                         key(current?.id) {

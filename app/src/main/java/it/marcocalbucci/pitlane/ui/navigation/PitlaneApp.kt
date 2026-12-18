@@ -81,6 +81,8 @@ import it.marcocalbucci.pitlane.ui.works.FolderMoveViewModel
 import it.marcocalbucci.pitlane.ui.works.FolderNameRequest
 import it.marcocalbucci.pitlane.ui.works.FolderNameSheet
 import it.marcocalbucci.pitlane.ui.works.FolderNameViewModel
+import it.marcocalbucci.pitlane.ui.works.SearchScreen
+import it.marcocalbucci.pitlane.ui.works.SearchViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkAttachmentsViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkChecklistViewModel
 import it.marcocalbucci.pitlane.ui.works.WorkDetailScreen
@@ -341,6 +343,8 @@ private fun MainContent(
                     onOpenWork = openWork,
                     // A double tap never stacks two copies of the archive.
                     onOpenArchive = { navController.navigate(ArchiveRoute) { launchSingleTop = true } },
+                    // Same for the search.
+                    onOpenSearch = { navController.navigate(SearchRoute) { launchSingleTop = true } },
                     onOpenCrumb = worksViewModel::openCrumb,
                     onUp = worksViewModel::goUp,
                     onCreateFolder = {
@@ -458,6 +462,33 @@ private fun MainContent(
                         state = archiveState,
                         onBack = { navController.popBackStack() },
                         onOpenWork = openWork,
+                    )
+                }
+            }
+            composable<SearchRoute> {
+                // The motorcycle the search was opened for: if another one becomes active, leave.
+                val openedFor = rememberSaveable { state.active.id }
+                if (openedFor != state.active.id) {
+                    LaunchedEffect(Unit) { navController.popBackStack<SearchRoute>(inclusive = true) }
+                } else {
+                    // Scope: this back stack entry.
+                    val searchViewModel: SearchViewModel = viewModel(
+                        key = "search-$openedFor",
+                        factory = SearchViewModel.factory(container, openedFor),
+                    )
+                    val searchForm by searchViewModel.form.collectAsStateWithLifecycle()
+                    val searchState by searchViewModel.state.collectAsStateWithLifecycle()
+                    val folderOptions by searchViewModel.folderOptions.collectAsStateWithLifecycle()
+                    SearchScreen(
+                        form = searchForm,
+                        state = searchState,
+                        folderOptions = folderOptions,
+                        onBack = { navController.popBackStack() },
+                        onQueryChange = searchViewModel::onQueryChange,
+                        onFolderSelected = searchViewModel::onFolderSelected,
+                        onToggleStatus = searchViewModel::onToggleStatus,
+                        onOpenWork = openWork,
+                        onResume = searchViewModel::refresh,
                     )
                 }
             }
