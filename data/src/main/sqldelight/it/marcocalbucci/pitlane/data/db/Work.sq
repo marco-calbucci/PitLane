@@ -60,6 +60,12 @@ SELECT * FROM work
 WHERE motorcycle_id = :motorcycle_id AND archived_at IS NOT NULL AND deleted_at IS NULL
 ORDER BY archived_at DESC, id DESC;
 
+-- Ricerca (6h-5): tutti i lavori vivi della moto, archiviati inclusi.
+selectSearchableByMotorcycle:
+SELECT * FROM work
+WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
 -- Idempotenti: archiviare due volte non sovrascrive archived_at, ripristinare un non archiviato non scrive.
 archive:
 UPDATE work SET archived_at = :archived_at, updated_at = :now

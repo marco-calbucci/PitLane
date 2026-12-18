@@ -43,6 +43,13 @@ SELECT * FROM work_attribute
 WHERE work_id = :work_id AND deleted_at IS NULL
 ORDER BY position, id;
 
+-- Ricerca (6h-5): attributi vivi di tutti i lavori vivi della moto.
+selectLiveByMotorcycle:
+SELECT a.* FROM work_attribute a
+JOIN work w ON w.id = a.work_id
+WHERE w.motorcycle_id = :motorcycle_id AND w.deleted_at IS NULL AND a.deleted_at IS NULL
+ORDER BY a.work_id, a.position, a.id;
+
 -- Solo righe vive dello stesso lavoro; mai work_id, creazione o eliminazione.
 updateRow:
 UPDATE work_attribute SET name = :name, value_type = :value_type, value_date = :value_date,

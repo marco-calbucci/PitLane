@@ -345,7 +345,7 @@ private fun buildWork(
 
 /** Row mapper for `SELECT * FROM work`; the generated row type is never named here. */
 @Suppress("LongParameterList", "UNUSED_PARAMETER")
-private fun toWork(
+internal fun toWork(
     id: String,
     motorcycleId: String,
     folderId: String,
@@ -363,7 +363,7 @@ private fun toWork(
 
 /** Row mapper for `SELECT * FROM work_attribute`. */
 @Suppress("LongParameterList", "UNUSED_PARAMETER")
-private fun toAttribute(
+internal fun toAttribute(
     id: String,
     workId: String,
     name: String,

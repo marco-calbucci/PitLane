@@ -113,7 +113,7 @@ class SqlDelightChecklistRepository(
 }
 
 @Suppress("LongParameterList", "UNUSED_PARAMETER")
-private fun toChecklistItem(
+internal fun toChecklistItem(
     id: String,
     workId: String,
     text: String,

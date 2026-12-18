@@ -166,7 +166,7 @@ class SqlDelightDisassemblyRepository(
 }
 
 /** A section with one of its steps, or alone if it has none. */
-private data class SectionRow(val section: DisassemblySection, val step: DisassemblyStep?)
+internal data class SectionRow(val section: DisassemblySection, val step: DisassemblyStep?)
 
 /** The rows come ordered by section and step, so grouping keeps both orders. */
 private fun assemble(rows: List<SectionRow>): List<SectionWithSteps> =
@@ -197,7 +197,7 @@ private fun toStep(
 ): DisassemblyStep = DisassemblyStep(id, sectionId, title, notes, position.toInt())
 
 @Suppress("LongParameterList")
-private fun toSectionRow(
+internal fun toSectionRow(
     id: String,
     workId: String,
     title: String,

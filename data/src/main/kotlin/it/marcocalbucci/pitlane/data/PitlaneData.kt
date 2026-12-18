@@ -16,6 +16,7 @@ import it.marcocalbucci.pitlane.data.repository.SqlDelightMaintenanceRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightMotorcycleRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightOdometerRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkRepository
+import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkSearchRepository
 import it.marcocalbucci.pitlane.domain.repository.AttachmentRepository
 import it.marcocalbucci.pitlane.domain.repository.ChecklistRepository
 import it.marcocalbucci.pitlane.domain.repository.DisassemblyRepository
@@ -25,6 +26,7 @@ import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
 import it.marcocalbucci.pitlane.domain.repository.MotorcycleRepository
 import it.marcocalbucci.pitlane.domain.repository.OdometerRepository
 import it.marcocalbucci.pitlane.domain.repository.WorkRepository
+import it.marcocalbucci.pitlane.domain.repository.WorkSearchRepository
 import java.io.File
 
 /**
@@ -50,6 +52,8 @@ class PitlaneData(context: Context) {
     val folderRepository: FolderRepository by lazy { SqlDelightFolderRepository(database) }
 
     val workRepository: WorkRepository by lazy { SqlDelightWorkRepository(database) }
+
+    val workSearchRepository: WorkSearchRepository by lazy { SqlDelightWorkSearchRepository(database) }
 
     val checklistRepository: ChecklistRepository by lazy { SqlDelightChecklistRepository(database) }
 

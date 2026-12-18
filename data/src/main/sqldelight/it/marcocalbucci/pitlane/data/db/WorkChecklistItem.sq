@@ -32,6 +32,13 @@ SELECT * FROM work_checklist_item
 WHERE work_id = :work_id AND deleted_at IS NULL
 ORDER BY position, id;
 
+-- Ricerca (6h-5): voci vive di tutti i lavori vivi della moto.
+selectLiveByMotorcycle:
+SELECT i.* FROM work_checklist_item i
+JOIN work w ON w.id = i.work_id
+WHERE w.motorcycle_id = :motorcycle_id AND w.deleted_at IS NULL AND i.deleted_at IS NULL
+ORDER BY i.work_id, i.position, i.id;
+
 setDone:
 UPDATE work_checklist_item SET is_done = :is_done, updated_at = :now WHERE id = :id AND deleted_at IS NULL;
 
