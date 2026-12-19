@@ -38,6 +38,7 @@ import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
 import it.marcocalbucci.pitlane.domain.usecase.DeleteStep
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
+import it.marcocalbucci.pitlane.domain.usecase.FinishRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.MoveChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
 import it.marcocalbucci.pitlane.domain.usecase.MoveSection
@@ -199,4 +200,12 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val thumbnailLoader = ThumbnailLoader(data.attachmentFileStore)
     val fullPhotoLoader = FullPhotoLoader(data.attachmentFileStore)
     val videoOpener = VideoOpener(appContext, data.attachmentFileStore)
+
+    /** Only the wiring needed to compile (7i-0): the screens and the GPS service come in later steps. */
+    val finishRideRecording = FinishRideRecording(
+        data.motorcycleRepository,
+        data.rideRepository,
+        data.odometerRepository,
+        timeProvider,
+    )
 }
