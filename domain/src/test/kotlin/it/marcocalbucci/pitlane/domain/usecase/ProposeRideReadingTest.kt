@@ -1,5 +1,6 @@
 package it.marcocalbucci.pitlane.domain.usecase
 
+import it.marcocalbucci.pitlane.domain.model.CurrentReadings
 import it.marcocalbucci.pitlane.domain.model.OdometerReading
 import it.marcocalbucci.pitlane.domain.model.ReadingInput
 import it.marcocalbucci.pitlane.domain.model.ReadingSource
@@ -139,6 +140,32 @@ class ProposeRideReadingTest {
         assertEquals(5_012_500L, proposed.reading.kmM)
         assertEquals(TODAY.minusDays(1), proposed.reading.readingDate)
         assertEquals(setOf(RideReadingAction.Add, RideReadingAction.Cancel), proposed.actions)
+    }
+
+    @Test
+    fun sameDateWithSeveralReadingsUsesTheCurrentOneAsBase() {
+        // Two readings on the same day: the later created one is the current one in the official order.
+        val day = TODAY.minusDays(1)
+        val history = listOf(
+            reading("first", day, 5_000_000L, createdAt = OLD),
+            reading("second", day, 5_100_000L, createdAt = OLD.plusSeconds(60)),
+        )
+
+        val proposed = propose(input(rideDate = day, history = history)) as RideReadingProposal.Proposed
+
+        assertEquals(5_112_500L, proposed.reading.kmM)
+    }
+
+    @Test
+    fun proposedReadingOnTheSameDateBecomesTheCurrentOneWithoutReplacingAnything() {
+        val history = listOf(reading("last", TODAY, 5_000_000L))
+
+        val proposed = propose(input(history = history)) as RideReadingProposal.Proposed
+
+        // Added next to the existing one (no overwrite): both stay, the new one is the current km.
+        val merged = history + proposed.reading
+        assertEquals(proposed.reading, CurrentReadings.from(merged).km)
+        assertEquals(2, merged.size)
     }
 
     @Test

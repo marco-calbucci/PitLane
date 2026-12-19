@@ -1,11 +1,13 @@
 package it.marcocalbucci.pitlane.domain.usecase
 
+import it.marcocalbucci.pitlane.domain.model.OdometerReading
 import it.marcocalbucci.pitlane.domain.model.RecordingRide
 import it.marcocalbucci.pitlane.domain.model.RideOdometerOutcome
 import it.marcocalbucci.pitlane.domain.model.RidePoint
 import it.marcocalbucci.pitlane.domain.model.SavedRide
 import it.marcocalbucci.pitlane.domain.repository.FavoriteRouteRepository
 import it.marcocalbucci.pitlane.domain.repository.MotorcycleRepository
+import it.marcocalbucci.pitlane.domain.repository.OdometerRepository
 import it.marcocalbucci.pitlane.domain.repository.RideFolderRepository
 import it.marcocalbucci.pitlane.domain.repository.RideRepository
 import it.marcocalbucci.pitlane.domain.rules.RideSummaryCalculator
@@ -151,35 +153,77 @@ sealed interface FinishRideResult {
 
     data object EndedBeforeStart : FinishRideResult
 
-    /** The database refused the write because the situation changed meanwhile; nothing was written. */
+    /**
+     * The reading accepted by the user no longer matches the proposal recomputed before the write
+     * (different id, km or date, or no proposal any more). Nothing was written; [proposal] is the new
+     * one, to show again.
+     */
+    data class ReadingChanged(val proposal: RideReadingProposal) : FinishRideResult
+
+    /**
+     * The database refused the write because the situation changed meanwhile, or the points of the
+     * ride changed after the summary was calculated; nothing was written.
+     */
     data object Rejected : FinishRideResult
 }
 
 /**
  * Turns the recording ride into a saved one. The summary comes from [RideSummaryCalculator] over
- * every stored point. The odometer outcome is always [RideOdometerOutcome.Off] for now.
- * [RideEnd.AtLastPoint] ends the ride at `startedAt` plus the `tMs` of its last point.
+ * every stored point. [RideEnd.AtLastPoint] ends the ride at `startedAt` plus the `tMs` of its last point.
+ *
+ * Odometer: a reading is created only if [acceptedReading] is given and the proposal recomputed here,
+ * right before the write, still has the same id, km and date ([FinishRideResult.ReadingChanged]
+ * otherwise, writing nothing). Without [acceptedReading] (the user chose Cancel, or the odometer
+ * switch of the ride is off) the outcome is an explicit [RideOdometerOutcome.Off]. The proposal to
+ * show beforehand comes from [PrepareRideFinish]. There is no overwrite of a reading date.
+ *
+ * Just before the write the number of stored points is read again and must equal the one of the
+ * summary, otherwise [FinishRideResult.Rejected]. This is a consistency check, not a lock: closing
+ * the GPS service before saving is up to `:app`.
  */
 class FinishRideRecording(
     private val motorcycles: MotorcycleRepository,
     private val rides: RideRepository,
+    private val odometer: OdometerRepository,
     private val time: TimeProvider,
 ) {
-    suspend operator fun invoke(rideId: String, end: RideEnd): FinishRideResult {
-        val ride = rides.find(rideId) as? RecordingRide ?: return FinishRideResult.NotRecording
-        motorcycles.find(ride.motorcycleId) ?: return FinishRideResult.MotorcycleNotFound
-        val points = rides.listPoints(rideId)
-        if (points.isEmpty()) return FinishRideResult.NoPoints
+    suspend operator fun invoke(
+        rideId: String,
+        end: RideEnd,
+        acceptedReading: OdometerReading? = null,
+    ): FinishRideResult {
         val now = time.now()
-        val endedAt = when (end) {
-            RideEnd.Now -> now
-            RideEnd.AtLastPoint -> ride.instantOf(points.last())
+        val ready = when (
+            val prepared = evaluateRideFinish(
+                motorcycles,
+                rides,
+                odometer,
+                rideId,
+                end,
+                now,
+                time.today(),
+            ) { acceptedReading?.id.orEmpty() }
+        ) {
+            is PrepareRideFinishResult.Ready -> prepared
+            PrepareRideFinishResult.NotRecording -> return FinishRideResult.NotRecording
+            PrepareRideFinishResult.MotorcycleNotFound -> return FinishRideResult.MotorcycleNotFound
+            PrepareRideFinishResult.NoPoints -> return FinishRideResult.NoPoints
+            PrepareRideFinishResult.EndedBeforeStart -> return FinishRideResult.EndedBeforeStart
         }
-        if (endedAt < ride.startedAt) return FinishRideResult.EndedBeforeStart
-        val summary = RideSummaryCalculator.calculate(points)
-        if (!rides.finishRecording(rideId, endedAt, summary, RideOdometerOutcome.Off, now)) {
+        val outcome: RideOdometerOutcome = if (acceptedReading == null) {
+            RideOdometerOutcome.Off
+        } else {
+            val proposed = ready.proposal as? RideReadingProposal.Proposed
+            if (proposed == null || !proposed.reading.sameAs(acceptedReading)) {
+                return FinishRideResult.ReadingChanged(ready.proposal)
+            }
+            proposed.toOutcome()
+        }
+        if (rides.countPoints(rideId) != ready.summary.pointCount) return FinishRideResult.Rejected
+        if (!rides.finishRecording(rideId, ready.endedAt, ready.summary, outcome, now)) {
             return FinishRideResult.Rejected
         }
+        val ride = ready.ride
         return FinishRideResult.Saved(
             SavedRide(
                 id = ride.id,
@@ -190,11 +234,15 @@ class FinishRideRecording(
                 rideDate = ride.rideDate,
                 updateOdometer = ride.updateOdometer,
                 createdAt = ride.createdAt,
-                endedAt = endedAt,
-                summary = summary,
-                odometerReadingId = null,
+                endedAt = ready.endedAt,
+                summary = ready.summary,
+                odometerReadingId = (outcome as? RideOdometerOutcome.Reading)?.reading?.id,
                 notes = null,
             ),
         )
     }
 }
+
+/** Same reading for the purposes of [FinishRideRecording]: id, km and date. */
+private fun OdometerReading.sameAs(other: OdometerReading): Boolean =
+    id == other.id && kmM == other.kmM && readingDate == other.readingDate

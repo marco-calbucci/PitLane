@@ -111,10 +111,14 @@ fun testRidePoints(count: Int, firstSeq: Int = 0): List<RidePoint> =
  * conditional writes return false, writing nothing, when [rejectWrites] is set or the ride is not in
  * the right state. [writes] has one entry per applied write, like "start:ride-1"; [outcomes] keeps the
  * odometer outcome of every finished ride. A logically deleted ride is simply removed.
+ * When [odometer] is given, finishing a ride with a reading inserts it there, with `created_at` = now
+ * like the real repository. [afterListPoints] runs right after [listPoints] has read the points: a test
+ * uses it to simulate points arriving between the reading and the write.
  */
 class FakeRideRepository(
     initial: List<Ride> = emptyList(),
     initialPoints: Map<String, List<RidePoint>> = emptyMap(),
+    private val odometer: FakeOdometerRepository? = null,
 ) : RideRepository {
     private val rides = MutableStateFlow(initial)
     private val pointsByRide: MutableMap<String, MutableList<RidePoint>> =
@@ -130,6 +134,8 @@ class FakeRideRepository(
     val outcomes = mutableListOf<RideOdometerOutcome>()
 
     var rejectWrites = false
+
+    var afterListPoints: (suspend (String) -> Unit)? = null
 
     fun pointsOf(rideId: String): List<RidePoint> = pointsByRide[rideId].orEmpty()
 
@@ -161,7 +167,11 @@ class FakeRideRepository(
             .sortedWith(compareBy<SavedRide> { it.startedAt }.thenBy { it.id })
             .firstOrNull()
 
-    override suspend fun listPoints(rideId: String): List<RidePoint> = pointsOf(rideId).sortedBy { it.seq }
+    override suspend fun listPoints(rideId: String): List<RidePoint> {
+        val result = pointsOf(rideId).sortedBy { it.seq }
+        afterListPoints?.invoke(rideId)
+        return result
+    }
 
     override suspend fun countPoints(rideId: String): Int = pointsOf(rideId).size
 
@@ -205,6 +215,7 @@ class FakeRideRepository(
         }
         writes.add("finish:$rideId")
         outcomes.add(outcome)
+        if (outcome is RideOdometerOutcome.Reading) odometer?.insert(outcome.reading.copy(createdAt = now))
         val finished = SavedRide(
             id = ride.id,
             motorcycleId = ride.motorcycleId,
