@@ -26,6 +26,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?);
 selectById:
 SELECT * FROM ride_folder WHERE id = :id;
 
+-- Solo righe vive: il dominio vuole null per una cartella eliminata.
+selectLiveById:
+SELECT * FROM ride_folder WHERE id = :id AND deleted_at IS NULL;
+
 selectByMotorcycle:
 SELECT * FROM ride_folder
 WHERE motorcycle_id = :motorcycle_id AND deleted_at IS NULL

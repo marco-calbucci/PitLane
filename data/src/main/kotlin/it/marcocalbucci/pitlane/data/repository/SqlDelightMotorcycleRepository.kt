@@ -94,8 +94,9 @@ class SqlDelightMotorcycleRepository(
     /**
      * Logical deletion of the motorcycle and of every child, in one transaction. Does nothing if the
      * motorcycle does not exist or is already deleted. Attachment files stay on disk until the purge.
-     * Global `favorite_route` rows are not touched; a ride still in `recording` is not touched either
-     * (it is never deleted logically: the rides step decides what to do with it).
+     * Global `favorite_route` rows are not touched. A ride still in `recording` is discarded
+     * physically (`ride_point` first, then `ride`), never deleted logically: the saved rides are
+     * deleted logically with the same timestamp as the motorcycle.
      */
     override suspend fun softDeleteCascade(id: String, now: Instant) {
         withContext(ioContext) {
@@ -113,6 +114,8 @@ class SqlDelightMotorcycleRepository(
                 database.maintenanceQueries.softDeleteByMotorcycle(timestamp, id)
                 database.odometerReadingQueries.softDeleteByMotorcycle(timestamp, id)
                 database.folderQueries.softDeleteByMotorcycle(timestamp, id)
+                database.ridePointQueries.deleteOfRecordingByMotorcycle(id)
+                database.rideQueries.deleteRecordingByMotorcycle(id)
                 database.rideQueries.softDeleteByMotorcycle(timestamp, id)
                 database.rideFolderQueries.softDeleteByMotorcycle(timestamp, id)
                 queries.softDelete(timestamp, id)

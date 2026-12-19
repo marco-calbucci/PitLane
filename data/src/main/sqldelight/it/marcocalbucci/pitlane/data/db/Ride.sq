@@ -127,3 +127,34 @@ SELECT count(*) FROM ride;
 
 countSaved:
 SELECT count(*) FROM ride WHERE status = 'saved' AND deleted_at IS NULL;
+
+-- Solo righe vive: un giro 'recording' non ha mai deleted_at, quindi e' sempre incluso.
+selectLiveById:
+SELECT * FROM ride WHERE id = :id AND deleted_at IS NULL;
+
+selectSavedByFavorite:
+SELECT * FROM ride
+WHERE favorite_route_id = :favorite_route_id AND status = 'saved' AND deleted_at IS NULL
+ORDER BY started_at DESC, id DESC;
+
+-- Contenuto di una cartella: giri salvati vivi piu' l'eventuale giro in corso.
+countLiveByFolder:
+SELECT count(*) FROM ride WHERE ride_folder_id = :ride_folder_id AND deleted_at IS NULL;
+
+-- Da eseguire subito dopo markSaved, nella stessa transazione, dopo l'inserimento della lettura.
+setOdometerReading:
+UPDATE ride SET odometer_reading_id = :odometer_reading_id, updated_at = :now
+WHERE id = :id AND status = 'saved' AND deleted_at IS NULL;
+
+updateNotes:
+UPDATE ride SET notes = :notes, updated_at = :now
+WHERE id = :id AND status = 'saved' AND deleted_at IS NULL;
+
+moveToFolder:
+UPDATE ride SET ride_folder_id = :ride_folder_id, updated_at = :now
+WHERE id = :id AND status = 'saved' AND deleted_at IS NULL;
+
+-- Cascata di eliminazione di una moto: il giro in corso si scarta fisicamente (prima i suoi punti,
+-- ride_point.deleteOfRecordingByMotorcycle).
+deleteRecordingByMotorcycle:
+DELETE FROM ride WHERE motorcycle_id = :motorcycle_id AND status = 'recording';

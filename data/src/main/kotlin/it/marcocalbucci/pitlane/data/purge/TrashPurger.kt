@@ -28,8 +28,10 @@ data class PurgeResult(
  * missing file counts as deleted). A parent with any child left is kept, so nothing is ever removed
  * from under a row that stays.
  *
- * `ride`, `ride_point` and `favorite_route` are not purged yet (no GPS): what a ride references
- * (its motorcycle, folder and reading) is kept.
+ * Rides: `ride_point` first, then `ride`, before readings, ride folders, favorite routes and
+ * motorcycles, so a purged ride frees what it referenced. What a ride that stays references (its
+ * motorcycle, folder, favorite route and reading) is kept. A ride in `recording` has no
+ * `deleted_at` and is never purged.
  */
 class TrashPurger internal constructor(
     private val database: PitlaneDatabase,
@@ -68,8 +70,11 @@ class TrashPurger internal constructor(
         queries.deleteMaintenanceDues(cutoff)
         queries.deleteMaintenanceHistory(cutoff)
         queries.deleteMaintenances(cutoff)
+        queries.deleteRidePoints(cutoff)
+        queries.deleteRides(cutoff)
         queries.deleteOdometerReadings(cutoff)
         queries.deleteRideFolders(cutoff)
+        queries.deleteFavoriteRoutes(cutoff)
         queries.deleteLiveRideFoldersOfPurgedMotorcycles(cutoff)
         queries.deleteMotorcycles(cutoff)
     }

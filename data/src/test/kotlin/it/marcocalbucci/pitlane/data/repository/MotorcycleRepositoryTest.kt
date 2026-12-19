@@ -195,6 +195,44 @@ class MotorcycleRepositoryTest {
     }
 
     @Test
+    fun softDeleteCascadeDiscardsTheRecordingRideAndItsPointsOfThatMotorcycleOnly() = runBlocking {
+        repo.createWithSystemFolders(newMotorcycle(id = "m1"))
+        repo.createWithSystemFolders(newMotorcycle(id = "m2"))
+        t.execAll(
+            Fx.recordingRide(id = "'rec1'", motorcycleId = "'m1'", rideFolderId = "'m1-fr'"),
+            Fx.ridePoint(rideId = "'rec1'", seq = "0"),
+            Fx.ridePoint(rideId = "'rec1'", seq = "1"),
+            Fx.ride(id = "'saved1'", motorcycleId = "'m1'", rideFolderId = "'m1-fr'"),
+            Fx.ridePoint(rideId = "'saved1'", seq = "0"),
+            Fx.ride(id = "'saved2'", motorcycleId = "'m2'", rideFolderId = "'m2-fr'"),
+        )
+
+        repo.softDeleteCascade("m1", later)
+
+        assertEquals(0L, count("SELECT count(*) FROM ride WHERE id = 'rec1'"))
+        assertEquals(0L, count("SELECT count(*) FROM ride_point WHERE ride_id = 'rec1'"))
+        // The saved ride is deleted logically, with the same timestamp, and keeps its points.
+        assertEquals("2026-12-02T08:00:00.250Z", t.scalarText("SELECT deleted_at FROM ride WHERE id = 'saved1'"))
+        assertEquals(1L, count("SELECT count(*) FROM ride_point WHERE ride_id = 'saved1'"))
+        assertEquals(1L, count("SELECT count(*) FROM ride WHERE id = 'saved2' AND deleted_at IS NULL"))
+    }
+
+    @Test
+    fun softDeleteCascadeLeavesTheRecordingRideOfAnotherMotorcycle() = runBlocking {
+        repo.createWithSystemFolders(newMotorcycle(id = "m1"))
+        repo.createWithSystemFolders(newMotorcycle(id = "m2"))
+        t.execAll(
+            Fx.recordingRide(id = "'rec1'", motorcycleId = "'m1'", rideFolderId = "'m1-fr'"),
+            Fx.ridePoint(rideId = "'rec1'", seq = "0"),
+        )
+
+        repo.softDeleteCascade("m2", later)
+
+        assertEquals(1L, count("SELECT count(*) FROM ride WHERE id = 'rec1' AND status = 'recording'"))
+        assertEquals(1L, count("SELECT count(*) FROM ride_point WHERE ride_id = 'rec1'"))
+    }
+
+    @Test
     fun softDeleteCascadeOnAnAlreadyDeletedOrMissingMotorcycleChangesNothing() = runBlocking {
         repo.createWithSystemFolders(newMotorcycle(id = "m1"))
         repo.softDeleteCascade("m1", later)

@@ -67,7 +67,21 @@ WHERE deleted_at < :cutoff
   AND id NOT IN (SELECT maintenance_id FROM maintenance_due)
   AND id NOT IN (SELECT maintenance_id FROM maintenance_history);
 
--- I giri non sono ancora purgati: cio' che referenziano resta.
+-- Punti dei giri scaduti: da eseguire prima di deleteRides. Il giro 'recording' non ha mai
+-- deleted_at, quindi non viene mai purgato.
+deleteRidePoints:
+DELETE FROM ride_point
+WHERE ride_id IN (SELECT id FROM ride WHERE deleted_at < :cutoff);
+
+-- Nessuna tabella referenzia ride tranne ride_point. Da eseguire prima di letture, cartelle dei giri,
+-- preferiti e moto: cio' che un giro ancora presente referenzia resta.
+deleteRides:
+DELETE FROM ride
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT ride_id FROM ride_point);
+
+-- Le letture create da un giro scaduto si purgano solo se scadute anch'esse; una lettura ancora
+-- referenziata da un giro presente resta.
 deleteOdometerReadings:
 DELETE FROM odometer_reading
 WHERE deleted_at < :cutoff
@@ -77,6 +91,13 @@ deleteRideFolders:
 DELETE FROM ride_folder
 WHERE deleted_at < :cutoff
   AND id NOT IN (SELECT ride_folder_id FROM ride);
+
+-- Preferiti globali: restano finche' un giro li referenzia. IS NOT NULL e' indispensabile: un NOT IN
+-- su un elenco con NULL non cancellerebbe mai nulla.
+deleteFavoriteRoutes:
+DELETE FROM favorite_route
+WHERE deleted_at < :cutoff
+  AND id NOT IN (SELECT favorite_route_id FROM ride WHERE favorite_route_id IS NOT NULL);
 
 -- Cartelle dei giri mai eliminate logicamente, di una moto che sta per essere purgata.
 deleteLiveRideFoldersOfPurgedMotorcycles:

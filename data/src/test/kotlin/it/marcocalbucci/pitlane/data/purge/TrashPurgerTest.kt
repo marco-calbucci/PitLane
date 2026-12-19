@@ -309,6 +309,102 @@ class TrashPurgerTest {
         assertEquals(listOf("live.jpg"), filesOnDisk())
     }
 
+    @Test
+    fun aPurgedRideTakesItsPointsAndItsExpiredReading() {
+        db.execAll(
+            Fx.motorcycle(),
+            Fx.rideFolder(),
+            Fx.odometer(source = "'gps'"),
+            Fx.ride(odometerReadingId = "'o1'"),
+            Fx.ridePoint(seq = "0"),
+            Fx.ridePoint(seq = "1"),
+        )
+        delete("ride", "r1")
+        delete("odometer_reading", "o1")
+
+        purge()
+
+        assertEquals(0L, rows("ride_point"))
+        assertEquals(0L, rows("ride"))
+        assertEquals(0L, rows("odometer_reading"))
+        assertTrue(exists("motorcycle", "m1"))
+        assertTrue(exists("ride_folder", "rf1"))
+    }
+
+    @Test
+    fun theLiveReadingOfAPurgedRideStays() {
+        db.execAll(
+            Fx.motorcycle(),
+            Fx.rideFolder(),
+            Fx.odometer(source = "'gps'"),
+            Fx.ride(odometerReadingId = "'o1'"),
+        )
+        delete("ride", "r1")
+
+        purge()
+
+        assertEquals(0L, rows("ride"))
+        assertTrue(exists("odometer_reading", "o1"))
+    }
+
+    @Test
+    fun aRideDeletedExactlyAtTheLimitKeepsItsPoints() {
+        db.execAll(Fx.motorcycle(), Fx.rideFolder(), Fx.ride(), Fx.ridePoint())
+        delete("ride", "r1", AT_LIMIT)
+
+        purge()
+
+        assertTrue(exists("ride", "r1"))
+        assertEquals(1L, rows("ride_point"))
+    }
+
+    @Test
+    fun theRecordingRideIsNeverPurged() {
+        db.execAll(Fx.motorcycle(), Fx.rideFolder(), Fx.recordingRide(), Fx.ridePoint())
+        delete("motorcycle", "m1")
+        delete("ride_folder", "rf1")
+
+        purge()
+
+        assertTrue(exists("ride", "r1"))
+        assertEquals(1L, rows("ride_point"))
+        assertTrue(exists("ride_folder", "rf1"))
+        assertTrue(exists("motorcycle", "m1"))
+    }
+
+    @Test
+    fun aFavoriteStaysWhileARideReferencesItAndIsPurgedOtherwise() {
+        db.execAll(
+            Fx.motorcycle(),
+            Fx.rideFolder(),
+            Fx.favorite(id = "'used'"),
+            Fx.favorite(id = "'unused'"),
+            Fx.ride(id = "'r1'", favoriteRouteId = "'used'"),
+            // A ride without favorite makes the subquery contain a NULL, which must not block the purge.
+            Fx.ride(id = "'r2'"),
+        )
+        delete("favorite_route", "used")
+        delete("favorite_route", "unused")
+
+        purge()
+
+        assertTrue(exists("favorite_route", "used"))
+        assertTrue(!exists("favorite_route", "unused"))
+    }
+
+    @Test
+    fun aPurgedMotorcycleGoesTogetherWithItsRidesAndRideFolders() {
+        db.execAll(Fx.motorcycle(), Fx.rideFolder(), Fx.ride(), Fx.ridePoint())
+        delete("motorcycle", "m1")
+        delete("ride_folder", "rf1")
+        delete("ride", "r1")
+
+        val result = purge()
+
+        assertEquals(PurgeResult(emptyList(), 0), result)
+        listOf("ride_point", "ride", "ride_folder", "motorcycle").forEach { assertEquals(it, 0L, rows(it)) }
+    }
+
     private companion object {
         /** `now` minus 30 days is `2026-12-01T12:00:00.000Z`. */
         const val EXPIRED = "'2026-11-01T10:00:00.000Z'"
@@ -327,7 +423,10 @@ class TrashPurgerTest {
             "maintenance_history",
             "maintenance",
             "odometer_reading",
+            "ride_point",
+            "ride",
             "ride_folder",
+            "favorite_route",
             "motorcycle",
         )
     }

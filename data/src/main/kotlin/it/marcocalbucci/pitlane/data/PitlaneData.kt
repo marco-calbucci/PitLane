@@ -11,20 +11,26 @@ import it.marcocalbucci.pitlane.data.purge.TrashPurger
 import it.marcocalbucci.pitlane.data.repository.SqlDelightAttachmentRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightChecklistRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightDisassemblyRepository
+import it.marcocalbucci.pitlane.data.repository.SqlDelightFavoriteRouteRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightFolderRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightMaintenanceRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightMotorcycleRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightOdometerRepository
+import it.marcocalbucci.pitlane.data.repository.SqlDelightRideFolderRepository
+import it.marcocalbucci.pitlane.data.repository.SqlDelightRideRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkSearchRepository
 import it.marcocalbucci.pitlane.domain.repository.AttachmentRepository
 import it.marcocalbucci.pitlane.domain.repository.ChecklistRepository
 import it.marcocalbucci.pitlane.domain.repository.DisassemblyRepository
+import it.marcocalbucci.pitlane.domain.repository.FavoriteRouteRepository
 import it.marcocalbucci.pitlane.domain.repository.FolderRepository
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
 import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
 import it.marcocalbucci.pitlane.domain.repository.MotorcycleRepository
 import it.marcocalbucci.pitlane.domain.repository.OdometerRepository
+import it.marcocalbucci.pitlane.domain.repository.RideFolderRepository
+import it.marcocalbucci.pitlane.domain.repository.RideRepository
 import it.marcocalbucci.pitlane.domain.repository.WorkRepository
 import it.marcocalbucci.pitlane.domain.repository.WorkSearchRepository
 import java.io.File
@@ -60,6 +66,12 @@ class PitlaneData(context: Context) {
     val disassemblyRepository: DisassemblyRepository by lazy { SqlDelightDisassemblyRepository(database) }
 
     val attachmentRepository: AttachmentRepository by lazy { SqlDelightAttachmentRepository(database) }
+
+    val rideRepository: RideRepository by lazy { SqlDelightRideRepository(database) }
+
+    val rideFolderRepository: RideFolderRepository by lazy { SqlDelightRideFolderRepository(database) }
+
+    val favoriteRouteRepository: FavoriteRouteRepository by lazy { SqlDelightFavoriteRouteRepository(database) }
 
     /** Files of the attachments in `filesDir/attachments`. */
     val attachmentFileStore: AttachmentFileStore by lazy {

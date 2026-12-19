@@ -34,3 +34,11 @@ SELECT count(*) FROM ride_point WHERE ride_id = :ride_id;
 
 deleteByRide:
 DELETE FROM ride_point WHERE ride_id = :ride_id;
+
+selectLastByRide:
+SELECT * FROM ride_point WHERE ride_id = :ride_id ORDER BY seq DESC LIMIT 1;
+
+-- Cascata di eliminazione di una moto: da eseguire prima di ride.deleteRecordingByMotorcycle.
+deleteOfRecordingByMotorcycle:
+DELETE FROM ride_point
+WHERE ride_id IN (SELECT id FROM ride WHERE motorcycle_id = :motorcycle_id AND status = 'recording');

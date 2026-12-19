@@ -19,6 +19,10 @@ VALUES (?, ?, ?, ?, ?);
 selectById:
 SELECT * FROM favorite_route WHERE id = :id;
 
+-- Solo righe vive: il dominio vuole null per un preferito eliminato.
+selectLiveById:
+SELECT * FROM favorite_route WHERE id = :id AND deleted_at IS NULL;
+
 selectActive:
 SELECT * FROM favorite_route WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE, id;
 
