@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane
 
 import android.content.Context
+import android.os.SystemClock
 import it.marcocalbucci.pitlane.attachments.AttachmentImporter
 import it.marcocalbucci.pitlane.attachments.CameraCapture
 import it.marcocalbucci.pitlane.attachments.FullPhotoLoader
@@ -18,6 +19,7 @@ import it.marcocalbucci.pitlane.domain.usecase.AddAttachment
 import it.marcocalbucci.pitlane.domain.usecase.AddChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.AddSection
 import it.marcocalbucci.pitlane.domain.usecase.AddStep
+import it.marcocalbucci.pitlane.domain.usecase.AppendRidePoints
 import it.marcocalbucci.pitlane.domain.usecase.ArchiveWork
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
@@ -72,6 +74,9 @@ import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateStep
 import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
+import it.marcocalbucci.pitlane.gps.AndroidGpsServiceLauncher
+import it.marcocalbucci.pitlane.gps.RidePointWriter
+import it.marcocalbucci.pitlane.gps.RideRecordingController
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -207,5 +212,17 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
         data.rideRepository,
         data.odometerRepository,
         timeProvider,
+    )
+
+    private val appendRidePoints = AppendRidePoints(data.rideRepository)
+
+    /**
+     * The GPS recording (7i): the only writer of the points of the ride in progress. No other ride use
+     * case is wired yet (7k). Call `rideRecordingController.stopAndFlush()` before `finishRideRecording`.
+     */
+    val rideRecordingController = RideRecordingController(
+        writer = RidePointWriter { rideId, points -> appendRidePoints(rideId, points) },
+        launcher = AndroidGpsServiceLauncher(appContext),
+        elapsedRealtimeMs = SystemClock::elapsedRealtime,
     )
 }

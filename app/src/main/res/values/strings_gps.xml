@@ -1,0 +1,6 @@
+<resources>
+    <!-- Notifica del servizio GPS (7i) -->
+    <string name="ride_notification_channel_name">Registrazione giri</string>
+    <string name="ride_notification_title">Registrazione del giro in corso</string>
+    <string name="ride_notification_text">Tocca per tornare a PitLane</string>
+</resources>
