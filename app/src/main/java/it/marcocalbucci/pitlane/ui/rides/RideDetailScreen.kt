@@ -37,12 +37,14 @@ import java.util.Locale
 
 /**
  * Detail of a saved ride (secondary screen: back arrow, no bottom bar): the summary, the folder, the
- * favorite and the notes (each with its change button) and the deletion. The map comes in 7n.
+ * favorite and the notes (each with its change button) and the deletion. The map of the track (7n)
+ * is the first block.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideDetailScreen(
     state: RideDetailUiState,
+    map: RideMapUiState,
     onBack: () -> Unit,
     onEditNotes: () -> Unit,
     onChangeFolder: () -> Unit,
@@ -82,6 +84,7 @@ fun RideDetailScreen(
 
                 is RideDetailUiState.Content -> DetailContent(
                     state = state,
+                    map = map,
                     onEditNotes = onEditNotes,
                     onChangeFolder = onChangeFolder,
                     onChangeFavorite = onChangeFavorite,
@@ -95,6 +98,7 @@ fun RideDetailScreen(
 @Composable
 private fun DetailContent(
     state: RideDetailUiState.Content,
+    map: RideMapUiState,
     onEditNotes: () -> Unit,
     onChangeFolder: () -> Unit,
     onChangeFavorite: () -> Unit,
@@ -108,6 +112,7 @@ private fun DetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        RideMap(state = map)
         SummaryRows(ride)
         if (ride.odometerReadingId != null) {
             Text(

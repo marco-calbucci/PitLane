@@ -898,6 +898,7 @@ private fun MainContent(
                         factory = RideDetailViewModel.factory(container, openedFor, route.id),
                     )
                     val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                    val mapState by detailViewModel.map.collectAsStateWithLifecycle()
                     val content = detailState as? RideDetailUiState.Content
                     // Open panels (null = closed), each with a new token at every opening.
                     var notesKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -906,6 +907,7 @@ private fun MainContent(
                     var deleteRequest by rememberSaveable { mutableStateOf<RideDeleteRequest?>(null) }
                     RideDetailScreen(
                         state = detailState,
+                        map = mapState,
                         onBack = { navController.popBackStack() },
                         onEditNotes = { notesKey = UUID.randomUUID().toString() },
                         onChangeFolder = {

@@ -12,6 +12,7 @@ import it.marcocalbucci.pitlane.data.purge.PurgeResult
 import it.marcocalbucci.pitlane.domain.model.FavoriteRoute
 import it.marcocalbucci.pitlane.domain.model.RecordingRide
 import it.marcocalbucci.pitlane.domain.model.RideFolder
+import it.marcocalbucci.pitlane.domain.model.RidePoint
 import it.marcocalbucci.pitlane.domain.model.SavedRide
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
@@ -308,6 +309,9 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     /** Reference ride of a favorite (derived: first saved ride by start, then id), or null. */
     suspend fun findReferenceRide(favoriteRouteId: String): SavedRide? =
         data.rideRepository.findReferenceRide(favoriteRouteId)
+
+    /** Every GPS point of a ride, ordered by `seq` (7n): read-only, for the map of the ride detail. */
+    suspend fun listRidePoints(rideId: String): List<RidePoint> = data.rideRepository.listPoints(rideId)
 
     val createRideFolder = CreateRideFolder(data.motorcycleRepository, data.rideFolderRepository, idGenerator, timeProvider)
     val renameRideFolder = RenameRideFolder(data.rideFolderRepository, timeProvider)

@@ -7,6 +7,9 @@
         android:name="android.permission.CAMERA"
         tools:node="remove" />
 
+    <!-- Ride map (7n): OpenStreetMap tiles over HTTPS; nothing else uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- GPS rides (7i): foreground only, no background location. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

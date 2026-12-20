@@ -2,6 +2,7 @@ package it.marcocalbucci.pitlane
 
 import android.app.Application
 import android.util.Log
+import it.marcocalbucci.pitlane.ui.rides.configureRideMapRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,8 @@ class PitlaneApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this, applicationScope)
+        // Map engine settings (7n): once, before any map is shown.
+        configureRideMapRuntime(container.appVersionName)
         applicationScope.launch { startupPurge.run() }
     }
 
