@@ -40,12 +40,13 @@ private const val CASING_RGB = 0xFFFFFF
 
 /**
  * Configures the map engine for the whole app. Call once, in `Application.onCreate`, before the first
- * map: the settings cannot change afterwards. [appVersionName] goes in the User-Agent of every tile
- * request; the tile cache has a fixed ceiling ([RideMapLogic.CACHE_BYTES]).
+ * map: the settings cannot change afterwards. The tile cache has a fixed ceiling
+ * ([RideMapLogic.CACHE_BYTES]). The User-Agent is not set here: on Android the map engine already
+ * sends one that names the app package and version. [appVersionName] is kept for the call site.
  */
+@Suppress("UNUSED_PARAMETER")
 fun configureRideMapRuntime(appVersionName: String) {
     DefaultMapRuntime.configure {
-        userAgent = RideMapLogic.userAgent(appVersionName)
         maximumCacheSizeBytes = RideMapLogic.CACHE_BYTES
     }
 }
