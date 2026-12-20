@@ -36,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import it.marcocalbucci.pitlane.AppContainer
+import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.recovery.RideRecoveryState
 import it.marcocalbucci.pitlane.ride.RideFinishState
 import it.marcocalbucci.pitlane.ui.counters.CountersScreen
@@ -62,9 +63,30 @@ import it.marcocalbucci.pitlane.ui.moto.MotoSessionViewModel
 import it.marcocalbucci.pitlane.ui.moto.SettingsViewModel
 import it.marcocalbucci.pitlane.ui.recovery.RideRecoveryDialog
 import it.marcocalbucci.pitlane.ui.recovery.RideRecoveryViewModel
+import it.marcocalbucci.pitlane.ui.rides.RideChoiceKind
+import it.marcocalbucci.pitlane.ui.rides.RideChoiceRequest
+import it.marcocalbucci.pitlane.ui.rides.RideChoiceSheet
+import it.marcocalbucci.pitlane.ui.rides.RideChoiceViewModel
+import it.marcocalbucci.pitlane.ui.rides.RideDeleteKind
+import it.marcocalbucci.pitlane.ui.rides.RideDeleteRequest
+import it.marcocalbucci.pitlane.ui.rides.RideDeleteSheet
+import it.marcocalbucci.pitlane.ui.rides.RideDeleteViewModel
+import it.marcocalbucci.pitlane.ui.rides.RideDetailScreen
+import it.marcocalbucci.pitlane.ui.rides.RideDetailUiState
+import it.marcocalbucci.pitlane.ui.rides.RideDetailViewModel
 import it.marcocalbucci.pitlane.ui.rides.RideFinishDialog
+import it.marcocalbucci.pitlane.ui.rides.RideNameKind
+import it.marcocalbucci.pitlane.ui.rides.RideNameRequest
+import it.marcocalbucci.pitlane.ui.rides.RideNameSheet
+import it.marcocalbucci.pitlane.ui.rides.RideNameViewModel
+import it.marcocalbucci.pitlane.ui.rides.RideNotesSheet
+import it.marcocalbucci.pitlane.ui.rides.RideNotesViewModel
 import it.marcocalbucci.pitlane.ui.rides.RideSessionViewModel
 import it.marcocalbucci.pitlane.ui.rides.RidesScreen
+import it.marcocalbucci.pitlane.ui.rides.SavedRidesActions
+import it.marcocalbucci.pitlane.ui.rides.SavedRidesViewModel
+import it.marcocalbucci.pitlane.ui.rides.rideFavoriteOptions
+import it.marcocalbucci.pitlane.ui.rides.rideFolderOptions
 import it.marcocalbucci.pitlane.ui.screens.HomeScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcycleEditScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
@@ -187,6 +209,10 @@ private fun MainContent(
     // Opened from the works explorer and from the history of the maintenances.
     val openWork: (String) -> Unit = { id ->
         navController.navigate(WorkDetailRoute(id)) { launchSingleTop = true }
+    }
+    // Opened from the saved rides of the Giri tab (7m): a double tap never stacks two copies of the detail.
+    val openRide: (String) -> Unit = { id ->
+        navController.navigate(RideDetailRoute(id)) { launchSingleTop = true }
     }
     // Same pattern for the new-maintenance sheet (5c-1): a new token at every opening.
     var maintenanceSheetKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -758,6 +784,15 @@ private fun MainContent(
                 val rideFinish by rideSession.finish.collectAsStateWithLifecycle()
                 // Aligns with the GPS controller every time the tab is shown.
                 LaunchedEffect(Unit) { rideSession.sync() }
+                // Saved rides, flat folders and favorites (7m): one ViewModel per motorcycle.
+                val savedViewModel: SavedRidesViewModel = viewModel(
+                    key = "saved-rides-${state.active.id}",
+                    factory = SavedRidesViewModel.factory(container, state.active.id),
+                )
+                val savedState by savedViewModel.state.collectAsStateWithLifecycle()
+                // Open folder/favorite panels (null = closed), each with a new token at every opening.
+                var nameRequest by rememberSaveable { mutableStateOf<RideNameRequest?>(null) }
+                var deleteRequest by rememberSaveable { mutableStateOf<RideDeleteRequest?>(null) }
                 RidesScreen(
                     motoName = state.active.name,
                     state = rideState,
@@ -770,6 +805,54 @@ private fun MainContent(
                     onLocationDenied = rideSession::onLocationDenied,
                     onStop = rideSession::stop,
                     onDismissMessage = rideSession::dismissMessage,
+                    saved = savedState,
+                    savedActions = SavedRidesActions(
+                        onSelectSection = savedViewModel::selectSection,
+                        onOpenFolder = savedViewModel::openFolder,
+                        onOpenFavorite = savedViewModel::openFavorite,
+                        onClearFilter = savedViewModel::clearFilter,
+                        onOpenRide = openRide,
+                        onNewFolder = {
+                            nameRequest = RideNameRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideNameKind.NewFolder,
+                                targetId = state.active.id,
+                                initialName = "",
+                            )
+                        },
+                        onRenameFolder = { folder ->
+                            nameRequest = RideNameRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideNameKind.RenameFolder,
+                                targetId = folder.id,
+                                initialName = folder.name,
+                            )
+                        },
+                        onDeleteFolder = { folder ->
+                            deleteRequest = RideDeleteRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideDeleteKind.Folder,
+                                targetId = folder.id,
+                                name = folder.name,
+                            )
+                        },
+                        onRenameFavorite = { favorite ->
+                            nameRequest = RideNameRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideNameKind.RenameFavorite,
+                                targetId = favorite.id,
+                                initialName = favorite.name,
+                            )
+                        },
+                        onDeleteFavorite = { favorite ->
+                            deleteRequest = RideDeleteRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideDeleteKind.Favorite,
+                                targetId = favorite.id,
+                                name = favorite.name,
+                            )
+                        },
+                    ),
                 )
                 RideFinishDialog(
                     state = rideFinish,
@@ -778,6 +861,144 @@ private fun MainContent(
                     onRetry = rideSession::retry,
                     onLeave = rideSession::leave,
                 )
+                nameRequest?.let { request ->
+                    val nameViewModel: RideNameViewModel = viewModel(
+                        key = "ride-name-${request.token}",
+                        factory = RideNameViewModel.factory(container, request),
+                    )
+                    RideNameSheet(
+                        viewModel = nameViewModel,
+                        kind = request.kind,
+                        onDismissRequest = { nameRequest = null },
+                    )
+                }
+                deleteRequest?.let { request ->
+                    val deleteViewModel: RideDeleteViewModel = viewModel(
+                        key = "ride-delete-${request.token}",
+                        factory = RideDeleteViewModel.factory(container, request),
+                    )
+                    RideDeleteSheet(
+                        viewModel = deleteViewModel,
+                        request = request,
+                        onDismissRequest = { deleteRequest = null },
+                        onDeleted = { deleteRequest = null },
+                    )
+                }
+            }
+            composable<RideDetailRoute> { entry ->
+                val route = entry.toRoute<RideDetailRoute>()
+                // The motorcycle the detail was opened for: if another one becomes active, leave.
+                val openedFor = rememberSaveable { state.active.id }
+                if (openedFor != state.active.id) {
+                    LaunchedEffect(Unit) { navController.popBackStack<RideDetailRoute>(inclusive = true) }
+                } else {
+                    // Scope: this back stack entry.
+                    val detailViewModel: RideDetailViewModel = viewModel(
+                        key = "ride-detail-$openedFor-${route.id}",
+                        factory = RideDetailViewModel.factory(container, openedFor, route.id),
+                    )
+                    val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                    val content = detailState as? RideDetailUiState.Content
+                    // Open panels (null = closed), each with a new token at every opening.
+                    var notesKey by rememberSaveable { mutableStateOf<String?>(null) }
+                    var choiceRequest by rememberSaveable { mutableStateOf<RideChoiceRequest?>(null) }
+                    var nameRequest by rememberSaveable { mutableStateOf<RideNameRequest?>(null) }
+                    var deleteRequest by rememberSaveable { mutableStateOf<RideDeleteRequest?>(null) }
+                    RideDetailScreen(
+                        state = detailState,
+                        onBack = { navController.popBackStack() },
+                        onEditNotes = { notesKey = UUID.randomUUID().toString() },
+                        onChangeFolder = {
+                            choiceRequest = RideChoiceRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideChoiceKind.Folder,
+                                rideId = route.id,
+                            )
+                        },
+                        onChangeFavorite = {
+                            choiceRequest = RideChoiceRequest(
+                                token = UUID.randomUUID().toString(),
+                                kind = RideChoiceKind.Favorite,
+                                rideId = route.id,
+                            )
+                        },
+                        onDelete = {
+                            content?.let { shown ->
+                                deleteRequest = RideDeleteRequest(
+                                    token = UUID.randomUUID().toString(),
+                                    kind = RideDeleteKind.Ride,
+                                    targetId = route.id,
+                                    readingKept = shown.ride.odometerReadingId != null,
+                                )
+                            }
+                        },
+                    )
+                    if (content != null) {
+                        notesKey?.let { key ->
+                            val notesViewModel: RideNotesViewModel = viewModel(
+                                key = "ride-notes-${route.id}-$key",
+                                factory = RideNotesViewModel.factory(container, route.id, content.ride.notes.orEmpty()),
+                            )
+                            RideNotesSheet(viewModel = notesViewModel, onDismissRequest = { notesKey = null })
+                        }
+                        choiceRequest?.let { request ->
+                            val choiceViewModel: RideChoiceViewModel = viewModel(
+                                key = "ride-choice-${request.token}",
+                                factory = RideChoiceViewModel.factory(container, request),
+                            )
+                            val options = when (request.kind) {
+                                RideChoiceKind.Folder -> rideFolderOptions(content.folders, content.ride.rideFolderId)
+                                RideChoiceKind.Favorite -> rideFavoriteOptions(
+                                    favorites = content.favorites,
+                                    currentFavoriteId = content.ride.favoriteRouteId,
+                                    noneLabel = stringResource(R.string.ride_choice_favorite_none),
+                                )
+                            }
+                            RideChoiceSheet(
+                                viewModel = choiceViewModel,
+                                kind = request.kind,
+                                options = options,
+                                onDismissRequest = { choiceRequest = null },
+                                onNewFavorite = {
+                                    choiceRequest = null
+                                    nameRequest = RideNameRequest(
+                                        token = UUID.randomUUID().toString(),
+                                        kind = RideNameKind.NewFavorite,
+                                        targetId = route.id,
+                                        initialName = "",
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    nameRequest?.let { request ->
+                        val nameViewModel: RideNameViewModel = viewModel(
+                            key = "ride-name-${request.token}",
+                            factory = RideNameViewModel.factory(container, request),
+                        )
+                        RideNameSheet(
+                            viewModel = nameViewModel,
+                            kind = request.kind,
+                            onDismissRequest = { nameRequest = null },
+                        )
+                    }
+                    deleteRequest?.let { request ->
+                        val deleteViewModel: RideDeleteViewModel = viewModel(
+                            key = "ride-delete-${request.token}",
+                            factory = RideDeleteViewModel.factory(container, request),
+                        )
+                        RideDeleteSheet(
+                            viewModel = deleteViewModel,
+                            request = request,
+                            onDismissRequest = { deleteRequest = null },
+                            // By route, so it cannot pop a second screen if the user already went back.
+                            onDeleted = {
+                                deleteRequest = null
+                                navController.popBackStack<RideDetailRoute>(inclusive = true)
+                            },
+                        )
+                    }
+                }
             }
             composable<CountersRoute> {
                 val countersViewModel: CountersViewModel = viewModel(

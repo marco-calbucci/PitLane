@@ -49,4 +49,38 @@ class RideSummaryFormatTest {
         assertEquals("23:30", RideSummaryFormat.time(instant, ZoneId.of("UTC")))
         assertEquals("20-12-2026", RideSummaryFormat.date(instant, ZoneId.of("UTC")))
     }
+
+    @Test
+    fun distanceRoundsHalfUpAtTheTenthOfAKilometer() {
+        assertEquals("12,0", RideSummaryFormat.distanceKm(12_049, italy))
+        assertEquals("0,0", RideSummaryFormat.distanceKm(49, italy))
+        assertEquals("0,1", RideSummaryFormat.distanceKm(50, italy))
+    }
+
+    @Test
+    fun speedKeepsOneDecimal() {
+        assertEquals("3,6", RideSummaryFormat.speedKmh(1.0, italy))
+        assertEquals("100,0", RideSummaryFormat.speedKmh(27.7778, italy))
+        assertEquals("3.6", RideSummaryFormat.speedKmh(1.0, Locale.US))
+    }
+
+    @Test
+    fun durationRollsOverAtMinutesAndHoursWithoutLeadingZeroOnHours() {
+        assertEquals("0:00:59", RideSummaryFormat.duration(59))
+        assertEquals("0:01:00", RideSummaryFormat.duration(60))
+        assertEquals("1:00:00", RideSummaryFormat.duration(3_600))
+        assertEquals("100:00:00", RideSummaryFormat.duration(360_000))
+    }
+
+    @Test
+    fun timeAndDateFollowDaylightSavingTime() {
+        val summer = Instant.parse("2026-10-12T10:15:00Z")
+        val winter = Instant.parse("2026-11-12T10:15:00Z")
+        val rome = ZoneId.of("Europe/Rome")
+
+        assertEquals("12:15", RideSummaryFormat.time(summer, rome))
+        assertEquals("11:15", RideSummaryFormat.time(winter, rome))
+        assertEquals("12-10-2026", RideSummaryFormat.date(summer, rome))
+        assertEquals("12-11-2026", RideSummaryFormat.date(winter, rome))
+    }
 }

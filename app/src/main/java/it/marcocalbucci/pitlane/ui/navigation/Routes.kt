@@ -23,6 +23,9 @@ import kotlinx.serialization.Serializable
 /** Detail of the work [id] of the active motorcycle (secondary screen, no bottom bar). */
 @Serializable data class WorkDetailRoute(val id: String)
 
+/** Detail of the saved ride [id] of the active motorcycle (secondary screen, no bottom bar), opened from the Giri tab. */
+@Serializable data class RideDetailRoute(val id: String)
+
 /** Archived works of the active motorcycle (secondary screen, no bottom bar), opened from the menu of "Lavori". */
 @Serializable data object ArchiveRoute
 

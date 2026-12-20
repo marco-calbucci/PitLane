@@ -641,4 +641,99 @@
     <string name="recovery_save">Salva</string>
     <string name="recovery_later">Più tardi</string>
     <string name="recovery_failed">Operazione non riuscita. Riprova.</string>
+
+    <!-- Giri salvati: sezioni e righe (7m) -->
+    <string name="rides_section_rides">Giri</string>
+    <string name="rides_section_folders">Cartelle</string>
+    <string name="rides_section_favorites">Preferiti</string>
+    <string name="rides_empty_title">Nessun giro salvato</string>
+    <string name="rides_empty_message">I giri che termini compaiono qui.</string>
+    <string name="rides_open_ride">Apri il giro</string>
+    <string name="rides_row_title">%1$s · %2$s</string>
+    <string name="rides_row_summary">%1$s km · %2$s</string>
+    <string name="rides_row_place">%1$s · %2$s</string>
+    <string name="rides_filter_back">Torna all\'elenco</string>
+    <string name="rides_menu_rename">Rinomina</string>
+    <string name="rides_menu_delete">Elimina</string>
+    <plurals name="rides_count">
+        <item quantity="one">%d giro</item>
+        <item quantity="other">%d giri</item>
+    </plurals>
+
+    <!-- Giri: cartelle (7m) -->
+    <string name="rides_folder_new">Nuova cartella</string>
+    <string name="rides_folder_empty">Nessun giro in questa cartella</string>
+    <string name="rides_open_folder">Apri la cartella</string>
+    <string name="rides_folder_options">Opzioni della cartella %1$s</string>
+    <string name="rides_folder_new_title">Nuova cartella</string>
+    <string name="rides_folder_rename_title">Rinomina cartella</string>
+
+    <!-- Giri: preferiti (7m) -->
+    <string name="rides_favorites_empty_title">Nessun preferito</string>
+    <string name="rides_favorites_empty_message">Apri un giro e crea un preferito da lì.</string>
+    <string name="rides_favorite_rides_empty">Nessun giro in questo preferito</string>
+    <string name="rides_open_favorite">Apri il preferito</string>
+    <string name="rides_favorite_options">Opzioni del preferito %1$s</string>
+    <string name="rides_favorite_no_reference">Nessun giro di riferimento</string>
+    <string name="rides_favorite_reference">Riferimento: giro del %1$s, %2$s km</string>
+    <string name="rides_favorite_new_title">Nuovo preferito</string>
+    <string name="rides_favorite_rename_title">Rinomina preferito</string>
+
+    <!-- Giri: nome di cartelle e preferiti (7m) -->
+    <string name="rides_name_field">Nome</string>
+    <string name="rides_name_save">Salva</string>
+    <string name="rides_name_error_empty">Inserisci un nome</string>
+    <string name="rides_name_error_too_long">Il nome può avere al massimo %1$d caratteri</string>
+    <string name="rides_name_error_moto_gone">Questa moto non esiste più.</string>
+    <string name="rides_name_error_gone">Questo elemento non esiste più.</string>
+    <string name="rides_name_error_rejected">Nel frattempo qualcosa è cambiato. Riprova.</string>
+    <string name="rides_name_error_failed">Salvataggio non riuscito. Riprova.</string>
+
+    <!-- Giri: eliminazione di cartelle, preferiti e giri (7m) -->
+    <string name="rides_delete_confirm">Elimina</string>
+    <string name="rides_delete_folder_title">Eliminare la cartella?</string>
+    <string name="rides_delete_folder_message">«%1$s» verrà eliminata. Non potrai annullare.</string>
+    <string name="rides_delete_folder_not_empty_title">Cartella non vuota</string>
+    <string name="rides_delete_folder_not_empty_message">«%1$s» si può eliminare solo quando è vuota.</string>
+    <string name="rides_delete_folder_not_empty_rides">Giri salvati: %1$d</string>
+    <string name="rides_delete_folder_not_empty_recording">Dentro c\'è anche il giro in registrazione.</string>
+    <string name="rides_delete_favorite_title">Eliminare il preferito?</string>
+    <string name="rides_delete_favorite_message">«%1$s» verrà eliminato. I suoi giri restano, senza preferito. Non potrai annullare.</string>
+    <string name="rides_delete_ride_title">Eliminare il giro?</string>
+    <string name="rides_delete_ride_message">Il giro verrà eliminato. Non potrai annullare.</string>
+    <string name="rides_delete_ride_reading_kept">La lettura dei km creata da questo giro resta nei Contatori.</string>
+    <string name="rides_delete_error_gone">Questo elemento non esiste più.</string>
+    <string name="rides_delete_error_system">La cartella di sistema non si può eliminare.</string>
+    <string name="rides_delete_error_in_use">Il giro in registrazione usa questo preferito: eliminalo dopo aver terminato il giro.</string>
+    <string name="rides_delete_error_rejected">Nel frattempo qualcosa è cambiato. Riprova.</string>
+    <string name="rides_delete_error_failed">Eliminazione non riuscita. Riprova.</string>
+
+    <!-- Giri: dettaglio (7m) -->
+    <string name="ride_detail_title">Giro</string>
+    <string name="ride_detail_not_found_title">Giro non trovato</string>
+    <string name="ride_detail_not_found_message">Potrebbe essere stato eliminato.</string>
+    <string name="ride_detail_reading_added">Questo giro ha aggiunto una lettura dei km ai Contatori.</string>
+    <string name="ride_detail_folder">Cartella</string>
+    <string name="ride_detail_favorite">Preferito</string>
+    <string name="ride_detail_favorite_none">Nessuno</string>
+    <string name="ride_detail_notes">Note</string>
+    <string name="ride_detail_notes_none">Nessuna nota</string>
+    <string name="ride_detail_change">Cambia</string>
+    <string name="ride_detail_edit">Modifica</string>
+    <string name="ride_detail_delete">Elimina giro</string>
+    <string name="ride_value_km">%1$s km</string>
+
+    <!-- Giri: note, cartella e preferito del giro (7m) -->
+    <string name="ride_notes_title">Note del giro</string>
+    <string name="ride_notes_field">Note</string>
+    <string name="ride_notes_save">Salva</string>
+    <string name="ride_choice_folder_title">Scegli la cartella</string>
+    <string name="ride_choice_favorite_title">Scegli il preferito</string>
+    <string name="ride_choice_current">Scelta attuale</string>
+    <string name="ride_choice_favorite_new">Nuovo preferito da questo giro</string>
+    <string name="ride_choice_favorite_none">Nessun preferito</string>
+    <string name="ride_change_error_ride_gone">Questo giro non esiste più.</string>
+    <string name="ride_change_error_target_gone">La scelta non è più disponibile. Sceglierne un\'altra.</string>
+    <string name="ride_change_error_rejected">Nel frattempo qualcosa è cambiato. Riprova.</string>
+    <string name="ride_change_error_failed">Salvataggio non riuscito. Riprova.</string>
 </resources>

@@ -7,12 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -43,8 +43,9 @@ import it.marcocalbucci.pitlane.ui.components.WarningBanner
 import java.time.ZoneId
 
 /**
- * The Giri tab for 7l: start a ride, see the one in progress and stop it. The list of saved rides,
- * folders and favorites come in 7m. The end-of-ride dialog is [RideFinishDialog], drawn by the caller.
+ * The Giri tab: start a ride, see the one in progress and stop it (7l), then the saved rides, the flat
+ * folders and the favorites (7m, see [savedRidesItems]). The end-of-ride dialog is [RideFinishDialog],
+ * drawn by the caller. The recording part is the first item of the list and is unchanged from 7l.
  *
  * Permissions: the precise location is required (asked together with the approximate one, as Android
  * 12+ wants); the notifications are asked on Android 13+ but never block the ride. Whatever the answer,
@@ -64,6 +65,8 @@ fun RidesScreen(
     onLocationDenied: () -> Unit,
     onStop: () -> Unit,
     onDismissMessage: () -> Unit,
+    saved: SavedRidesUiState?,
+    savedActions: SavedRidesActions,
 ) {
     val context = LocalContext.current
     val currentOnStart by rememberUpdatedState(onStart)
@@ -101,14 +104,15 @@ fun RidesScreen(
             TopAppBar(title = { MotoTitle(name = motoName, onClick = onOpenSelector) })
         },
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            item(key = "session") {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (recoveryPending) {
                 WarningBanner(message = stringResource(R.string.ride_recovery_pending), onClick = onOpenRecovery)
             }
@@ -174,6 +178,9 @@ fun RidesScreen(
                     )
                 }
             }
+                }
+            }
+            savedRidesItems(saved, savedActions)
         }
     }
 }

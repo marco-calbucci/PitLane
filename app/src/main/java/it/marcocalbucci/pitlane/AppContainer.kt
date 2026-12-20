@@ -9,7 +9,10 @@ import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.attachments.VideoOpener
 import it.marcocalbucci.pitlane.data.PitlaneData
 import it.marcocalbucci.pitlane.data.purge.PurgeResult
+import it.marcocalbucci.pitlane.domain.model.FavoriteRoute
 import it.marcocalbucci.pitlane.domain.model.RecordingRide
+import it.marcocalbucci.pitlane.domain.model.RideFolder
+import it.marcocalbucci.pitlane.domain.model.SavedRide
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
 import it.marcocalbucci.pitlane.domain.service.IdGenerator
@@ -30,15 +33,20 @@ import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletion
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceWithWork
 import it.marcocalbucci.pitlane.domain.usecase.CountOpenHoursDue
+import it.marcocalbucci.pitlane.domain.usecase.CreateFavoriteFromRide
 import it.marcocalbucci.pitlane.domain.usecase.CreateFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CreateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.CreateRideFolder
 import it.marcocalbucci.pitlane.domain.usecase.CreateWork
 import it.marcocalbucci.pitlane.domain.usecase.DeleteAttachment
 import it.marcocalbucci.pitlane.domain.usecase.DeleteChecklistItem
+import it.marcocalbucci.pitlane.domain.usecase.DeleteFavoriteRoute
 import it.marcocalbucci.pitlane.domain.usecase.DeleteFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.DeleteRide
+import it.marcocalbucci.pitlane.domain.usecase.DeleteRideFolder
 import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
 import it.marcocalbucci.pitlane.domain.usecase.DeleteStep
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
@@ -46,6 +54,7 @@ import it.marcocalbucci.pitlane.domain.usecase.DiscardRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.FinishRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.MoveChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
+import it.marcocalbucci.pitlane.domain.usecase.MoveRideToFolder
 import it.marcocalbucci.pitlane.domain.usecase.MoveSection
 import it.marcocalbucci.pitlane.domain.usecase.MoveStep
 import it.marcocalbucci.pitlane.domain.usecase.MoveWork
@@ -65,18 +74,22 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
 import it.marcocalbucci.pitlane.domain.usecase.PrepareRideFinish
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
+import it.marcocalbucci.pitlane.domain.usecase.RenameFavoriteRoute
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
+import it.marcocalbucci.pitlane.domain.usecase.RenameRideFolder
 import it.marcocalbucci.pitlane.domain.usecase.RenameSection
 import it.marcocalbucci.pitlane.domain.usecase.RestoreWork
 import it.marcocalbucci.pitlane.domain.usecase.SaveReading
 import it.marcocalbucci.pitlane.domain.usecase.SearchWorks
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.SetChecklistItemDone
+import it.marcocalbucci.pitlane.domain.usecase.SetRideFavorite
 import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
 import it.marcocalbucci.pitlane.domain.usecase.StartRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.UpdateChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
+import it.marcocalbucci.pitlane.domain.usecase.UpdateRideNotes
 import it.marcocalbucci.pitlane.domain.usecase.UpdateStep
 import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
 import it.marcocalbucci.pitlane.gps.AndroidGpsServiceLauncher
@@ -85,6 +98,7 @@ import it.marcocalbucci.pitlane.gps.RidePointWriter
 import it.marcocalbucci.pitlane.gps.RideRecordingController
 import it.marcocalbucci.pitlane.recovery.RecoverRecordingRide
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Manual dependency wiring (stack-v1.md): one instance, created by [PitlaneApplication].
@@ -275,6 +289,43 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
         discardRecording = discardRideRecording,
         isRecordingHere = { rideRecordingController.isRecording },
     )
+
+    // --- 7m: saved rides, ride folders, favorites and ride detail ---
+    // :domain has no "observe" use case for these lists: the screens read the repositories' flows
+    // through the read-only functions below (the repositories themselves stay private to the container).
+
+    /** Saved rides of the motorcycle, newest first. */
+    fun observeSavedRides(motorcycleId: String): Flow<List<SavedRide>> =
+        data.rideRepository.observeSaved(motorcycleId)
+
+    /** Live ride folders of the motorcycle (flat; the system one "Senza cartella" included). */
+    fun observeRideFolders(motorcycleId: String): Flow<List<RideFolder>> =
+        data.rideFolderRepository.observeAll(motorcycleId)
+
+    /** Live favorite routes (global: they belong to no motorcycle). */
+    fun observeFavoriteRoutes(): Flow<List<FavoriteRoute>> = data.favoriteRouteRepository.observeAll()
+
+    /** Reference ride of a favorite (derived: first saved ride by start, then id), or null. */
+    suspend fun findReferenceRide(favoriteRouteId: String): SavedRide? =
+        data.rideRepository.findReferenceRide(favoriteRouteId)
+
+    val createRideFolder = CreateRideFolder(data.motorcycleRepository, data.rideFolderRepository, idGenerator, timeProvider)
+    val renameRideFolder = RenameRideFolder(data.rideFolderRepository, timeProvider)
+    val deleteRideFolder = DeleteRideFolder(data.rideFolderRepository, data.rideRepository, timeProvider)
+
+    val createFavoriteFromRide = CreateFavoriteFromRide(
+        data.rideRepository,
+        data.favoriteRouteRepository,
+        idGenerator,
+        timeProvider,
+    )
+    val renameFavoriteRoute = RenameFavoriteRoute(data.favoriteRouteRepository, timeProvider)
+    val deleteFavoriteRoute = DeleteFavoriteRoute(data.favoriteRouteRepository, data.rideRepository, timeProvider)
+
+    val updateRideNotes = UpdateRideNotes(data.rideRepository, timeProvider)
+    val moveRideToFolder = MoveRideToFolder(data.rideRepository, data.rideFolderRepository, timeProvider)
+    val setRideFavorite = SetRideFavorite(data.rideRepository, data.favoriteRouteRepository, timeProvider)
+    val deleteRide = DeleteRide(data.rideRepository, timeProvider)
 
     /** Deletion of a motorcycle (7k): stops its GPS session first, the cascade discards the ride. */
     val deleteMotorcycle = DeleteMotorcycleWithGpsStop(
