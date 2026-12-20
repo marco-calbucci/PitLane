@@ -36,6 +36,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import it.marcocalbucci.pitlane.AppContainer
+import it.marcocalbucci.pitlane.recovery.RideRecoveryState
+import it.marcocalbucci.pitlane.ride.RideFinishState
 import it.marcocalbucci.pitlane.ui.counters.CountersScreen
 import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
 import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
@@ -58,11 +60,14 @@ import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionViewModel
 import it.marcocalbucci.pitlane.ui.moto.SettingsViewModel
+import it.marcocalbucci.pitlane.ui.recovery.RideRecoveryDialog
 import it.marcocalbucci.pitlane.ui.recovery.RideRecoveryViewModel
+import it.marcocalbucci.pitlane.ui.rides.RideFinishDialog
+import it.marcocalbucci.pitlane.ui.rides.RideSessionViewModel
+import it.marcocalbucci.pitlane.ui.rides.RidesScreen
 import it.marcocalbucci.pitlane.ui.screens.HomeScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcycleEditScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
-import it.marcocalbucci.pitlane.ui.screens.SectionPlaceholderScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
 import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
 import it.marcocalbucci.pitlane.ui.works.ArchiveScreen
@@ -114,8 +119,8 @@ fun PitlaneApp(container: AppContainer) {
     val session: MotoSessionViewModel = viewModel(factory = MotoSessionViewModel.factory(container))
     val sessionState by session.state.collectAsStateWithLifecycle()
 
-    // Starts the check for a ride left in `recording` (7k). Nothing shows it yet: the screens come in 7l.
-    viewModel<RideRecoveryViewModel>(factory = RideRecoveryViewModel.factory(container))
+    // The check for a ride left in `recording` (7k) starts here; its dialog is drawn by MainContent (7l).
+    val recovery: RideRecoveryViewModel = viewModel(factory = RideRecoveryViewModel.factory(container))
 
     when (val current = sessionState) {
         MotoSessionState.Loading -> Box(modifier = Modifier.fillMaxSize())
@@ -131,7 +136,12 @@ fun PitlaneApp(container: AppContainer) {
             WelcomeScreen(viewModel = formViewModel)
         }
 
-        is MotoSessionState.Ready -> MainContent(container = container, session = session, state = current)
+        is MotoSessionState.Ready -> MainContent(
+            container = container,
+            session = session,
+            recovery = recovery,
+            state = current,
+        )
     }
 }
 
@@ -139,9 +149,28 @@ fun PitlaneApp(container: AppContainer) {
 private fun MainContent(
     container: AppContainer,
     session: MotoSessionViewModel,
+    recovery: RideRecoveryViewModel,
     state: MotoSessionState.Ready,
 ) {
     val navController = rememberNavController()
+
+    // Start and end of a GPS ride (7l): one instance for the app, so a ride keeps being followed while the
+    // user moves around. It reads the recovery state to refuse a start while a ride is waiting.
+    val rideSession: RideSessionViewModel = viewModel(
+        factory = RideSessionViewModel.factory(
+            container = container,
+            recoveryState = { recovery.state.value },
+            refreshRecovery = recovery::refresh,
+        ),
+    )
+    val recoveryState by recovery.state.collectAsStateWithLifecycle()
+    val recoveryFinish by recovery.finish.collectAsStateWithLifecycle()
+    val recoveryFailed by recovery.failed.collectAsStateWithLifecycle()
+    val recoveryPending = recoveryState is RideRecoveryState.SaveOrDiscard ||
+        recoveryState is RideRecoveryState.DiscardOnly
+    // "Più tardi": the dialog stays closed until the user opens it again from the Giri tab or the state changes.
+    var recoveryDismissed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(recoveryPending) { if (!recoveryPending) recoveryDismissed = false }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isOn(it) }
@@ -725,10 +754,29 @@ private fun MainContent(
                 }
             }
             composable<RidesRoute> {
-                SectionPlaceholderScreen(
-                    destination = TopLevelDestination.Rides,
+                val rideState by rideSession.state.collectAsStateWithLifecycle()
+                val rideFinish by rideSession.finish.collectAsStateWithLifecycle()
+                // Aligns with the GPS controller every time the tab is shown.
+                LaunchedEffect(Unit) { rideSession.sync() }
+                RidesScreen(
                     motoName = state.active.name,
+                    state = rideState,
+                    finishOpen = rideFinish !is RideFinishState.Idle,
+                    recoveryPending = recoveryPending,
                     onOpenSelector = { selectorOpen = true },
+                    onOpenRecovery = { recoveryDismissed = false },
+                    onUpdateOdometerChange = rideSession::setUpdateOdometer,
+                    onStart = { rideSession.start(state.active.id) },
+                    onLocationDenied = rideSession::onLocationDenied,
+                    onStop = rideSession::stop,
+                    onDismissMessage = rideSession::dismissMessage,
+                )
+                RideFinishDialog(
+                    state = rideFinish,
+                    onSave = rideSession::save,
+                    onDiscard = rideSession::discard,
+                    onRetry = rideSession::retry,
+                    onLeave = rideSession::leave,
                 )
             }
             composable<CountersRoute> {
@@ -825,6 +873,29 @@ private fun MainContent(
             viewModel = formViewModel,
             usesHours = state.active.usesHours,
             onDismissRequest = { maintenanceSheetKey = null },
+        )
+    }
+
+    // Recovery of a ride left in `recording` (7l): Save/Discard or Discard only, never Resume. A save in
+    // progress shows its review instead of the offer; "Più tardi" closes the offer and goes to the Giri tab.
+    if (recoveryFinish !is RideFinishState.Idle) {
+        RideFinishDialog(
+            state = recoveryFinish,
+            onSave = recovery::save,
+            onDiscard = recovery::discardFromReview,
+            onRetry = recovery::retry,
+            onLeave = recovery::leaveReview,
+        )
+    } else if (recoveryPending && !recoveryDismissed) {
+        RideRecoveryDialog(
+            state = checkNotNull(recoveryState),
+            failed = recoveryFailed,
+            onSave = recovery::startSave,
+            onDiscard = recovery::discard,
+            onLater = {
+                recoveryDismissed = true
+                navController.navigateToTopLevel(TopLevelDestination.Rides)
+            },
         )
     }
 }

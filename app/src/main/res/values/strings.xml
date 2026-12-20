@@ -566,4 +566,79 @@
         <item quantity="one">Verrà eliminato anche %d allegato.</item>
         <item quantity="other">Verranno eliminati anche %d allegati.</item>
     </plurals>
+
+    <!-- Giri: registrazione (7l) -->
+    <string name="ride_start">Inizia giro</string>
+    <string name="ride_stop">Termina giro</string>
+    <string name="ride_started_at">Iniziato alle %1$s</string>
+    <string name="ride_update_odometer">Aggiorna i km a fine giro</string>
+    <string name="ride_update_odometer_hint">A fine giro ti proporrò di aggiungere la distanza ai km della moto.</string>
+    <string name="ride_recovery_pending">Hai un giro da recuperare. Toccami per decidere.</string>
+    <string name="ride_msg_permission_denied">Per registrare il giro serve la posizione precisa. Puoi concederla dalle impostazioni di sistema.</string>
+    <string name="ride_msg_blocked_by_recovery">Prima gestisci il giro da recuperare.</string>
+    <string name="ride_msg_already_recording">C\'è già un giro in registrazione.</string>
+    <string name="ride_msg_moto_not_found">Questa moto non esiste più.</string>
+    <string name="ride_msg_cannot_start">Impossibile avviare il GPS. Riprova.</string>
+    <string name="ride_msg_failed">Impossibile iniziare il giro. Riprova.</string>
+
+    <!-- Giri: fine del giro e riepilogo (7l) -->
+    <string name="ride_working_stopping">Chiusura del GPS…</string>
+    <string name="ride_working_preparing">Preparazione del riepilogo…</string>
+    <string name="ride_working_saving">Salvataggio del giro…</string>
+    <string name="ride_working_discarding">Eliminazione del giro…</string>
+    <string name="ride_review_title">Riepilogo del giro</string>
+    <string name="ride_row_date">Data</string>
+    <string name="ride_row_start">Inizio</string>
+    <string name="ride_row_end">Fine</string>
+    <string name="ride_row_distance">Distanza</string>
+    <string name="ride_row_total_time">Durata</string>
+    <string name="ride_row_moving_time">In movimento</string>
+    <string name="ride_row_elevation">Dislivello in salita</string>
+    <string name="ride_row_max_speed">Velocità massima</string>
+    <string name="ride_row_points">Punti GPS</string>
+    <string name="ride_value_m">%1$d m</string>
+    <string name="ride_value_kmh">%1$s km/h</string>
+    <string name="ride_proposal_text">Aggiungere ai contatori una lettura di %1$s km con data %2$s?</string>
+    <string name="ride_save_with_reading">Salva e aggiungi la lettura</string>
+    <string name="ride_save_without_reading">Salva senza lettura</string>
+    <string name="ride_save">Salva</string>
+    <string name="ride_decide_later">Decidi dopo</string>
+    <string name="ride_skip_no_readings">Nessuna lettura dei km da cui partire: aggiungila prima nei Contatori.</string>
+    <string name="ride_skip_date">La data del giro non permette di aggiungere una lettura.</string>
+    <string name="ride_skip_no_distance">Nessuna distanza percorsa: non propongo una lettura.</string>
+    <string name="ride_skip_other">Non è possibile proporre una lettura per questo giro.</string>
+    <string name="ride_notice_reading_changed">La lettura proposta è cambiata. Controlla e conferma di nuovo.</string>
+    <string name="ride_notice_situation_changed">Nel frattempo qualcosa è cambiato. Controlla di nuovo il riepilogo.</string>
+    <plurals name="ride_lost_points">
+        <item quantity="one">%d punto in attesa non è stato scritto: il giro viene salvato con quelli già registrati.</item>
+        <item quantity="other">%d punti in attesa non sono stati scritti: il giro viene salvato con quelli già registrati.</item>
+    </plurals>
+    <string name="ride_discard_action">Elimina giro</string>
+    <string name="ride_discard_title">Eliminare il giro?</string>
+    <string name="ride_discard_message">Il giro e i suoi punti GPS verranno eliminati. Non potrai annullare.</string>
+    <string name="ride_discard_confirm">Elimina</string>
+    <string name="ride_discard_only_title">Giro non salvabile</string>
+    <string name="ride_discard_only_no_points">Il giro non ha punti GPS: non si può salvare, solo eliminare.</string>
+    <string name="ride_discard_only_moto_gone">La moto di questo giro non esiste più: il giro non si può salvare, solo eliminare.</string>
+    <string name="ride_discard_only_ended_before_start">La fine del giro risulta prima dell\'inizio: non si può salvare, solo eliminare.</string>
+    <string name="ride_failed_title">Operazione non riuscita</string>
+    <string name="ride_failed_message">Non è stato scritto nulla di definitivo. Puoi riprovare.</string>
+    <string name="ride_retry">Riprova</string>
+    <string name="ride_saved_title">Giro salvato</string>
+    <string name="ride_saved_message">Hai percorso %1$s km.</string>
+    <string name="ride_saved_reading_added">La lettura dei km è stata aggiunta ai contatori.</string>
+    <string name="ride_discarded_title">Giro eliminato</string>
+    <string name="ride_discarded_message">Il giro e i suoi punti GPS sono stati eliminati.</string>
+    <string name="ride_nothing_left_title">Niente da fare</string>
+    <string name="ride_nothing_left_message">Questo giro non è più in registrazione: potrebbe essere già stato salvato o eliminato.</string>
+
+    <!-- Giri: recupero all'avvio (7l) -->
+    <string name="recovery_title">Giro da recuperare</string>
+    <string name="recovery_message_save">Un giro iniziato il %1$s alle %2$s è rimasto in registrazione (%3$d punti, ultimo alle %4$s). Puoi salvarlo fino all\'ultimo punto oppure eliminarlo.</string>
+    <string name="recovery_message_discard_only">Un giro iniziato il %1$s alle %2$s è rimasto in registrazione. %3$s</string>
+    <string name="recovery_reason_no_points">Non ha punti GPS: si può solo eliminare.</string>
+    <string name="recovery_reason_moto_gone">La sua moto non esiste più: si può solo eliminare.</string>
+    <string name="recovery_save">Salva</string>
+    <string name="recovery_later">Più tardi</string>
+    <string name="recovery_failed">Operazione non riuscita. Riprova.</string>
 </resources>

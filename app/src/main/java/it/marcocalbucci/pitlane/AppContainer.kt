@@ -9,6 +9,7 @@ import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.attachments.VideoOpener
 import it.marcocalbucci.pitlane.data.PitlaneData
 import it.marcocalbucci.pitlane.data.purge.PurgeResult
+import it.marcocalbucci.pitlane.domain.model.RecordingRide
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
 import it.marcocalbucci.pitlane.domain.service.IdGenerator
@@ -72,6 +73,7 @@ import it.marcocalbucci.pitlane.domain.usecase.SearchWorks
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.SetChecklistItemDone
 import it.marcocalbucci.pitlane.domain.usecase.SetWorkStatus
+import it.marcocalbucci.pitlane.domain.usecase.StartRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.UpdateChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
@@ -231,15 +233,36 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
         elapsedRealtimeMs = SystemClock::elapsedRealtime,
     )
 
+    /** Starts a ride (7l): inserts it as `recording`; the GPS session is started by `rideRecordingController.begin`. */
+    val startRideRecording = StartRideRecording(
+        data.motorcycleRepository,
+        data.rideFolderRepository,
+        data.favoriteRouteRepository,
+        data.rideRepository,
+        idGenerator,
+        timeProvider,
+    )
+
+    /**
+     * The ride in `recording`, if any (7l). The screens use it to find the ride the GPS service is
+     * following when their ViewModel was created after the ride started (the controller only knows
+     * whether it is recording, not which ride).
+     */
+    suspend fun findRecordingRide(): RecordingRide? = data.rideRepository.findRecording()
+
     private val checkRideRecovery = CheckRideRecovery(data.motorcycleRepository, data.rideRepository)
-    private val prepareRideFinish = PrepareRideFinish(
+
+    /** Summary and odometer proposal of a ride about to be saved (7l). Writes nothing. */
+    val prepareRideFinish = PrepareRideFinish(
         data.motorcycleRepository,
         data.rideRepository,
         data.odometerRepository,
         idGenerator,
         timeProvider,
     )
-    private val discardRideRecording = DiscardRideRecording(data.rideRepository)
+
+    /** Physical discard of the ride in `recording` and its points (7l). */
+    val discardRideRecording = DiscardRideRecording(data.rideRepository)
 
     /**
      * Recovery of a ride left in `recording` (7k): Save/Discard or Discard only, never Resume. While the
