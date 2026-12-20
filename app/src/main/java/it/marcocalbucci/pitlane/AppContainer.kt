@@ -24,6 +24,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ArchiveWork
 import it.marcocalbucci.pitlane.domain.usecase.CheckClosure
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewReading
 import it.marcocalbucci.pitlane.domain.usecase.CheckNewWork
+import it.marcocalbucci.pitlane.domain.usecase.CheckRideRecovery
 import it.marcocalbucci.pitlane.domain.usecase.CheckWorkDeletion
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.CloseMaintenanceWithWork
@@ -40,6 +41,7 @@ import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.DeleteSection
 import it.marcocalbucci.pitlane.domain.usecase.DeleteStep
 import it.marcocalbucci.pitlane.domain.usecase.DeleteWork
+import it.marcocalbucci.pitlane.domain.usecase.DiscardRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.FinishRideRecording
 import it.marcocalbucci.pitlane.domain.usecase.MoveChecklistItem
 import it.marcocalbucci.pitlane.domain.usecase.MoveFolder
@@ -60,6 +62,7 @@ import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.ObserveOdometer
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkAttachments
 import it.marcocalbucci.pitlane.domain.usecase.ObserveWorkDetail
+import it.marcocalbucci.pitlane.domain.usecase.PrepareRideFinish
 import it.marcocalbucci.pitlane.domain.usecase.ReactivateMaintenance
 import it.marcocalbucci.pitlane.domain.usecase.RenameFolder
 import it.marcocalbucci.pitlane.domain.usecase.RenameSection
@@ -75,8 +78,10 @@ import it.marcocalbucci.pitlane.domain.usecase.UpdateMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.UpdateStep
 import it.marcocalbucci.pitlane.domain.usecase.UpdateWork
 import it.marcocalbucci.pitlane.gps.AndroidGpsServiceLauncher
+import it.marcocalbucci.pitlane.gps.DeleteMotorcycleWithGpsStop
 import it.marcocalbucci.pitlane.gps.RidePointWriter
 import it.marcocalbucci.pitlane.gps.RideRecordingController
+import it.marcocalbucci.pitlane.recovery.RecoverRecordingRide
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -115,7 +120,7 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val setActiveMotorcycle = SetActiveMotorcycle(data.motorcycleRepository, data.localPreferences)
     val createMotorcycle = CreateMotorcycle(data.motorcycleRepository, data.localPreferences, idGenerator, timeProvider)
     val updateMotorcycle = UpdateMotorcycle(data.motorcycleRepository, timeProvider)
-    val deleteMotorcycle = DeleteMotorcycle(data.motorcycleRepository, data.localPreferences, timeProvider)
+    private val deleteMotorcycleCascade = DeleteMotorcycle(data.motorcycleRepository, data.localPreferences, timeProvider)
 
     val observeOdometer = ObserveOdometer(data.odometerRepository, timeProvider)
     val checkNewReading = CheckNewReading(data.motorcycleRepository, data.odometerRepository, timeProvider)
@@ -217,12 +222,40 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     private val appendRidePoints = AppendRidePoints(data.rideRepository)
 
     /**
-     * The GPS recording (7i): the only writer of the points of the ride in progress. No other ride use
-     * case is wired yet (7k). Call `rideRecordingController.stopAndFlush()` before `finishRideRecording`.
+     * The GPS recording (7i): the only writer of the points of the ride in progress. Call
+     * `rideRecordingController.stopAndFlush()` before `finishRideRecording` (7l).
      */
     val rideRecordingController = RideRecordingController(
         writer = RidePointWriter { rideId, points -> appendRidePoints(rideId, points) },
         launcher = AndroidGpsServiceLauncher(appContext),
         elapsedRealtimeMs = SystemClock::elapsedRealtime,
+    )
+
+    private val checkRideRecovery = CheckRideRecovery(data.motorcycleRepository, data.rideRepository)
+    private val prepareRideFinish = PrepareRideFinish(
+        data.motorcycleRepository,
+        data.rideRepository,
+        data.odometerRepository,
+        idGenerator,
+        timeProvider,
+    )
+    private val discardRideRecording = DiscardRideRecording(data.rideRepository)
+
+    /**
+     * Recovery of a ride left in `recording` (7k): Save/Discard or Discard only, never Resume. While the
+     * GPS service is recording here ([RideRecordingController.isRecording]) there is nothing to recover.
+     */
+    val recoverRecordingRide = RecoverRecordingRide(
+        checkRecovery = checkRideRecovery,
+        prepareFinish = prepareRideFinish,
+        finishRecording = finishRideRecording,
+        discardRecording = discardRideRecording,
+        isRecordingHere = { rideRecordingController.isRecording },
+    )
+
+    /** Deletion of a motorcycle (7k): stops its GPS session first, the cascade discards the ride. */
+    val deleteMotorcycle = DeleteMotorcycleWithGpsStop(
+        stopIfRecordingFor = { motorcycleId -> rideRecordingController.stopIfRecordingFor(motorcycleId) },
+        deleteMotorcycle = { motorcycleId -> deleteMotorcycleCascade(motorcycleId) },
     )
 }

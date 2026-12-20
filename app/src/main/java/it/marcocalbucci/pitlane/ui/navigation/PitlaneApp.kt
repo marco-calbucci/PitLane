@@ -58,6 +58,7 @@ import it.marcocalbucci.pitlane.ui.moto.MotoSelectorSheet
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionState
 import it.marcocalbucci.pitlane.ui.moto.MotoSessionViewModel
 import it.marcocalbucci.pitlane.ui.moto.SettingsViewModel
+import it.marcocalbucci.pitlane.ui.recovery.RideRecoveryViewModel
 import it.marcocalbucci.pitlane.ui.screens.HomeScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcycleEditScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
@@ -112,6 +113,9 @@ fun PitlaneApp(container: AppContainer) {
     // Owned by the activity: one instance for the whole app.
     val session: MotoSessionViewModel = viewModel(factory = MotoSessionViewModel.factory(container))
     val sessionState by session.state.collectAsStateWithLifecycle()
+
+    // Starts the check for a ride left in `recording` (7k). Nothing shows it yet: the screens come in 7l.
+    viewModel<RideRecoveryViewModel>(factory = RideRecoveryViewModel.factory(container))
 
     when (val current = sessionState) {
         MotoSessionState.Loading -> Box(modifier = Modifier.fillMaxSize())

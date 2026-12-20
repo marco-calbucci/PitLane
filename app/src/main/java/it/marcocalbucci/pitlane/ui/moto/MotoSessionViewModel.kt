@@ -7,10 +7,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.domain.model.Motorcycle
-import it.marcocalbucci.pitlane.domain.usecase.DeleteMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveActiveMotorcycle
 import it.marcocalbucci.pitlane.domain.usecase.ObserveMotorcycles
 import it.marcocalbucci.pitlane.domain.usecase.SetActiveMotorcycle
+import it.marcocalbucci.pitlane.gps.DeleteMotorcycleWithGpsStop
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,7 +32,7 @@ class MotoSessionViewModel(
     observeMotorcycles: ObserveMotorcycles,
     observeActiveMotorcycle: ObserveActiveMotorcycle,
     private val setActiveMotorcycle: SetActiveMotorcycle,
-    private val deleteMotorcycle: DeleteMotorcycle,
+    private val deleteMotorcycle: DeleteMotorcycleWithGpsStop,
 ) : ViewModel() {
 
     val state: StateFlow<MotoSessionState> =
