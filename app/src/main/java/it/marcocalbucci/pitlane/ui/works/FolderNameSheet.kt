@@ -11,10 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,24 +63,16 @@ fun FolderNameSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val error = state.error
-            OutlinedTextField(
+            GlassTextField(
                 value = field,
                 onValueChange = { value ->
                     // Moving the cursor must not clear the error.
                     if (value.text != field.text) viewModel.onNameChange(value.text)
                     field = value
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text(stringResource(R.string.works_folder_field_name)) },
-                singleLine = true,
-                isError = error != null,
-                supportingText = if (error != null) {
-                    { Text(stringResource(nameErrorRes(error), FolderValidator.NAME_MAX_LENGTH)) }
-                } else {
-                    null
-                },
+                modifier = Modifier.focusRequester(focusRequester),
+                label = stringResource(R.string.works_folder_field_name),
+                error = error?.let { stringResource(nameErrorRes(it), FolderValidator.NAME_MAX_LENGTH) },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Done,
@@ -94,16 +85,12 @@ fun FolderNameSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-                Button(
-                    onClick = viewModel::save,
+                GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
+                GlassPrimaryButton(
+                    text = stringResource(R.string.works_folder_save),
+                    onClick = { viewModel.save() },
                     enabled = state.canSave,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.works_folder_save))
-                }
+                )
             }
         }
     }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rides_page_kicker">Strada</string>
+    <string name="rides_page_subtitle">Registra un giro e ritrova quelli salvati.</string>
+    <string name="rides_session_kicker">Registrazione</string>
+
+    <!-- Dettaglio del giro -->
+    <string name="ride_map_expand">Ingrandisci il percorso</string>
+    <string name="ride_stat_duration">Durata</string>
+    <string name="ride_stat_max_speed">Vel. max</string>
+    <string name="ride_stat_elevation">Dislivello</string>
+    <string name="ride_stat_avg_speed">Vel. media</string>
+    <string name="ride_detail_time_range">%1$s · %2$s – %3$s</string>
+    <string name="ride_detail_moving">In movimento %1$s</string>
+    <plurals name="ride_detail_points">
+        <item quantity="one">%d punto GPS</item>
+        <item quantity="other">%d punti GPS</item>
+    </plurals>
+</resources>

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +35,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.domain.rules.MoveDirection
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
 
 /**
  * The "Smontaggio" section of the work detail: sections with their steps and the attachments of
@@ -62,21 +65,15 @@ fun DisassemblyBlock(
     val attachments by attachmentsViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.observeSections() }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.work_disassembly_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+    WorksSection(
+        kicker = stringResource(R.string.work_ui_disassembly_kicker),
+        title = stringResource(R.string.work_disassembly_title),
+        count = if (state.rows.isEmpty()) {
+            null
+        } else {
+            pluralStringResource(R.plurals.work_ui_section_count, state.rows.size, state.rows.size)
+        },
+        action = {
             if (state.canReorder) {
                 TextButton(onClick = viewModel::toggleReordering, enabled = enabled) {
                     Text(
@@ -90,8 +87,8 @@ fun DisassemblyBlock(
                     )
                 }
             }
-        }
-
+        },
+    ) {
         if (state.failed) BlockError(stringResource(R.string.work_disassembly_failed))
         if (state.loadFailed) BlockError(stringResource(R.string.work_disassembly_load_failed))
         if (state.isEmpty) {
@@ -128,13 +125,11 @@ fun DisassemblyBlock(
             }
         }
 
-        TextButton(
+        AddLink(
+            text = stringResource(R.string.work_section_add),
             onClick = onAdd,
             enabled = enabled && state.sections != null && !state.loadFailed,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.work_section_add))
-        }
+        )
     }
 
     state.deleteTarget?.let { section ->
@@ -203,6 +198,7 @@ private fun SectionView(
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = PitlaneTheme.glass.divider)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -211,7 +207,7 @@ private fun SectionView(
         ) {
             Text(
                 text = section.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
@@ -284,13 +280,11 @@ private fun SectionView(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(
+            AddLink(
+                text = stringResource(R.string.work_step_add),
                 onClick = onAddStep,
                 enabled = canAddStep,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.work_step_add))
-            }
+            )
             if (section.canReorderSteps) {
                 TextButton(
                     onClick = onToggleStepReordering,
@@ -329,6 +323,7 @@ private fun StepView(
     onPickMedia: () -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    HorizontalDivider(color = PitlaneTheme.glass.divider)
     Row(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -345,7 +340,8 @@ private fun StepView(
         ) {
             Text(
                 text = stringResource(R.string.work_step_number, step.number),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.widthIn(min = 24.dp),
             )
             // The thumbnails are outside this row: they have their own taps.
@@ -353,7 +349,7 @@ private fun StepView(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(text = step.title, style = MaterialTheme.typography.bodyLarge)
+                Text(text = step.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                 step.notes?.let {
                     Text(
                         text = it,

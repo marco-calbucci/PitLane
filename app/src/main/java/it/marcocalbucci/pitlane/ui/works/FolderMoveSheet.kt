@@ -4,10 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,17 +39,16 @@ fun FolderMoveSheet(
         title = stringResource(R.string.works_folder_move_title),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(if (closeOnly) R.string.action_close else R.string.action_cancel))
-            }
+            GlassCancelButton(
+                text = stringResource(if (closeOnly) R.string.action_close else R.string.action_cancel),
+                onClick = onDismissRequest,
+            )
             if (!closeOnly) {
-                Button(
-                    onClick = viewModel::move,
+                GlassPrimaryButton(
+                    text = stringResource(R.string.works_folder_move_confirm),
+                    onClick = { viewModel.move() },
                     enabled = state.canConfirm,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.works_folder_move_confirm))
-                }
+                )
             }
         },
     ) {

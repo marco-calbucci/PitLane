@@ -1,29 +1,50 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
 import it.marcocalbucci.pitlane.domain.rules.MaintenanceErrorCode
+import it.marcocalbucci.pitlane.ui.components.GlassSwitch
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
+import it.marcocalbucci.pitlane.ui.screens.kickerStyle
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
 
 /**
  * Fields of the maintenance form, without the container: used by the sheet for both creation and
@@ -51,6 +72,7 @@ fun MaintenanceForm(
             label = stringResource(R.string.maintenance_field_title),
             value = state.title,
             onValueChange = { value -> onEdit { it.copy(title = value) } },
+            placeholder = stringResource(R.string.maintenance_title_placeholder),
             errorRes = message(FormField.Title),
         )
         TextInput(
@@ -62,12 +84,14 @@ fun MaintenanceForm(
 
         SwitchRow(
             labelRes = R.string.maintenance_periodic,
+            icon = Icons.Filled.Refresh,
             checked = state.periodic,
             onCheckedChange = { on -> onEdit { it.copy(periodic = on) } },
         )
         if (state.periodic) {
             SwitchRow(
                 labelRes = R.string.maintenance_ask_keep,
+                icon = Icons.Filled.Schedule,
                 checked = state.askKeepPeriodicity,
                 onCheckedChange = { on -> onEdit { it.copy(askKeepPeriodicity = on) } },
             )
@@ -75,13 +99,16 @@ fun MaintenanceForm(
         ErrorLine(message(FormField.Periodic))
 
         Text(
-            text = stringResource(R.string.maintenance_section_dues),
-            style = MaterialTheme.typography.titleSmall,
+            text = stringResource(R.string.maintenance_section_dues).uppercase(),
+            style = kickerStyle(),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 12.dp),
         )
         ErrorLine(message(FormField.Dues))
 
         DueBlock(
             titleRes = R.string.maintenance_due_date,
+            icon = Icons.Filled.DateRange,
             enabled = state.date.enabled,
             onEnabledChange = { on -> onEdit { it.copy(date = it.date.copy(enabled = on)) } },
             unitErrorRes = message(FormField.Unit, DueUnit.Date),
@@ -112,7 +139,8 @@ fun MaintenanceForm(
                         FilterChip(
                             selected = state.dateIntervalUnit == unit,
                             onClick = { onEdit { it.copy(dateIntervalUnit = unit) } },
-                            label = { Text(stringResource(unit.labelRes())) },
+                            label = { Text(stringResource(unit.labelRes()), maxLines = 1, softWrap = false) },
+                            shape = RoundedCornerShape(12.dp),
                         )
                     }
                 }
@@ -121,6 +149,7 @@ fun MaintenanceForm(
 
         DueBlock(
             titleRes = R.string.maintenance_due_km,
+            icon = Icons.Filled.Speed,
             enabled = state.km.enabled,
             onEnabledChange = { on -> onEdit { it.copy(km = it.km.copy(enabled = on)) } },
             unitErrorRes = message(FormField.Unit, DueUnit.Km),
@@ -152,6 +181,7 @@ fun MaintenanceForm(
         if (usesHours) {
             DueBlock(
                 titleRes = R.string.maintenance_due_hours,
+                icon = Icons.Filled.Schedule,
                 enabled = state.hours.enabled,
                 onEnabledChange = { on -> onEdit { it.copy(hours = it.hours.copy(enabled = on)) } },
                 unitErrorRes = message(FormField.Unit, DueUnit.Hours),
@@ -196,23 +226,50 @@ private fun ErrorLine(@StringRes errorRes: Int?) {
     )
 }
 
+/** A whole row that toggles (not only the switch), with a small icon tile before the label. */
 @Composable
 private fun SwitchRow(
     @StringRes labelRes: Int,
+    icon: ImageVector,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCheckedChange(it)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .border(1.dp, PitlaneTheme.glass.divider, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             text = stringResource(labelRes),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.weight(1f),
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        // The row handles the click: the switch is only the visual.
+        GlassSwitch(checked = checked)
     }
 }
 
@@ -220,17 +277,30 @@ private fun SwitchRow(
 @Composable
 private fun DueBlock(
     @StringRes titleRes: Int,
+    icon: ImageVector,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     @StringRes unitErrorRes: Int?,
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SwitchRow(labelRes = titleRes, checked = enabled, onCheckedChange = onEnabledChange)
+        SwitchRow(labelRes = titleRes, icon = icon, checked = enabled, onCheckedChange = onEnabledChange)
         ErrorLine(unitErrorRes)
         if (enabled) {
+            val line = PitlaneTheme.glass.divider
             Column(
-                modifier = Modifier.padding(start = 16.dp),
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .drawBehind {
+                        val width = 2.dp.toPx()
+                        drawLine(
+                            color = line,
+                            start = Offset(width / 2, 0f),
+                            end = Offset(width / 2, size.height),
+                            strokeWidth = width,
+                        )
+                    }
+                    .padding(start = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 content()
@@ -246,17 +316,15 @@ private fun TextInput(
     onValueChange: (String) -> Unit,
     @StringRes errorRes: Int? = null,
     singleLine: Boolean = true,
+    placeholder: String? = null,
 ) {
-    val error = errorRes?.let { stringResource(it) }
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        label = label,
+        placeholder = placeholder,
+        error = errorRes?.let { stringResource(it) },
         singleLine = singleLine,
-        maxLines = if (singleLine) 1 else 3,
-        isError = error != null,
-        supportingText = if (error != null) ({ Text(error) }) else null,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -268,16 +336,12 @@ private fun NumberField(
     keyboardType: KeyboardType = KeyboardType.Number,
     @StringRes errorRes: Int? = null,
 ) {
-    val error = errorRes?.let { stringResource(it) }
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
+        label = label,
+        error = errorRes?.let { stringResource(it) },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        isError = error != null,
-        supportingText = if (error != null) ({ Text(error) }) else null,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 

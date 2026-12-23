@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_brand_first">PIT</string>
+    <string name="welcome_brand_second">LANE</string>
+    <string name="welcome_eyebrow">IL TUO GARAGE, DA QUI</string>
+    <string name="welcome_card_kicker">PRIMO VEICOLO</string>
+    <string name="welcome_card_title">La tua moto</string>
+    <string name="welcome_required_note">* Campo obbligatorio</string>
+    <string name="welcome_name_label">Nome *</string>
+    <string name="welcome_name_placeholder">Es. La mia moto</string>
+    <string name="welcome_year_short">Anno</string>
+    <string name="welcome_plate_short">Targa</string>
+    <string name="welcome_form_note">I dati facoltativi possono essere aggiunti o aggiornati anche in un secondo momento.</string>
+    <string name="welcome_privacy_note">I tuoi dati restano sotto il tuo controllo.</string>
+</resources>

@@ -56,7 +56,6 @@ class CloseMaintenanceWithWorkTest {
         val check = CheckClosure(motorcycles, maintenances, odometer, time)
         val close = CloseMaintenanceWithWork(
             check,
-            motorcycles,
             maintenances,
             folders,
             SequentialIdGenerator(),

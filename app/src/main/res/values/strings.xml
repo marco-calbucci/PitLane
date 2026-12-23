@@ -325,6 +325,23 @@
     <string name="works_empty_message">Qui non ci sono cartelle né lavori.</string>
     <string name="works_empty_message_create">Qui non ci sono cartelle né lavori. Crea una cartella con il pulsante +.</string>
 
+    <!-- Lavori: stile glass della sezione -->
+    <string name="works_page_kicker">Officina · %1$s</string>
+    <string name="works_page_subtitle">Organizza gli interventi, le attività e le procedure della tua moto.</string>
+    <string name="works_folders_kicker">Archivio</string>
+    <string name="works_folders_title">Le tue cartelle</string>
+    <string name="works_list_kicker">In questa cartella</string>
+    <string name="works_ready_title">Pronto per iniziare.</string>
+    <string name="works_ready_message">Apri una cartella per creare un lavoro.</string>
+    <plurals name="works_folders_count">
+        <item quantity="one">%d cartella</item>
+        <item quantity="other">%d cartelle</item>
+    </plurals>
+    <plurals name="works_list_count">
+        <item quantity="one">%d lavoro</item>
+        <item quantity="other">%d lavori</item>
+    </plurals>
+
     <!-- Lavori: crea, rinomina ed elimina cartelle (6c-2) -->
     <string name="works_folder_options">Opzioni della cartella %1$s</string>
     <string name="works_folder_rename">Rinomina</string>
@@ -372,14 +389,15 @@
     <string name="work_form_title">Nuovo lavoro</string>
     <string name="work_form_confirm_title">Aggiorna il contatore</string>
     <string name="work_field_title">Titolo</string>
+    <string name="work_field_title_hint">Nome del lavoro</string>
     <string name="work_field_status">Stato</string>
     <string name="work_status_todo">Da fare</string>
     <string name="work_status_in_progress">In corso</string>
     <string name="work_status_done">Fatto</string>
-    <string name="work_field_date">Data del lavoro (facoltativa)</string>
+    <string name="work_field_date">Data del lavoro</string>
     <string name="work_date_clear">Togli la data</string>
     <string name="work_field_notes">Note (facoltative)</string>
-    <string name="work_form_save">Salva</string>
+    <string name="work_form_save">Salva lavoro</string>
     <string name="work_form_back">Indietro</string>
     <string name="work_form_proposal_date">Lettura proposta del %1$s</string>
     <string name="work_form_date_taken">Esiste già una lettura in questa data: ne verrà aggiunta un\'altra.</string>
@@ -395,6 +413,10 @@
     <string name="work_detail_screen_title">Lavoro</string>
     <string name="work_form_edit_title">Modifica lavoro</string>
     <string name="work_action_edit">Modifica</string>
+    <string name="work_detail_subtitle">Dettaglio attività e avanzamento del lavoro.</string>
+    <string name="work_detail_status_kicker">Avanzamento</string>
+    <string name="work_detail_info_kicker">Riferimenti</string>
+    <string name="work_detail_info_title">Dettagli</string>
     <string name="work_detail_folder">Cartella</string>
     <string name="work_detail_date">Data del lavoro</string>
     <string name="work_detail_km">Km</string>
@@ -739,4 +761,25 @@
     <!-- Ride map (7n) -->
     <string name="ride_map_attribution">&#169; OpenStreetMap contributors</string>
     <string name="ride_map_no_track">Traccia non disponibile per questo giro</string>
+    <!-- UI Lavori: dettaglio e allegati -->
+    <string name="work_ui_open_attachments">Apri allegati</string>
+    <string name="work_ui_attachments_hint">Foto e video del lavoro</string>
+    <string name="work_ui_checklist_kicker">Controllo</string>
+    <string name="work_ui_disassembly_kicker">Procedura</string>
+    <string name="work_ui_progress">%1$d / %2$d</string>
+    <string name="work_ui_attachments_kicker">%1$s · lavoro</string>
+    <string name="work_ui_attachments_subtitle">Foto e video associati a %1$s.</string>
+    <string name="work_ui_add_kicker">Nuovo materiale</string>
+    <string name="work_ui_add_title">Aggiungi allegato</string>
+    <string name="work_ui_archive_kicker">Archivio</string>
+    <string name="work_ui_files_title">File allegati</string>
+    <string name="work_ui_back_to_work">Torna al lavoro</string>
+    <plurals name="work_ui_file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="work_ui_section_count">
+        <item quantity="one">%1$d sezione</item>
+        <item quantity="other">%1$d sezioni</item>
+    </plurals>
 </resources>

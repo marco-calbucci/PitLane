@@ -65,6 +65,7 @@ class ClosureFormStateTest {
         values = ReadingInput(today, 12_000_000L),
         next = next,
         counterProposal = null,
+        usesHours = true,
     )
 
     @Test

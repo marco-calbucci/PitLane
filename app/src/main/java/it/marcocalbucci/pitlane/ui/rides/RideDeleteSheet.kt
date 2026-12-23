@@ -2,11 +2,10 @@ package it.marcocalbucci.pitlane.ui.rides
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,25 +37,18 @@ fun RideDeleteSheet(
         title = stringResource(titleRes(request.kind, current)),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(
+            GlassCancelButton(
+                text = stringResource(if (current.closeOnly) R.string.action_close else R.string.action_cancel),
                 onClick = onDismissRequest,
                 enabled = current != RideDeleteState.Deleting,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(if (current.closeOnly) R.string.action_close else R.string.action_cancel))
-            }
+            )
             if (!current.closeOnly) {
-                Button(
-                    onClick = viewModel::confirm,
+                GlassPrimaryButton(
+                    text = stringResource(R.string.rides_delete_confirm),
+                    onClick = { viewModel.confirm() },
                     enabled = current.canConfirm,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
-                ) {
-                    Text(stringResource(R.string.rides_delete_confirm))
-                }
+                    destructive = true,
+                )
             }
         },
     ) {

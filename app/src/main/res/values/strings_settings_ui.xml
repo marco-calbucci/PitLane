@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_page_kicker">Officina</string>
+    <string name="settings_page_subtitle">Moto, aspetto e informazioni sull’app.</string>
+    <string name="settings_garage_kicker">Garage</string>
+    <string name="motorcycles_page_subtitle">Le tue moto: toccane una per modificarla.</string>
+</resources>

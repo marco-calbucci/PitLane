@@ -1,7 +1,17 @@
 package it.marcocalbucci.pitlane.ui.works
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import it.marcocalbucci.pitlane.ui.components.PitlaneMotion
+import it.marcocalbucci.pitlane.ui.components.pitlaneClickable
+import it.marcocalbucci.pitlane.ui.maintenance.RoundIconButton
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
+import it.marcocalbucci.pitlane.ui.theme.pitlaneBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,9 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,16 +53,20 @@ fun ArchiveScreen(
     onOpenWork: (String) -> Unit,
 ) {
     Scaffold(
+        modifier = Modifier.pitlaneBackground(),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.archive_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
-                        )
-                    }
+                    RoundIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        onClick = onBack,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
                 },
             )
         },
@@ -76,10 +88,13 @@ fun ArchiveScreen(
                     )
                 }
 
-                is ArchiveState.Content -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                is ArchiveState.Content -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items(state.items, key = { "archived-${it.id}" }) { item ->
                         ArchivedWorkRow(item = item, onClick = { onOpenWork(item.id) })
-                        HorizontalDivider()
                     }
                 }
             }
@@ -93,7 +108,14 @@ private fun ArchivedWorkRow(item: ArchivedWorkItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             // Clickable merges the row: title, status and path are read together by the screen reader.
-            .clickable(onClickLabel = stringResource(R.string.works_open_work), onClick = onClick)
+            .pitlaneClickable(
+                onClick = onClick,
+                shape = RoundedCornerShape(16.dp),
+                onClickLabel = stringResource(R.string.works_open_work),
+                pressedScale = PitlaneMotion.CARD_PRESSED_SCALE,
+            )
+            .background(PitlaneTheme.glass.surfaceStart)
+            .border(1.dp, PitlaneTheme.glass.edge, RoundedCornerShape(16.dp))
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

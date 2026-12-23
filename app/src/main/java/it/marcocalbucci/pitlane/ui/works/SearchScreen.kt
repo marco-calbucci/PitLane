@@ -1,8 +1,18 @@
 package it.marcocalbucci.pitlane.ui.works
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.PitlaneMotion
+import it.marcocalbucci.pitlane.ui.components.pitlaneClickable
+import it.marcocalbucci.pitlane.ui.maintenance.RoundIconButton
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
+import it.marcocalbucci.pitlane.ui.theme.pitlaneBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -82,16 +91,20 @@ fun SearchScreen(
     val folderName = form.folderId?.let { id -> folderOptions.firstOrNull { it.folderId == id }?.name }
 
     Scaffold(
+        modifier = Modifier.pitlaneBackground(),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { SearchField(query = form.query, onQueryChange = onQueryChange) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
-                        )
-                    }
+                    RoundIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        onClick = onBack,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
                 },
             )
         },
@@ -162,10 +175,13 @@ fun SearchScreen(
                         )
                     }
 
-                    is SearchState.Results -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    is SearchState.Results -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         items(state.items, key = { "result-${it.id}" }) { item ->
                             SearchResultRow(item = item, onClick = { onOpenWork(item.id) })
-                            HorizontalDivider()
                         }
                     }
                 }
@@ -244,7 +260,14 @@ private fun SearchResultRow(item: SearchResultItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             // Clickable merges the row: title, status and path are read together by the screen reader.
-            .clickable(onClickLabel = stringResource(R.string.works_open_work), onClick = onClick)
+            .pitlaneClickable(
+                onClick = onClick,
+                shape = RoundedCornerShape(16.dp),
+                onClickLabel = stringResource(R.string.works_open_work),
+                pressedScale = PitlaneMotion.CARD_PRESSED_SCALE,
+            )
+            .background(PitlaneTheme.glass.surfaceStart)
+            .border(1.dp, PitlaneTheme.glass.edge, RoundedCornerShape(16.dp))
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -285,9 +308,7 @@ private fun SearchFolderSheet(
         title = stringResource(R.string.search_folder_title),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_close))
-            }
+            GlassCancelButton(text = stringResource(R.string.action_close), onClick = onDismissRequest)
         },
     ) {
         // Takes only the space left by the actions, which stay visible with a long tree.

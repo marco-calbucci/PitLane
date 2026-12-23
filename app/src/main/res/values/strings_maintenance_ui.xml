@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Manutenzioni: lista -->
+    <string name="maintenance_page_kicker">Il tuo programma di cura</string>
+    <string name="maintenance_page_subtitle">Tieni sotto controllo gli interventi e le prossime scadenze della tua moto.</string>
+    <string name="maintenance_tab_todo_count">Da fare · %1$d</string>
+    <string name="maintenance_section_planned">Pianificate</string>
+    <string name="maintenance_section_upcoming">Prossime scadenze</string>
+    <string name="maintenance_section_recorded">Interventi registrati</string>
+    <plurals name="maintenance_history_count">
+        <item quantity="one">%d chiusura</item>
+        <item quantity="other">%d chiusure</item>
+    </plurals>
+    <plurals name="maintenance_foot_overdue">
+        <item quantity="one">Da fare subito · %d intervento scaduto</item>
+        <item quantity="other">Da fare subito · %d interventi scaduti</item>
+    </plurals>
+    <plurals name="maintenance_foot_due_soon">
+        <item quantity="one">Da tenere d\'occhio · %d intervento in scadenza</item>
+        <item quantity="other">Da tenere d\'occhio · %d interventi in scadenza</item>
+    </plurals>
+    <string name="maintenance_foot_all_clear">Tutto in regola · Nessuna azione richiesta</string>
+    <string name="maintenance_history_recorded">Intervento registrato</string>
+
+    <!-- Manutenzioni: dettaglio -->
+    <string name="maintenance_detail_kicker">Intervento</string>
+    <plurals name="maintenance_detail_dues_count">
+        <item quantity="one">%d attiva</item>
+        <item quantity="other">%d attive</item>
+    </plurals>
+
+    <!-- Manutenzioni: modulo -->
+    <string name="maintenance_form_subtitle_new">Registra un intervento</string>
+    <string name="maintenance_form_subtitle_edit">Aggiorna i dati</string>
+    <string name="maintenance_title_placeholder">Es. Cambio olio</string>
+</resources>

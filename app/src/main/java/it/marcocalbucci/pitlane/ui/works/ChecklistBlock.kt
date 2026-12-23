@@ -13,8 +13,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,13 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.rules.MoveDirection
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
 
 /** The "Checklist" section of the work detail. With [enabled] false nothing can be touched. */
 @Composable
@@ -50,21 +53,12 @@ fun ChecklistBlock(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.observeItems() }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.work_checklist_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
+    val done = state.rows.count { it.done }
+    WorksSection(
+        kicker = stringResource(R.string.work_ui_checklist_kicker),
+        title = stringResource(R.string.work_checklist_title),
+        count = if (state.rows.isEmpty()) null else stringResource(R.string.work_ui_progress, done, state.rows.size),
+        action = {
             if (state.canReorder) {
                 TextButton(onClick = viewModel::toggleReordering, enabled = enabled) {
                     Text(
@@ -78,8 +72,8 @@ fun ChecklistBlock(
                     )
                 }
             }
-        }
-
+        },
+    ) {
         if (state.failed) ErrorText(stringResource(R.string.work_checklist_failed))
         if (state.loadFailed) ErrorText(stringResource(R.string.work_checklist_load_failed))
         if (state.isEmpty) {
@@ -105,13 +99,11 @@ fun ChecklistBlock(
             }
         }
 
-        TextButton(
+        AddLink(
+            text = stringResource(R.string.work_checklist_add),
             onClick = onAdd,
             enabled = enabled && state.items != null && !state.loadFailed,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.work_checklist_add))
-        }
+        )
     }
 
     state.deleteTarget?.let { item ->
@@ -137,6 +129,7 @@ private fun ChecklistItemRow(
     onDelete: () -> Unit,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    HorizontalDivider(color = PitlaneTheme.glass.divider)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -156,8 +149,24 @@ private fun ChecklistItemRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(checked = row.done, onCheckedChange = null, enabled = enabled)
-            Text(text = row.text, style = MaterialTheme.typography.bodyLarge)
+            Checkbox(
+                checked = row.done,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.tertiary),
+            )
+            Text(
+                text = row.text,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = if (row.done) TextDecoration.LineThrough else null,
+                ),
+                color = if (row.done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
         }
         if (reordering) {
             IconButton(onClick = { onMove(MoveDirection.Up) }, enabled = enabled && row.canMoveUp) {

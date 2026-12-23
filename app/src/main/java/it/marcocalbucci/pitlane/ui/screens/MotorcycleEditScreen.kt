@@ -3,27 +3,26 @@ package it.marcocalbucci.pitlane.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,24 +31,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
+import it.marcocalbucci.pitlane.ui.components.GlassSurface
 import it.marcocalbucci.pitlane.ui.components.WarningBanner
+import it.marcocalbucci.pitlane.ui.maintenance.PageHeading
+import it.marcocalbucci.pitlane.ui.maintenance.PrimaryActionButton
+import it.marcocalbucci.pitlane.ui.maintenance.RoundIconButton
 import it.marcocalbucci.pitlane.ui.moto.MotoFormFields
 import it.marcocalbucci.pitlane.ui.moto.MotoFormViewModel
+import it.marcocalbucci.pitlane.ui.theme.pitlaneBackground
 
 /** How long the delete button must be held down: a deliberate confirmation. */
 private const val DELETE_HOLD_MILLIS = 5_000
 
 /**
- * "Nuova moto" ([isEdit] false) or the detail of an existing one ([isEdit] true, with ⋮ → Elimina moto).
- * [onClose] closes the screen; [onDelete] is called only after the held-down confirmation.
+ * "Nuova moto" ([isEdit] false) or the detail of an existing one ([isEdit] true, with ⋮ → Elimina moto),
+ * in the glass style. [onClose] closes the screen; [onDelete] is called only after the held-down
+ * confirmation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MotorcycleEditScreen(
     viewModel: MotoFormViewModel,
@@ -72,31 +77,32 @@ fun MotorcycleEditScreen(
     }
 
     Scaffold(
+        modifier = Modifier.pitlaneBackground(),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            if (isEdit) R.string.title_motorcycle_detail else R.string.title_new_motorcycle,
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
+            Row(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                RoundIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    onClick = onClose,
+                )
+                if (isEdit) {
+                    // The box anchors the menu under its button.
+                    Box {
+                        RoundIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.cd_more_options),
+                            onClick = { menuOpen = true },
                         )
-                    }
-                },
-                actions = {
-                    if (isEdit) {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.cd_more_options),
-                            )
-                        }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.moto_delete)) },
@@ -107,8 +113,8 @@ fun MotorcycleEditScreen(
                             )
                         }
                     }
-                },
-            )
+                }
+            }
         },
     ) { padding ->
         if (state.loading) {
@@ -127,18 +133,30 @@ fun MotorcycleEditScreen(
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .imePadding()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                MotoFormFields(
-                    state = state,
-                    onNameChange = viewModel::onNameChange,
-                    onBrandChange = viewModel::onBrandChange,
-                    onModelChange = viewModel::onModelChange,
-                    onYearChange = viewModel::onYearChange,
-                    onPlateChange = viewModel::onPlateChange,
-                    onUsesHoursChange = viewModel::onUsesHoursChange,
+                PageHeading(
+                    kicker = stringResource(R.string.settings_garage_kicker),
+                    title = stringResource(
+                        if (isEdit) R.string.title_motorcycle_detail else R.string.title_new_motorcycle,
+                    ),
+                    // The saved name: it does not change while typing.
+                    subtitle = state.loadedName.takeIf { isEdit && it.isNotEmpty() },
                 )
+                GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+                    MotoFormFields(
+                        state = state,
+                        onNameChange = viewModel::onNameChange,
+                        onBrandChange = viewModel::onBrandChange,
+                        onModelChange = viewModel::onModelChange,
+                        onYearChange = viewModel::onYearChange,
+                        onPlateChange = viewModel::onPlateChange,
+                        onUsesHoursChange = viewModel::onUsesHoursChange,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
                 // Right under the "uses hours" switch (the last field); it does not block saving.
                 val hoursOffCount = state.hoursOffWarningCount
                 if (hoursOffCount > 0) {
@@ -153,15 +171,12 @@ fun MotorcycleEditScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                Button(
+                // save() ignores a second tap while it is already saving.
+                PrimaryActionButton(
+                    text = stringResource(R.string.moto_save),
                     onClick = viewModel::save,
-                    enabled = !state.saving,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                ) {
-                    Text(stringResource(R.string.moto_save))
-                }
+                    icon = Icons.Filled.Check,
+                )
             }
         }
     }

@@ -2,6 +2,7 @@ package it.marcocalbucci.pitlane.ui.navigation
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -10,9 +11,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,10 +91,11 @@ import it.marcocalbucci.pitlane.ui.screens.HomeScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcycleEditScreen
 import it.marcocalbucci.pitlane.ui.screens.MotorcyclesScreen
 import it.marcocalbucci.pitlane.ui.screens.SettingsScreen
-import it.marcocalbucci.pitlane.ui.screens.WelcomeScreen
+import it.marcocalbucci.pitlane.ui.welcome.WelcomeScreen
 import it.marcocalbucci.pitlane.ui.works.ArchiveScreen
 import it.marcocalbucci.pitlane.ui.works.ArchiveViewModel
-import it.marcocalbucci.pitlane.ui.works.AttachmentsBlock
+import it.marcocalbucci.pitlane.ui.works.AttachmentPanels
+import it.marcocalbucci.pitlane.ui.works.WorkAttachmentsScreen
 import it.marcocalbucci.pitlane.ui.works.ChecklistBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyBlock
 import it.marcocalbucci.pitlane.ui.works.DisassemblyStepRequest
@@ -223,22 +224,10 @@ private fun MainContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    TopLevelDestination.entries.forEach { destination ->
-                        val selected = currentDestination.isOn(destination)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navController.navigateToTopLevel(destination) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                    contentDescription = null,
-                                )
-                            },
-                            label = { Text(stringResource(destination.labelRes)) },
-                        )
-                    }
-                }
+                PitlaneBottomBar(
+                    selectedIndex = TopLevelDestination.entries.indexOfFirst { currentDestination.isOn(it) },
+                    onSelect = { destination -> navController.navigateToTopLevel(destination) },
+                )
             }
         },
     ) { innerPadding ->
@@ -264,6 +253,13 @@ private fun MainContent(
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onUpdateCounters = openReadingSheet,
                     onOpenMaintenance = openMaintenance,
+                    onOpenWork = openWork,
+                    onOpenRide = openRide,
+                    // The GPS start (permissions, odometer switch) lives only in the Giri tab.
+                    onStartRide = { navController.navigateToTopLevel(TopLevelDestination.Rides) },
+                    onOpenMaintenanceList = { navController.navigateToTopLevel(TopLevelDestination.Maintenance) },
+                    onOpenWorks = { navController.navigateToTopLevel(TopLevelDestination.Works) },
+                    onOpenRides = { navController.navigateToTopLevel(TopLevelDestination.Rides) },
                 )
             }
             composable<MaintenanceRoute> {
@@ -465,6 +461,7 @@ private fun MainContent(
                         viewModel = workViewModel,
                         usesHours = request.usesHours,
                         onDismissRequest = { workRequest = null },
+                        motorcycleName = state.active.name,
                     )
                 }
                 nameRequest?.let { request ->
@@ -632,8 +629,28 @@ private fun MainContent(
                             }
                         }
                     }
-                    WorkDetailScreen(
+                    // The attachments are a second view of this entry: same ViewModel and launchers.
+                    var showAttachments by rememberSaveable { mutableStateOf(false) }
+                    val detailScroll = rememberScrollState()
+                    val attachmentsWork = (detailState as? WorkDetailState.Loaded)?.takeIf { showAttachments }
+                    if (attachmentsWork != null) {
+                        BackHandler { showAttachments = false }
+                        WorkAttachmentsScreen(
+                            motorcycleName = state.active.name,
+                            work = attachmentsWork,
+                            usesHours = state.active.usesHours,
+                            viewModel = attachmentsViewModel,
+                            thumbnails = container.thumbnailLoader,
+                            onBack = { showAttachments = false },
+                            onTakePhoto = { takePhoto(null) },
+                            onPickFromGallery = { pickFromGallery(null) },
+                        )
+                    } else WorkDetailScreen(
                         state = detailState,
+                        motorcycleName = state.active.name,
+                        scrollState = detailScroll,
+                        attachmentCount = attachmentsState.tiles.size.takeIf { attachmentsState.loaded },
+                        onOpenAttachments = { showAttachments = true },
                         usesHours = state.active.usesHours,
                         onBack = { navController.popBackStack() },
                         onEdit = {
@@ -717,17 +734,8 @@ private fun MainContent(
                                 },
                             )
                         },
-                        attachments = { enabled ->
-                            AttachmentsBlock(
-                                viewModel = attachmentsViewModel,
-                                thumbnails = container.thumbnailLoader,
-                                photos = container.fullPhotoLoader,
-                                enabled = enabled,
-                                onTakePhoto = { takePhoto(null) },
-                                onPickFromGallery = { pickFromGallery(null) },
-                            )
-                        },
                     )
+                    AttachmentPanels(viewModel = attachmentsViewModel, photos = container.fullPhotoLoader)
                     textRequest?.let { request ->
                         val textViewModel: WorkTextViewModel = viewModel(
                             key = "work-text-${request.token}",
@@ -775,6 +783,7 @@ private fun MainContent(
                             usesHours = request.usesHours,
                             onDismissRequest = { editRequest = null },
                             isEdit = request.isEdit,
+                            motorcycleName = state.active.name,
                         )
                     }
                 }
@@ -1084,6 +1093,7 @@ private fun MainContent(
             viewModel = readingViewModel,
             usesHours = state.active.usesHours,
             onDismissRequest = { readingSheetKey = null },
+            motorcycleName = state.active.name,
         )
     }
 

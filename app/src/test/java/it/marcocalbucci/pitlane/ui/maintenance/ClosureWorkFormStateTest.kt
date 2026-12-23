@@ -68,6 +68,7 @@ class ClosureWorkFormStateTest {
         values = ReadingInput(closedOn, kmM, hoursS),
         next = NextDues(listOf(kmDue), emptySet()),
         counterProposal = null,
+        usesHours = true,
     )
 
     private fun onSummary() = ClosureFormState(ReadingFormState(today = today), loading = false)

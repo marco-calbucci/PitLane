@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,24 +49,9 @@ fun ConfirmSheet(
         title = title,
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
             if (holdToConfirmMillis == null) {
-                Button(
-                    onClick = onConfirm,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = if (destructive) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    },
-                ) {
-                    Text(confirmLabel)
-                }
+                GlassPrimaryButton(text = confirmLabel, onClick = onConfirm, destructive = destructive)
             }
         },
     ) {
@@ -101,7 +83,7 @@ private fun HoldToConfirmButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.errorContainer)
             .drawBehind {
                 drawRect(fillColor, size = Size(size.width * progress.value, size.height))

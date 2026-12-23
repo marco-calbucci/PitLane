@@ -13,7 +13,6 @@ import it.marcocalbucci.pitlane.domain.model.WorkWithAttributes
 import it.marcocalbucci.pitlane.domain.repository.FolderRepository
 import it.marcocalbucci.pitlane.domain.repository.LinkedWorkPlan
 import it.marcocalbucci.pitlane.domain.repository.MaintenanceRepository
-import it.marcocalbucci.pitlane.domain.repository.MotorcycleRepository
 import it.marcocalbucci.pitlane.domain.rules.DestinationError
 import it.marcocalbucci.pitlane.domain.rules.FolderError
 import it.marcocalbucci.pitlane.domain.rules.FolderRules
@@ -85,7 +84,6 @@ sealed interface CloseWithWorkResult {
  */
 class CloseMaintenanceWithWork(
     private val check: CheckClosure,
-    private val motorcycles: MotorcycleRepository,
     private val maintenances: MaintenanceRepository,
     private val folders: FolderRepository,
     private val ids: IdGenerator,
@@ -116,9 +114,7 @@ class CloseMaintenanceWithWork(
 
         val maintenance = preview.entry.maintenance
         val motorcycleId = maintenance.motorcycleId
-        val motorcycle = motorcycles.find(motorcycleId)
-            ?: return CloseWithWorkResult.CheckFailed(ClosureCheckResult.MotorcycleNotFound)
-        val values = when (val result = WorkValidator.validate(work, motorcycle.usesHours)) {
+        val values = when (val result = WorkValidator.validate(work, preview.usesHours)) {
             is Validation.Invalid -> return CloseWithWorkResult.InvalidWork(result.errors)
             is Validation.Valid -> result.value
         }

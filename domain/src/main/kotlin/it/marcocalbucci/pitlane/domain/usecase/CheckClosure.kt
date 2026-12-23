@@ -36,6 +36,8 @@ data class ClosurePreview(
     /** Next cycle if the periodicity is kept; null for a non periodic maintenance. */
     val next: NextDues?,
     val counterProposal: CounterProposal?,
+    /** Copied from the motorcycle when the closure is checked: the work form needs it too. */
+    val usesHours: Boolean,
 ) {
     val periodic: Boolean get() = next != null
     val mustAskKeep: Boolean get() = periodic && entry.maintenance.askKeepPeriodicity
@@ -94,6 +96,8 @@ class CheckClosure(
             null
         }
         val history = odometer.history(motorcycle.id)
-        return ClosureCheckResult.Ready(ClosurePreview(entry, values, next, CounterProposals.of(values, history)))
+        return ClosureCheckResult.Ready(
+            ClosurePreview(entry, values, next, CounterProposals.of(values, history), motorcycle.usesHours),
+        )
     }
 }

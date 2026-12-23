@@ -15,6 +15,7 @@ import it.marcocalbucci.pitlane.domain.model.RideFolder
 import it.marcocalbucci.pitlane.domain.model.RidePoint
 import it.marcocalbucci.pitlane.domain.model.SavedRide
 import it.marcocalbucci.pitlane.domain.model.SystemFolderNames
+import it.marcocalbucci.pitlane.domain.model.Work
 import it.marcocalbucci.pitlane.domain.repository.LocalPreferences
 import it.marcocalbucci.pitlane.domain.service.IdGenerator
 import it.marcocalbucci.pitlane.domain.service.RandomUuidGenerator
@@ -153,7 +154,6 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val closeMaintenance = CloseMaintenance(checkClosure, data.maintenanceRepository, idGenerator, timeProvider)
     val closeMaintenanceWithWork = CloseMaintenanceWithWork(
         checkClosure,
-        data.motorcycleRepository,
         data.maintenanceRepository,
         data.folderRepository,
         idGenerator,
@@ -305,6 +305,10 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
 
     /** Live favorite routes (global: they belong to no motorcycle). */
     fun observeFavoriteRoutes(): Flow<List<FavoriteRoute>> = data.favoriteRouteRepository.observeAll()
+
+    /** Not archived works of the motorcycle still to do or in progress (read-only, for the Home). */
+    fun observePendingWorks(motorcycleId: String): Flow<List<Work>> =
+        data.workRepository.observePending(motorcycleId)
 
     /** Reference ride of a favorite (derived: first saved ride by start, then id), or null. */
     suspend fun findReferenceRide(favoriteRouteId: String): SavedRide? =

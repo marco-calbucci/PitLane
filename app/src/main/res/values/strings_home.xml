@@ -1,0 +1,37 @@
+<resources>
+    <!-- Home: scheda moto -->
+    <string name="home_active_moto">Moto attiva</string>
+    <string name="home_change_moto">Cambia</string>
+    <string name="home_km_label">Chilometri</string>
+    <string name="home_hours_label">Ore motore</string>
+    <string name="home_last_ride">Ultimo giro</string>
+    <string name="home_update_km">Aggiorna km</string>
+
+    <!-- Home: manutenzioni -->
+    <string name="home_maintenance_kicker">Piano di manutenzione</string>
+    <string name="home_maintenance_link">Apri registro</string>
+    <string name="home_to_manage">Da gestire</string>
+    <string name="home_all_clear_note">Nessuna azione richiesta</string>
+    <plurals name="home_interventions_count">
+        <item quantity="one">%d intervento</item>
+        <item quantity="other">%d interventi</item>
+    </plurals>
+
+    <!-- Home: lavori in corso -->
+    <string name="home_works_kicker">Nel box</string>
+    <string name="home_works_title">Lavori in corso</string>
+    <string name="home_works_link">Tutti i lavori</string>
+    <string name="home_works_empty">Nessun lavoro in corso</string>
+    <string name="home_work_active">Lavoro attivo</string>
+    <string name="home_work_percent">%1$d%%</string>
+    <string name="home_work_progress_label">Avanzamento</string>
+    <string name="home_work_progress_count">Completate: %1$d su %2$d</string>
+    <string name="home_work_progress_cd">Checklist completata al %1$d%%</string>
+
+    <!-- Home: giri recenti -->
+    <string name="home_rides_kicker">Registro uscite</string>
+    <string name="home_rides_title">Giri recenti</string>
+    <string name="home_rides_link">Tutti i giri</string>
+    <string name="home_ride_title">Giro delle %1$s</string>
+    <string name="home_ride_duration">Durata %1$s</string>
+</resources>

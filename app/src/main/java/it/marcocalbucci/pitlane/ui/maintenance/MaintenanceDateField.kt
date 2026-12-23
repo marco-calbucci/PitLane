@@ -13,7 +13,6 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -25,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import it.marcocalbucci.pitlane.R
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 
 /**
@@ -44,16 +44,13 @@ internal fun MaintenanceDateField(
 
     // Read-only field with a transparent layer on top: a tap opens the date picker.
     Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        GlassTextField(
             value = value,
             onValueChange = {},
+            label = label,
             readOnly = true,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(label) },
-            singleLine = true,
             trailingIcon = { Icon(imageVector = Icons.Filled.DateRange, contentDescription = null) },
-            isError = error != null,
-            supportingText = if (error != null) ({ Text(error) }) else null,
+            error = error,
         )
         Box(
             modifier = Modifier

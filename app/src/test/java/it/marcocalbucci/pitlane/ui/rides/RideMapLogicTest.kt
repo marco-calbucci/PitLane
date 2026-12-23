@@ -106,7 +106,34 @@ class RideMapLogicTest {
         assertEquals(RideMapLogic.MIN_ZOOM, RideMapLogic.fitCamera(bounds, 360.0, 240.0).zoom, 0.0)
     }
 
+    @Test
+    fun `a covered bottom moves the track up and keeps it in the free area`() {
+        val bounds = MapBounds(minLat = 43.9, maxLat = 44.3, minLon = 12.1, maxLon = 12.9)
+        val plain = RideMapLogic.fitCamera(bounds, widthDp = 360.0, heightDp = 360.0)
+        val covered = RideMapLogic.fitCamera(bounds, widthDp = 360.0, heightDp = 360.0, bottomInsetDp = 96.0)
+        assertTrue(covered.lat < plain.lat)
+        assertTrue(covered.zoom <= plain.zoom)
+        val visible = RideMapLogic.visibleBounds(covered, 360.0, 360.0)
+        val freeBottomY = RideMapLogic.mercatorY(visible.minLat) -
+            (RideMapLogic.mercatorY(visible.minLat) - RideMapLogic.mercatorY(visible.maxLat)) * 96.0 / 360.0
+        assertTrue(RideMapLogic.mercatorY(bounds.minLat) <= freeBottomY)
+        assertTrue(visible.maxLat >= bounds.maxLat)
+    }
+
     // --- grid ---
+
+    @Test
+    fun `a longer reach adds grid lines with the same spacing`() {
+        val track = ready(RideMapLogic.uiStateFor(listOf(point(0, 44.0, 12.0), point(1, 44.05, 12.07))))
+        val camera = RideMapLogic.fitCamera(track.bounds, 360.0, 600.0)
+        val still = RideMapLogic.styleJson(track, camera, 360.0, 600.0, colors)
+        val movable = RideMapLogic.styleJson(track, camera, 360.0, 600.0, colors, gridReach = 4.0)
+        assertTrue(movable.length > still.length)
+        val visible = RideMapLogic.visibleBounds(camera, 360.0, 600.0)
+        val wide = RideMapLogic.visibleBounds(camera, 1_440.0, 2_400.0)
+        val step = RideMapLogic.gridStep(visible)
+        assertTrue(RideMapLogic.gridLines(wide, step).size > RideMapLogic.gridLines(visible).size)
+    }
 
     @Test
     fun `the grid has few lines at every zoom and they cover the view`() {

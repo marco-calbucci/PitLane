@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="counters_page_kicker">Strumentazione</string>
+    <string name="counters_page_subtitle">Valori attuali e storico delle letture.</string>
+    <string name="counters_current_kicker">Lettura attuale</string>
+    <string name="counters_history_kicker">Archivio</string>
+    <plurals name="counters_reading_count">
+        <item quantity="one">%d lettura</item>
+        <item quantity="other">%d letture</item>
+    </plurals>
+</resources>

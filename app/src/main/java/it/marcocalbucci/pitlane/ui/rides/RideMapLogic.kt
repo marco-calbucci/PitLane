@@ -110,25 +110,34 @@ object RideMapLogic {
         maxLon = coordinates.maxOf { it.lon },
     )
 
-    /** Camera that shows all of [bounds] in a view of [widthDp] x [heightDp], with [paddingDp] on every side. */
+    /**
+     * Camera that shows all of [bounds] in a view of [widthDp] x [heightDp], with [paddingDp] on every side.
+     * [topInsetDp] and [bottomInsetDp] are the parts of the view covered by something else (buttons, the
+     * fade over the data): the track is fitted and centered in what is left.
+     */
     fun fitCamera(
         bounds: MapBounds,
         widthDp: Double,
         heightDp: Double,
         paddingDp: Double = DEFAULT_PADDING_DP,
+        topInsetDp: Double = 0.0,
+        bottomInsetDp: Double = 0.0,
     ): MapCamera {
         val width = max(widthDp - 2 * paddingDp, 1.0)
-        val height = max(heightDp - 2 * paddingDp, 1.0)
+        val height = max(heightDp - topInsetDp - bottomInsetDp - 2 * paddingDp, 1.0)
         val spanX = (bounds.maxLon - bounds.minLon) / 360.0
         val northY = mercatorY(bounds.maxLat)
         val southY = mercatorY(bounds.minLat)
         val spanY = abs(southY - northY)
         val zoomX = if (spanX > 0.0) log2(width / (WORLD_DP_AT_ZOOM_0 * spanX)) else MAX_ZOOM
         val zoomY = if (spanY > 0.0) log2(height / (WORLD_DP_AT_ZOOM_0 * spanY)) else MAX_ZOOM
+        val zoom = min(zoomX, zoomY).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        // Mercator y grows southwards: a covered bottom moves the camera south, so the track goes up.
+        val shiftY = (bottomInsetDp - topInsetDp) / 2.0 / (WORLD_DP_AT_ZOOM_0 * 2.0.pow(zoom))
         return MapCamera(
-            lat = latitudeOf((northY + southY) / 2.0),
+            lat = latitudeOf((northY + southY) / 2.0 + shiftY),
             lon = (bounds.minLon + bounds.maxLon) / 2.0,
-            zoom = min(zoomX, zoomY).coerceIn(MIN_ZOOM, MAX_ZOOM),
+            zoom = zoom,
         )
     }
 
@@ -153,8 +162,7 @@ object RideMapLogic {
     }
 
     /** Meridians and parallels (multiples of [gridStep]) covering [visible], each as a 2-point line. */
-    fun gridLines(visible: MapBounds): List<List<MapCoordinate>> {
-        val step = gridStep(visible)
+    fun gridLines(visible: MapBounds, step: Double = gridStep(visible)): List<List<MapCoordinate>> {
         val south = (visible.minLat - step).coerceAtLeast(-MAX_MERCATOR_LAT)
         val north = (visible.maxLat + step).coerceAtMost(MAX_MERCATOR_LAT)
         val west = (visible.minLon - step).coerceAtLeast(-180.0)
@@ -175,6 +183,9 @@ object RideMapLogic {
      * The MapLibre style document (JSON text), layers from bottom to top: background, grid, OpenStreetMap
      * tiles (up to [TILE_MAX_ZOOM]), white casing and colored line of the track. Numbers are written
      * with `Locale.ROOT`, so the document is the same in every language.
+     *
+     * [gridReach] is how many views wide and tall the grid extends around the camera (1 for a still
+     * preview, more for a map that can be moved); the spacing is always the one of a single view.
      */
     fun styleJson(
         track: RideMapTrack,
@@ -182,8 +193,12 @@ object RideMapLogic {
         widthDp: Double,
         heightDp: Double,
         colors: RideMapColors,
+        gridReach: Double = 1.0,
     ): String {
-        val grid = gridLines(visibleBounds(camera, widthDp, heightDp))
+        val grid = gridLines(
+            visible = visibleBounds(camera, widthDp * gridReach, heightDp * gridReach),
+            step = gridStep(visibleBounds(camera, widthDp, heightDp)),
+        )
         return buildString {
             append("{\"version\":8,\"name\":\"pitlane-ride\",\"sources\":{")
             append("\"osm\":{\"type\":\"raster\",\"tiles\":[\"").append(TILE_URL).append("\"],")

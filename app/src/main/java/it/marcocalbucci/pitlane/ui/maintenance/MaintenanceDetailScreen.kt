@@ -1,30 +1,33 @@
 package it.marcocalbucci.pitlane.ui.maintenance
 
 import androidx.annotation.PluralsRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +40,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.model.IntervalDateUnit
@@ -46,25 +51,27 @@ import it.marcocalbucci.pitlane.domain.model.MaintenanceStatus
 import it.marcocalbucci.pitlane.domain.model.Periodicity
 import it.marcocalbucci.pitlane.domain.rules.DueEvaluation
 import it.marcocalbucci.pitlane.domain.usecase.MaintenanceDetail
-import it.marcocalbucci.pitlane.ui.components.BigActionButton
 import it.marcocalbucci.pitlane.ui.components.ConfirmSheet
 import it.marcocalbucci.pitlane.ui.components.EmptyState
+import it.marcocalbucci.pitlane.ui.components.GlassSurface
 import it.marcocalbucci.pitlane.ui.components.StatusBadge
 import it.marcocalbucci.pitlane.ui.counters.currentLocale
+import it.marcocalbucci.pitlane.ui.screens.kickerStyle
+import it.marcocalbucci.pitlane.ui.theme.PitlaneTheme
+import it.marcocalbucci.pitlane.ui.theme.pitlaneBackground
 import java.util.Locale
 
 /**
- * Detail of one maintenance (secondary screen: back arrow, no bottom bar). An open maintenance
- * shows its state and every deadline with target, distance, warning and repetition, and has the
- * button "Chiudi" and the menu ⋮ (Modifica, Elimina with confirmation). A closed one (no overview)
- * shows the deadlines without state; if its periodicity is suspended it has the button "Riattiva"
- * and the menu ⋮ (Rimuovi periodicità). The history closes the screen. Hours are hidden when the
- * motorcycle does not use them. [onDelete] deletes or removes the periodicity, [onDeleted] is
- * called once that is written. With [closureStarted] or [reactivationStarted] a maintenance
- * changed by that action is not drawn: the screen is about to be left. [onOpenWork] opens the work
- * linked to a closure of the history.
+ * Detail of one maintenance (secondary screen: back arrow, no bottom bar), in the glass style. An
+ * open maintenance shows its state and every deadline with target, distance, warning and
+ * repetition, and has the button "Chiudi" and the menu ⋮ (Modifica, Elimina with confirmation). A
+ * closed one (no overview) shows the deadlines without state; if its periodicity is suspended it
+ * has the button "Riattiva" and the menu ⋮ (Rimuovi periodicità). The history closes the screen.
+ * Hours are hidden when the motorcycle does not use them. [onDelete] deletes or removes the
+ * periodicity, [onDeleted] is called once that is written. With [closureStarted] or
+ * [reactivationStarted] a maintenance changed by that action is not drawn: the screen is about to
+ * be left. [onOpenWork] opens the work linked to a closure of the history.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaintenanceDetailScreen(
     state: MaintenanceDetailState,
@@ -94,107 +101,72 @@ fun MaintenanceDetailScreen(
         if (state == MaintenanceDetailState.Deleted) onDeleted()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.maintenance_detail_screen_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back),
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pitlaneBackground(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+        ) {
+            DetailTopBar(
+                onBack = onBack,
+                showMenu = actionable != null,
+                menuEnabled = actionable?.deleting == false,
+                menuOpen = menuOpen,
+                onMenuOpenChange = { menuOpen = it },
+                canEdit = open != null,
+                onEdit = onEdit,
+                deleteLabelRes = if (open != null) {
+                    R.string.maintenance_action_delete
+                } else {
+                    R.string.maintenance_action_remove_periodicity
+                },
+                onDelete = { confirmingDelete = true },
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                when (state) {
+                    MaintenanceDetailState.Loading,
+                    MaintenanceDetailState.Deleted -> Unit
+
+                    MaintenanceDetailState.NotFound -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EmptyState(
+                            title = stringResource(R.string.maintenance_detail_not_found_title),
+                            message = stringResource(R.string.maintenance_detail_not_found_message),
+                            icon = Icons.Filled.Info,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                },
-                actions = {
-                    if (actionable != null) {
-                        IconButton(onClick = { menuOpen = true }, enabled = !actionable.deleting) {
-                            Icon(
-                                imageVector = Icons.Filled.MoreVert,
-                                contentDescription = stringResource(R.string.cd_more_options),
-                            )
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (open != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.maintenance_action_edit)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        onEdit()
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            if (open != null) {
-                                                R.string.maintenance_action_delete
-                                            } else {
-                                                R.string.maintenance_action_remove_periodicity
-                                            },
-                                        ),
-                                    )
-                                },
-                                onClick = {
-                                    menuOpen = false
-                                    confirmingDelete = true
-                                },
+
+                    is MaintenanceDetailState.Loaded -> {
+                        val maintenance = state.detail.entry.maintenance
+                        val leaving = (closureStarted && maintenance.status == MaintenanceStatus.Closed) ||
+                            (reactivationStarted && maintenance.periodicity == Periodicity.None)
+                        if (!leaving) {
+                            DetailContent(
+                                detail = state.detail,
+                                usesHours = usesHours,
+                                deleteFailed = state.deleteFailed,
+                                onOpenWork = onOpenWork,
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
                     }
-                },
-            )
-        },
-        bottomBar = {
+                }
+            }
             if (actionable != null && !actionable.deleting) {
-                BigActionButton(
+                DetailActionBar(
                     text = stringResource(
                         if (open != null) R.string.maintenance_action_close else R.string.maintenance_action_reactivate,
                     ),
+                    icon = if (open != null) Icons.Filled.Check else Icons.Filled.Refresh,
                     onClick = if (open != null) onCloseMaintenance else onReactivate,
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
-            }
-        },
-    ) { padding ->
-        when (state) {
-            MaintenanceDetailState.Loading,
-            MaintenanceDetailState.Deleted -> Box(modifier = Modifier.fillMaxSize().padding(padding))
-
-            MaintenanceDetailState.NotFound -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                EmptyState(
-                    title = stringResource(R.string.maintenance_detail_not_found_title),
-                    message = stringResource(R.string.maintenance_detail_not_found_message),
-                    icon = Icons.Filled.Info,
-                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            is MaintenanceDetailState.Loaded -> {
-                val maintenance = state.detail.entry.maintenance
-                val leaving = (closureStarted && maintenance.status == MaintenanceStatus.Closed) ||
-                    (reactivationStarted && maintenance.periodicity == Periodicity.None)
-                if (leaving) {
-                    Box(modifier = Modifier.fillMaxSize().padding(padding))
-                } else {
-                    DetailContent(
-                        detail = state.detail,
-                        usesHours = usesHours,
-                        deleteFailed = state.deleteFailed,
-                        onOpenWork = onOpenWork,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding),
-                    )
-                }
             }
         }
     }
@@ -215,6 +187,93 @@ fun MaintenanceDetailScreen(
             },
             onDismissRequest = { confirmingDelete = false },
             destructive = true,
+        )
+    }
+}
+
+/** Back button, screen title and, when there are actions, the round ⋮ button with its menu. */
+@Composable
+private fun DetailTopBar(
+    onBack: () -> Unit,
+    showMenu: Boolean,
+    menuEnabled: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    canEdit: Boolean,
+    onEdit: () -> Unit,
+    deleteLabelRes: Int,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RoundIconButton(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.cd_back),
+            onClick = onBack,
+        )
+        Text(
+            text = stringResource(R.string.maintenance_detail_screen_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        if (showMenu) {
+            Box {
+                RoundIconButton(
+                    icon = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.cd_more_options),
+                    onClick = { onMenuOpenChange(true) },
+                    enabled = menuEnabled,
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                    if (canEdit) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.maintenance_action_edit)) },
+                            onClick = {
+                                onMenuOpenChange(false)
+                                onEdit()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(deleteLabelRes)) },
+                        onClick = {
+                            onMenuOpenChange(false)
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Main action of the detail, on a translucent bar above the navigation bar. */
+@Composable
+private fun DetailActionBar(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
+    ) {
+        HorizontalDivider(color = PitlaneTheme.glass.divider)
+        PrimaryActionButton(
+            text = text,
+            icon = icon,
+            onClick = onClick,
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         )
     }
 }
@@ -240,6 +299,7 @@ private fun DetailContent(
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
+    val glass = PitlaneTheme.glass
     val maintenance = detail.entry.maintenance
     val overview = detail.overview
     // Open: rows from the most to the least urgent, with their state. Closed: plain rows.
@@ -251,8 +311,9 @@ private fun DetailContent(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (deleteFailed) {
             Text(
@@ -267,80 +328,158 @@ private fun DetailContent(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = maintenance.title, style = MaterialTheme.typography.headlineSmall)
-            if (overview != null) {
-                StatusBadge(status = overview.state.toBadge())
-                Text(
-                    text = dueLine(overview.leading),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
 
-        if (rows.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.maintenance_section_dues))
-            Column {
-                rows.forEachIndexed { index, (due, evaluation) ->
-                    if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    DueRow(due = due, evaluation = evaluation, locale = locale)
-                }
-            }
-        }
-
-        if (!maintenance.notes.isNullOrBlank()) {
-            SectionTitle(stringResource(R.string.maintenance_detail_notes_title))
-            Text(text = maintenance.notes.orEmpty(), style = MaterialTheme.typography.bodyLarge)
-        }
-
-        SectionTitle(stringResource(R.string.maintenance_detail_periodicity_title))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Kicker, title, state and leading distance.
+        Column(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                text = stringResource(
-                    when (maintenance.periodicity) {
-                        Periodicity.None -> R.string.maintenance_detail_not_periodic
-                        Periodicity.Active -> R.string.maintenance_detail_periodic_active
-                        Periodicity.Suspended -> R.string.maintenance_detail_periodic_suspended
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
+                text = stringResource(R.string.maintenance_detail_kicker).uppercase(),
+                style = kickerStyle(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (maintenance.periodicity == Periodicity.Active) {
-                Text(
-                    text = stringResource(
-                        if (maintenance.askKeepPeriodicity) {
-                            R.string.maintenance_detail_keep_ask
-                        } else {
-                            R.string.maintenance_detail_keep_auto
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (detail.history.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.maintenance_tab_history))
-            Column {
-                detail.history.forEachIndexed { index, entry ->
-                    if (index > 0) HorizontalDivider()
-                    HistoryRow(entry = entry, usesHours = usesHours, onOpenWork = onOpenWork)
+            Text(
+                text = maintenance.title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1).sp,
+                ),
+                modifier = Modifier.semantics { heading() },
+            )
+            if (overview != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    StatusBadge(status = overview.state.toBadge())
+                    Text(
+                        text = dueLine(overview.leading),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = toneFor(overview.state).content,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                 }
             }
         }
+
+        GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                var first = true
+                fun divider(): Boolean {
+                    val wasFirst = first
+                    first = false
+                    return !wasFirst
+                }
+
+                if (rows.isNotEmpty()) {
+                    if (divider()) HorizontalDivider(color = glass.divider)
+                    DetailSection(
+                        title = stringResource(R.string.maintenance_section_dues),
+                        count = if (overview != null) {
+                            pluralStringResource(R.plurals.maintenance_detail_dues_count, rows.size, rows.size)
+                        } else {
+                            null
+                        },
+                    ) {
+                        rows.forEachIndexed { index, (due, evaluation) ->
+                            if (index > 0) HorizontalDivider(color = glass.divider)
+                            DueRow(due = due, evaluation = evaluation, locale = locale)
+                        }
+                    }
+                }
+
+                if (!maintenance.notes.isNullOrBlank()) {
+                    if (divider()) HorizontalDivider(color = glass.divider)
+                    DetailSection(title = stringResource(R.string.maintenance_detail_notes_title)) {
+                        Text(text = maintenance.notes.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+
+                if (divider()) HorizontalDivider(color = glass.divider)
+                DetailSection(title = stringResource(R.string.maintenance_detail_periodicity_title)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(
+                                when (maintenance.periodicity) {
+                                    Periodicity.None -> R.string.maintenance_detail_not_periodic
+                                    Periodicity.Active -> R.string.maintenance_detail_periodic_active
+                                    Periodicity.Suspended -> R.string.maintenance_detail_periodic_suspended
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        if (maintenance.periodicity == Periodicity.Active) {
+                            Text(
+                                text = stringResource(
+                                    if (maintenance.askKeepPeriodicity) {
+                                        R.string.maintenance_detail_keep_ask
+                                    } else {
+                                        R.string.maintenance_detail_keep_auto
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                if (detail.history.isNotEmpty()) {
+                    if (divider()) HorizontalDivider(color = glass.divider)
+                    DetailSection(title = stringResource(R.string.maintenance_tab_history)) {
+                        Column {
+                            detail.history.forEachIndexed { index, entry ->
+                                if (index > 0) HorizontalDivider(color = glass.divider)
+                                HistoryRow(entry = entry, usesHours = usesHours, onOpenWork = onOpenWork)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Keeps the last block clear of the navigation bar when there is no action bar.
+        Spacer(modifier = Modifier.navigationBarsPadding())
     }
 }
 
+/** A block of the detail panel: a small uppercase title (with an optional count) and its content. */
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.semantics { heading() },
-    )
+private fun DetailSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    count: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = kickerStyle(),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (count != null) {
+                Text(
+                    text = count.uppercase(),
+                    style = kickerStyle(),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        content()
+    }
 }
 
 /** One deadline: unit and state, target, distance (open only), warning and repetition (if any). */
@@ -351,7 +490,8 @@ private fun DueRow(due: MaintenanceDue, evaluation: DueEvaluation?, locale: Loca
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
@@ -361,12 +501,15 @@ private fun DueRow(due: MaintenanceDue, evaluation: DueEvaluation?, locale: Loca
         ) {
             Text(
                 text = stringResource(unitLabelRes(due.unit)),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.weight(1f),
             )
             if (evaluation != null) StatusBadge(status = evaluation.state.toBadge())
         }
-        Text(text = targetText(due, locale), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = targetText(due, locale),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+        )
         if (evaluation != null) {
             Text(text = dueLine(evaluation), style = MaterialTheme.typography.bodyMedium, color = secondary)
         }
@@ -383,8 +526,9 @@ private fun unitLabelRes(unit: DueUnit): Int = when (unit) {
     DueUnit.Hours -> R.string.maintenance_due_hours
 }
 
+/** "Ai 10 km", "Entro il 12-03-2027"… Shared with the list. */
 @Composable
-private fun targetText(due: MaintenanceDue, locale: Locale): String {
+internal fun targetText(due: MaintenanceDue, locale: Locale): String {
     val target = MaintenanceFormat.target(due, locale)
     return when (due.unit) {
         DueUnit.Date -> stringResource(R.string.maintenance_detail_target_date, target)
@@ -393,8 +537,9 @@ private fun targetText(due: MaintenanceDue, locale: Locale): String {
     }
 }
 
+/** "Preavviso: 500 km"… Shared with the list. */
 @Composable
-private fun warningText(due: MaintenanceDue, locale: Locale): String = when (due.unit) {
+internal fun warningText(due: MaintenanceDue, locale: Locale): String = when (due.unit) {
     DueUnit.Date -> quantityText(R.plurals.maintenance_detail_warning_days, due.warning)
     DueUnit.Km -> stringResource(R.string.maintenance_detail_warning_km, MaintenanceFormat.warning(due, locale))
     DueUnit.Hours -> stringResource(R.string.maintenance_detail_warning_hours, MaintenanceFormat.warning(due, locale))

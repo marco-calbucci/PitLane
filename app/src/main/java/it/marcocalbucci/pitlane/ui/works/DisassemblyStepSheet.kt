@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,30 +66,21 @@ fun DisassemblyStepSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val titleError = state.titleError
-            OutlinedTextField(
+            GlassTextField(
                 value = titleField,
                 onValueChange = { value ->
                     // Moving the cursor must not clear the error.
                     if (value.text != titleField.text) viewModel.onTitleChange(value.text)
                     titleField = value
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text(stringResource(R.string.work_field_title)) },
-                singleLine = true,
-                isError = titleError != null,
-                supportingText = titleError?.let { error ->
-                    {
-                        Text(
-                            when (error) {
-                                DisassemblyError.TitleEmpty ->
-                                    stringResource(R.string.work_error_title_empty)
-                                DisassemblyError.TitleTooLong -> stringResource(
-                                    R.string.work_error_title_too_long,
-                                    DisassemblyValidator.TITLE_MAX_LENGTH,
-                                )
-                            },
+                modifier = Modifier.focusRequester(focusRequester),
+                label = stringResource(R.string.work_field_title),
+                error = titleError?.let { error ->
+                    when (error) {
+                        DisassemblyError.TitleEmpty -> stringResource(R.string.work_error_title_empty)
+                        DisassemblyError.TitleTooLong -> stringResource(
+                            R.string.work_error_title_too_long,
+                            DisassemblyValidator.TITLE_MAX_LENGTH,
                         )
                     }
                 },
@@ -99,12 +90,11 @@ fun DisassemblyStepSheet(
                 ),
             )
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
-            OutlinedTextField(
+            GlassTextField(
                 value = state.notes,
                 onValueChange = viewModel::onNotesChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.work_field_notes)) },
-                minLines = 3,
+                label = stringResource(R.string.work_field_notes),
+                singleLine = false,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             state.error?.let { error ->
@@ -125,16 +115,12 @@ fun DisassemblyStepSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-                Button(
-                    onClick = viewModel::save,
+                GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
+                GlassPrimaryButton(
+                    text = stringResource(R.string.work_text_save),
+                    onClick = { viewModel.save() },
                     enabled = state.canSave,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.work_text_save))
-                }
+                )
             }
         }
     }

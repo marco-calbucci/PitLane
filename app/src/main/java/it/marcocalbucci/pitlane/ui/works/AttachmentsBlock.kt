@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -27,7 +26,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,13 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,71 +64,16 @@ private const val COLUMNS = 3
 /** Wanted short side of a thumbnail: a third of a phone screen. */
 private val THUMBNAIL_SIZE = 128.dp
 
+/** Same, for the two columns of the attachments screen. */
+private val CAPTIONED_THUMBNAIL_SIZE = 180.dp
+
 /**
- * The "Allegati" section of the work detail: the two sources, the imports and the grid of the
- * thumbnails. It also holds the panels of every attachment, those of the steps included. With
- * [enabled] false nothing can be touched.
+ * The panels of every attachment of a work, those of the steps included (photo viewer, large video,
+ * deletion): drawn once, over the detail or over the attachments screen.
  */
 @Composable
-fun AttachmentsBlock(
-    viewModel: WorkAttachmentsViewModel,
-    thumbnails: ThumbnailLoader,
-    photos: FullPhotoLoader,
-    enabled: Boolean,
-    onTakePhoto: () -> Unit,
-    onPickFromGallery: () -> Unit,
-) {
+fun AttachmentPanels(viewModel: WorkAttachmentsViewModel, photos: FullPhotoLoader) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.work_attachments_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { heading() },
-        )
-
-        SourceButton(
-            text = stringResource(R.string.work_attachments_take_photo),
-            icon = Icons.Filled.PhotoCamera,
-            enabled = enabled && !state.preparing,
-            onClick = onTakePhoto,
-        )
-        SourceButton(
-            text = stringResource(R.string.work_attachments_pick),
-            icon = Icons.Filled.PhotoLibrary,
-            enabled = enabled && !state.preparing,
-            onClick = onPickFromGallery,
-        )
-
-        state.error?.let { ErrorText(stringResource(errorRes(it))) }
-        if (state.loadFailed) ErrorText(stringResource(R.string.work_attachments_load_failed))
-
-        state.imports.forEach { row ->
-            key(row.jobId) {
-                ImportRowView(row = row, onDismiss = { viewModel.dismissImport(row.jobId) })
-            }
-        }
-
-        if (state.isEmpty) {
-            Text(
-                text = stringResource(R.string.work_attachments_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        AttachmentGrid(
-            tiles = state.tiles,
-            thumbnails = thumbnails,
-            enabled = enabled,
-            onOpen = viewModel::openAttachment,
-            onDelete = { viewModel.askDelete(it.id) },
-        )
-    }
 
     state.openedPhoto?.let { photo ->
         PhotoViewerDialog(
@@ -171,20 +115,6 @@ fun AttachmentsBlock(
     }
 }
 
-@Composable
-private fun SourceButton(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-    ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-        Text(text)
-    }
-}
-
 /** The thumbnails in plain rows: a lazy grid cannot live inside the vertical scroll of the detail. */
 @Composable
 internal fun AttachmentGrid(
@@ -193,8 +123,10 @@ internal fun AttachmentGrid(
     enabled: Boolean,
     onOpen: (AttachmentTile) -> Unit,
     onDelete: (AttachmentTile) -> Unit,
+    columns: Int = COLUMNS,
+    captioned: Boolean = false,
 ) {
-    tiles.chunked(COLUMNS).forEach { rowTiles ->
+    tiles.chunked(columns).forEach { rowTiles ->
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -207,11 +139,12 @@ internal fun AttachmentGrid(
                         enabled = enabled,
                         onOpen = { onOpen(tile) },
                         onDelete = { onDelete(tile) },
+                        captioned = captioned,
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            repeat(COLUMNS - rowTiles.size) { Spacer(Modifier.weight(1f)) }
+            repeat(columns - rowTiles.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -271,10 +204,13 @@ private fun TileView(
     enabled: Boolean,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    captioned: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val sizePx = with(LocalDensity.current) { THUMBNAIL_SIZE.roundToPx() }
+    val sizePx = with(LocalDensity.current) {
+        (if (captioned) CAPTIONED_THUMBNAIL_SIZE else THUMBNAIL_SIZE).roundToPx()
+    }
     val thumbnail by produceState<Thumbnail?>(initialValue = null, tile.fileName, sizePx) {
         value = thumbnails.load(tile.fileName, tile.kind, sizePx)
     }
@@ -289,7 +225,7 @@ private fun TileView(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(
                 enabled = enabled,
@@ -310,7 +246,21 @@ private fun TileView(
             Thumbnail.Unreadable -> Placeholder(description, stringResource(R.string.work_attachments_unreadable))
         }
 
-        if (tile.kind == AttachmentKind.Video) {
+        if (captioned) {
+            val duration = tile.durationS?.let { " · " + AttachmentFormat.duration(it) }.orEmpty()
+            Text(
+                text = description + duration,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+                    .padding(start = 12.dp, end = 12.dp, top = 24.dp, bottom = 8.dp)
+                    // The picture already carries the same description.
+                    .clearAndSetSemantics {},
+            )
+        } else if (tile.kind == AttachmentKind.Video) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -378,15 +328,6 @@ private fun Placeholder(description: String, message: String) {
             textAlign = TextAlign.Center,
         )
     }
-}
-
-@Composable
-private fun ErrorText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
 }
 
 internal fun errorRes(error: AttachmentsError): Int = when (error) {

@@ -6,23 +6,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,8 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +45,10 @@ import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.SameDateChoice
 import it.marcocalbucci.pitlane.domain.rules.LowerFlags
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassSurface
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 import java.time.LocalDate
 
 /**
@@ -56,6 +61,7 @@ fun NewReadingSheet(
     viewModel: ReadingFormViewModel,
     usesHours: Boolean,
     onDismissRequest: () -> Unit,
+    motorcycleName: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
@@ -65,12 +71,43 @@ fun NewReadingSheet(
     BottomSheetForm(
         title = stringResource(if (confirmation == null) R.string.reading_title else R.string.reading_confirm_title),
         onDismissRequest = onDismissRequest,
+        subtitle = motorcycleName,
+        actions = {
+            if (confirmation == null) {
+                GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
+                GlassPrimaryButton(
+                    text = stringResource(R.string.reading_save),
+                    onClick = { viewModel.submit() },
+                    enabled = !state.busy,
+                    icon = Icons.Filled.Check,
+                )
+            } else {
+                GlassCancelButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { viewModel.dismissConfirmation() },
+                )
+                GlassPrimaryButton(
+                    text = stringResource(
+                        if (confirmation.warnings.hasSameDate) {
+                            R.string.reading_add
+                        } else {
+                            R.string.reading_save_anyway
+                        },
+                    ),
+                    onClick = { viewModel.confirm(SameDateChoice.Add) },
+                    enabled = !state.busy,
+                    icon = Icons.Filled.Check,
+                )
+            }
+        },
     ) {
+        // Only the fields scroll: the actions below stay visible.
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .imePadding(),
+                .padding(top = 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (confirmation == null) {
@@ -81,16 +118,13 @@ fun NewReadingSheet(
                     onHoursChange = viewModel::onHoursChange,
                     onNotesChange = viewModel::onNotesChange,
                     onDateChange = viewModel::onDateChange,
-                    onSave = viewModel::submit,
-                    onCancel = onDismissRequest,
                 )
             } else {
                 ReadingConfirmationContent(
                     confirmation = confirmation,
                     usesHours = usesHours,
                     busy = state.busy,
-                    onChoose = viewModel::confirm,
-                    onBack = viewModel::dismissConfirmation,
+                    onOverwrite = { viewModel.confirm(SameDateChoice.Overwrite) },
                 )
             }
         }
@@ -105,23 +139,19 @@ private fun ReadingFormContent(
     onHoursChange: (String) -> Unit,
     onNotesChange: (String) -> Unit,
     onDateChange: (LocalDate) -> Unit,
-    onSave: () -> Unit,
-    onCancel: () -> Unit,
 ) {
     var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     // Read-only field with a transparent layer on top: a tap opens the date picker.
     Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        GlassTextField(
             value = OdometerFormat.formatDate(state.date),
             onValueChange = {},
             readOnly = true,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.reading_field_date)) },
+            label = stringResource(R.string.reading_field_date),
             trailingIcon = { Icon(imageVector = Icons.Filled.DateRange, contentDescription = null) },
-            isError = ReadingFormError.DateInFuture in state.errors,
-            supportingText = if (ReadingFormError.DateInFuture in state.errors) {
-                { Text(stringResource(R.string.reading_error_date_future)) }
+            error = if (ReadingFormError.DateInFuture in state.errors) {
+                stringResource(R.string.reading_error_date_future)
             } else {
                 null
             },
@@ -136,19 +166,12 @@ private fun ReadingFormContent(
     val kmError = state.errors.firstOrNull {
         it == ReadingFormError.KmEmpty || it == ReadingFormError.KmInvalid || it == ReadingFormError.KmTooHigh
     }
-    OutlinedTextField(
+    GlassTextField(
         value = state.km,
         onValueChange = onKmChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.reading_field_km)) },
-        suffix = { Text(stringResource(R.string.unit_km)) },
-        singleLine = true,
-        isError = kmError != null,
-        supportingText = if (kmError != null) {
-            { Text(stringResource(kmErrorText(kmError))) }
-        } else {
-            null
-        },
+        label = stringResource(R.string.reading_field_km),
+        suffix = stringResource(R.string.unit_km),
+        error = kmError?.let { stringResource(kmErrorText(it)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
     )
 
@@ -156,30 +179,22 @@ private fun ReadingFormContent(
         val hoursError = state.errors.firstOrNull {
             it == ReadingFormError.HoursInvalid || it == ReadingFormError.HoursTooHigh
         }
-        OutlinedTextField(
+        GlassTextField(
             value = state.hours,
             onValueChange = onHoursChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.reading_field_hours)) },
-            suffix = { Text(stringResource(R.string.unit_hours)) },
-            singleLine = true,
-            isError = hoursError != null,
-            supportingText = if (hoursError != null) {
-                { Text(stringResource(hoursErrorText(hoursError))) }
-            } else {
-                null
-            },
+            label = stringResource(R.string.reading_field_hours),
+            suffix = stringResource(R.string.unit_hours),
+            error = hoursError?.let { stringResource(hoursErrorText(it)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
         )
     }
 
-    OutlinedTextField(
+    GlassTextField(
         value = state.notes,
         onValueChange = onNotesChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.reading_field_notes)) },
-        maxLines = 3,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        label = stringResource(R.string.reading_field_notes),
+        singleLine = false,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
 
     if (state.failed) {
@@ -188,19 +203,6 @@ private fun ReadingFormContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
         )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_cancel))
-        }
-        Button(onClick = onSave, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.reading_save))
-        }
     }
 
     if (pickingDate) {
@@ -249,14 +251,14 @@ internal fun ReadingDatePickerDialog(
 /**
  * Confirmation step. Readings already on that date: three-way choice (Aggiungi / Sovrascrivi /
  * Annulla), each with its own "lower value" note. Only a lower value: Annulla / Salva comunque.
+ * "Sovrascrivi" is drawn here; the other two are the actions of the panel.
  */
 @Composable
 private fun ReadingConfirmationContent(
     confirmation: ReadingConfirmation,
     usesHours: Boolean,
     busy: Boolean,
-    onChoose: (SameDateChoice) -> Unit,
-    onBack: () -> Unit,
+    onOverwrite: () -> Unit,
 ) {
     val warnings = confirmation.warnings
     val locale = currentLocale()
@@ -269,11 +271,21 @@ private fun ReadingConfirmationContent(
             ),
             style = MaterialTheme.typography.bodyLarge,
         )
-        warnings.sameDate.forEach { reading ->
-            Text(
-                text = readingValuesText(reading, usesHours, locale),
-                style = MaterialTheme.typography.titleMedium,
-            )
+        GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                warnings.sameDate.forEach { reading ->
+                    Text(
+                        text = readingValuesText(reading, usesHours, locale),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                }
+            }
         }
         if (warnings.lowerOnAdd.any) {
             Text(
@@ -289,39 +301,32 @@ private fun ReadingConfirmationContent(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Button(
-            onClick = { onChoose(SameDateChoice.Add) },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.reading_add)) }
-        OutlinedButton(
-            onClick = { onChoose(SameDateChoice.Overwrite) },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.reading_overwrite)) }
-        TextButton(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.action_cancel)) }
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(if (busy) 0.38f else 1f),
+            shape = RoundedCornerShape(16.dp),
+            onClick = onOverwrite.takeIf { !busy },
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.reading_overwrite),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     } else {
         Text(
             text = stringResource(R.string.reading_lower_only, lowerFlagsText(warnings.lowerOnAdd)),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
-            Button(
-                onClick = { onChoose(SameDateChoice.Add) },
-                enabled = !busy,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.reading_save_anyway)) }
-        }
     }
 }
 

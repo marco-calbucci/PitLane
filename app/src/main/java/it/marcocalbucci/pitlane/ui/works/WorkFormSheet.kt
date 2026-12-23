@@ -3,6 +3,7 @@
 package it.marcocalbucci.pitlane.ui.works
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,23 +11,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,20 +41,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.WorkStatus
 import it.marcocalbucci.pitlane.domain.rules.LowerFlags
 import it.marcocalbucci.pitlane.domain.rules.WorkValidator
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 import it.marcocalbucci.pitlane.ui.counters.currentLocale
 import java.time.LocalDate
@@ -69,6 +78,7 @@ fun WorkFormSheet(
     usesHours: Boolean,
     onDismissRequest: () -> Unit,
     isEdit: Boolean = false,
+    motorcycleName: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {
@@ -87,13 +97,49 @@ fun WorkFormSheet(
             },
         ),
         onDismissRequest = onDismissRequest,
+        subtitle = motorcycleName,
+        actions = {
+            when {
+                state.loading -> Unit
+
+                isEdit && state.original == null -> GlassCancelButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = onDismissRequest,
+                )
+
+                confirmation == null -> {
+                    GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
+                    GlassPrimaryButton(
+                        text = stringResource(R.string.work_form_save),
+                        onClick = viewModel::proceed,
+                        enabled = state.canProceed,
+                        icon = Icons.Filled.Check,
+                    )
+                }
+
+                else -> {
+                    GlassCancelButton(
+                        text = stringResource(R.string.work_form_back),
+                        onClick = viewModel::back,
+                        enabled = !state.busy && !state.saved,
+                    )
+                    GlassPrimaryButton(
+                        text = stringResource(R.string.work_form_save),
+                        onClick = viewModel::confirm,
+                        enabled = state.canConfirm,
+                        icon = Icons.Filled.Check,
+                    )
+                }
+            }
+        },
     ) {
-        // The actions are inside the padded column, so the keyboard never covers them.
+        // Only the fields scroll: the actions below stay visible.
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .imePadding(),
+                .padding(top = 4.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
@@ -107,17 +153,7 @@ fun WorkFormSheet(
                 }
 
                 // The work to edit could not be loaded: no empty fields to fill in.
-                isEdit && state.original == null -> {
-                    FailureText(state.failure)
-                    TextButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.action_close))
-                    }
-                }
+                isEdit && state.original == null -> FailureText(state.failure)
 
                 confirmation == null -> {
                     WorkFields(
@@ -133,13 +169,6 @@ fun WorkFormSheet(
                         onTitleFocused = { titleFocused = true },
                     )
                     FailureText(state.failure)
-                    ActionsRow(
-                        backLabel = R.string.action_cancel,
-                        onBack = onDismissRequest,
-                        backEnabled = true,
-                        onSave = viewModel::proceed,
-                        saveEnabled = state.canProceed,
-                    )
                 }
 
                 else -> {
@@ -149,13 +178,6 @@ fun WorkFormSheet(
                         onAddReadingChange = viewModel::onAddReadingChange,
                     )
                     FailureText(state.failure)
-                    ActionsRow(
-                        backLabel = R.string.work_form_back,
-                        onBack = viewModel::back,
-                        backEnabled = !state.busy && !state.saved,
-                        onSave = viewModel::confirm,
-                        saveEnabled = state.canConfirm,
-                    )
                 }
             }
         }
@@ -184,16 +206,13 @@ internal fun WorkFields(
             stringResource(R.string.work_error_title_too_long, WorkValidator.TITLE_MAX_LENGTH)
         else -> null
     }
-    OutlinedTextField(
+    GlassTextField(
         value = state.title,
         onValueChange = onTitleChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
-        label = { Text(stringResource(R.string.work_field_title)) },
-        singleLine = true,
-        isError = titleError != null,
-        supportingText = titleError?.let { message -> { Text(message) } },
+        modifier = Modifier.focusRequester(focusRequester),
+        label = stringResource(R.string.work_field_title),
+        placeholder = stringResource(R.string.work_field_title_hint),
+        error = titleError,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Next,
@@ -206,19 +225,7 @@ internal fun WorkFields(
         }
     }
 
-    Column {
-        Text(text = stringResource(R.string.work_field_status), style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WorkStatus.entries.forEach { status ->
-                FilterChip(
-                    selected = state.status == status,
-                    onClick = { onStatusChange(status) },
-                    label = { Text(stringResource(statusRes(status))) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-            }
-        }
-    }
+    StatusSelector(selected = state.status, onSelect = onStatusChange)
 
     WorkDateField(state = state, onDateChange = onDateChange)
 
@@ -228,15 +235,12 @@ internal fun WorkFields(
         WorkFormError.KmTooHigh in state.errors -> R.string.reading_error_km_too_high
         else -> null
     }
-    OutlinedTextField(
+    GlassTextField(
         value = state.km,
         onValueChange = onKmChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.reading_field_km)) },
-        suffix = { Text(stringResource(R.string.unit_km)) },
-        singleLine = true,
-        isError = kmError != null,
-        supportingText = kmError?.let { res -> { Text(stringResource(res)) } },
+        label = stringResource(R.string.reading_field_km),
+        suffix = stringResource(R.string.unit_km),
+        error = kmError?.let { stringResource(it) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
     )
 
@@ -246,27 +250,69 @@ internal fun WorkFields(
             WorkFormError.HoursTooHigh in state.errors -> R.string.reading_error_hours_too_high
             else -> null
         }
-        OutlinedTextField(
+        GlassTextField(
             value = state.hours,
             onValueChange = onHoursChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.reading_field_hours)) },
-            suffix = { Text(stringResource(R.string.unit_hours)) },
-            singleLine = true,
-            isError = hoursError != null,
-            supportingText = hoursError?.let { res -> { Text(stringResource(res)) } },
+            label = stringResource(R.string.reading_field_hours),
+            suffix = stringResource(R.string.unit_hours),
+            error = hoursError?.let { stringResource(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
         )
     }
 
-    OutlinedTextField(
+    GlassTextField(
         value = state.notes,
         onValueChange = onNotesChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.work_field_notes)) },
-        maxLines = 5,
+        label = stringResource(R.string.work_field_notes),
+        singleLine = false,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
+}
+
+/** The three states of a work in one segmented bar. */
+@Composable
+private fun StatusSelector(selected: WorkStatus, onSelect: (WorkStatus) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.work_field_status).uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.5.sp,
+            ),
+            color = colors.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.surfaceVariant)
+                .padding(4.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            WorkStatus.entries.forEach { status ->
+                val isSelected = status == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) colors.surfaceContainerLowest else Color.Transparent)
+                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(status) }
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(statusRes(status)),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Optional work date, future ones included; it can be removed. */
@@ -278,20 +324,13 @@ private fun WorkDateField(state: WorkFormState, onDateChange: (LocalDate?) -> Un
     Column {
         // Read-only field with a transparent layer on top: a tap opens the date picker.
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
+            GlassTextField(
                 value = state.date?.let(OdometerFormat::formatDate).orEmpty(),
                 onValueChange = {},
                 readOnly = true,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.work_field_date)) },
-                singleLine = true,
+                label = stringResource(R.string.work_field_date),
                 trailingIcon = { Icon(imageVector = Icons.Filled.DateRange, contentDescription = null) },
-                isError = invalid,
-                supportingText = if (invalid) {
-                    { Text(stringResource(R.string.work_error_date)) }
-                } else {
-                    null
-                },
+                error = if (invalid) stringResource(R.string.work_error_date) else null,
             )
             Box(
                 modifier = Modifier
@@ -405,28 +444,6 @@ private fun FailureText(failure: WorkFormFailure?) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
     )
-}
-
-@Composable
-private fun ActionsRow(
-    @StringRes backLabel: Int,
-    onBack: () -> Unit,
-    backEnabled: Boolean,
-    onSave: () -> Unit,
-    saveEnabled: Boolean,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onBack, enabled = backEnabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(backLabel))
-        }
-        Button(onClick = onSave, enabled = saveEnabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.work_form_save))
-        }
-    }
 }
 
 /** "12.430 km" or "12.430 km · 214,5 h". */

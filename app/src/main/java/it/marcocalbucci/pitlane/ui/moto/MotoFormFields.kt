@@ -8,22 +8,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.rules.MotorcycleValidator
+import it.marcocalbucci.pitlane.ui.components.GlassSwitch
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 
-/** Fields shared by the Welcome screen, "Nuova moto" and the motorcycle detail. */
+/** Fields of "Nuova moto" and of the motorcycle detail, in the glass style. */
 @Composable
 fun MotoFormFields(
     state: MotoFormState,
@@ -46,70 +47,39 @@ fun MotoFormFields(
     } else {
         null
     }
+    val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
+        GlassTextField(
             value = state.name,
             onValueChange = onNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.moto_field_name)) },
-            singleLine = true,
-            isError = nameError != null,
-            supportingText = if (nameError != null) {
-                { Text(nameError) }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next,
-            ),
+            label = stringResource(R.string.moto_field_name),
+            error = nameError,
+            keyboardOptions = words,
         )
-        OutlinedTextField(
+        GlassTextField(
             value = state.brand,
             onValueChange = onBrandChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.moto_field_brand)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next,
-            ),
+            label = stringResource(R.string.moto_field_brand),
+            keyboardOptions = words,
         )
-        OutlinedTextField(
+        GlassTextField(
             value = state.model,
             onValueChange = onModelChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.moto_field_model)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next,
-            ),
+            label = stringResource(R.string.moto_field_model),
+            keyboardOptions = words,
         )
-        OutlinedTextField(
+        GlassTextField(
             value = state.year,
             onValueChange = onYearChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.moto_field_year)) },
-            singleLine = true,
-            isError = yearError != null,
-            supportingText = if (yearError != null) {
-                { Text(yearError) }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next,
-            ),
+            label = stringResource(R.string.moto_field_year),
+            error = yearError,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         )
-        OutlinedTextField(
+        GlassTextField(
             value = state.plate,
             onValueChange = onPlateChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.moto_field_plate)) },
-            singleLine = true,
+            label = stringResource(R.string.moto_field_plate),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Characters,
                 imeAction = ImeAction.Done,
@@ -127,18 +97,21 @@ fun MotoFormFields(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.moto_uses_hours),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 )
                 Text(
                     text = stringResource(R.string.moto_uses_hours_hint),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = state.usesHours, onCheckedChange = null)
+            GlassSwitch(checked = state.usesHours)
         }
     }
 }

@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane.ui.rides
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,21 +9,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Folder as FolderIcon
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,16 +32,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.FavoriteRoute
 import it.marcocalbucci.pitlane.domain.model.RideFolder
 import it.marcocalbucci.pitlane.domain.model.SavedRide
+import it.marcocalbucci.pitlane.ui.components.GlassSurface
+import it.marcocalbucci.pitlane.ui.components.PitlaneMotion
+import it.marcocalbucci.pitlane.ui.components.pitlaneClickable
+import it.marcocalbucci.pitlane.ui.counters.currentLocale
+import it.marcocalbucci.pitlane.ui.maintenance.SegmentedTabs
 import java.time.ZoneId
-import java.util.Locale
 
 /** What the lists of the Giri tab can ask of the screen that owns them (7m). */
 data class SavedRidesActions(
@@ -56,12 +67,13 @@ data class SavedRidesActions(
 )
 
 /**
- * The saved rides part of the Giri tab (7m): section chips, then the rides, the flat folders or the
- * favorites. [state] is null while loading. Nothing here touches the recording or the recovery.
+ * The saved rides part of the Giri tab (7m): section tabs, then the rides, the flat folders or the
+ * favorites. [state] is null while loading. Nothing here touches the recording or the recovery. The
+ * "new folder" button belongs to the screen.
  */
 fun LazyListScope.savedRidesItems(state: SavedRidesUiState?, actions: SavedRidesActions) {
     item(key = "saved-sections") {
-        SectionChips(
+        SectionTabs(
             selected = state?.selection?.section ?: RidesSection.Rides,
             onSelect = actions.onSelectSection,
         )
@@ -142,15 +154,6 @@ private fun LazyListScope.rideListItems(
 }
 
 private fun LazyListScope.folderListItems(state: SavedRidesUiState, actions: SavedRidesActions) {
-    item(key = "saved-folders-new") {
-        TextButton(onClick = actions.onNewFolder, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-            Text(
-                text = stringResource(R.string.rides_folder_new),
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-    }
     items(state.folders, key = { "saved-folder-${it.folder.id}" }) { row ->
         FolderItem(
             row = row,
@@ -182,16 +185,13 @@ private fun LazyListScope.favoriteListItems(state: SavedRidesUiState, actions: S
 }
 
 @Composable
-private fun SectionChips(selected: RidesSection, onSelect: (RidesSection) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RidesSection.entries.forEach { section ->
-            FilterChip(
-                selected = section == selected,
-                onClick = { onSelect(section) },
-                label = { Text(stringResource(section.labelRes())) },
-            )
-        }
-    }
+private fun SectionTabs(selected: RidesSection, onSelect: (RidesSection) -> Unit) {
+    SegmentedTabs(
+        labels = RidesSection.entries.map { stringResource(it.labelRes()) },
+        selectedIndex = selected.ordinal,
+        onSelect = { onSelect(RidesSection.entries[it]) },
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 private fun RidesSection.labelRes(): Int = when (this) {
@@ -215,29 +215,31 @@ private fun FilterHeader(title: String, onBack: () -> Unit) {
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
         )
     }
 }
 
 @Composable
 private fun EmptyMessage(title: String, message: String?) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        if (message != null) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            if (message != null) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -245,43 +247,57 @@ private fun EmptyMessage(title: String, message: String?) {
 @Composable
 private fun RideRow(ride: SavedRide, folderName: String, favoriteName: String?, onClick: () -> Unit) {
     val zone = remember { ZoneId.systemDefault() }
-    val locale = remember { Locale.getDefault() }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
+    val locale = currentLocale()
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        onClick = onClick,
+        onClickLabel = stringResource(R.string.rides_open_ride),
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // Clickable merges the row: date, summary and place are read together.
-                .clickable(onClickLabel = stringResource(R.string.rides_open_ride), onClick = onClick)
-                .heightIn(min = 56.dp)
+                .heightIn(min = 72.dp)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(
-                    R.string.rides_row_title,
-                    RideSummaryFormat.date(ride.startedAt, zone),
-                    RideSummaryFormat.time(ride.startedAt, zone),
-                ),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(
-                    R.string.rides_row_summary,
-                    RideSummaryFormat.distanceKm(ride.summary.distanceM, locale),
-                    RideSummaryFormat.duration(ride.summary.totalS),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = if (favoriteName == null) {
-                    folderName
-                } else {
-                    stringResource(R.string.rides_row_place, folderName, favoriteName)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.rides_row_title,
+                        RideSummaryFormat.date(ride.startedAt, zone),
+                        RideSummaryFormat.time(ride.startedAt, zone),
+                    ),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    text = stringResource(
+                        R.string.rides_row_summary,
+                        RideSummaryFormat.distanceKm(ride.summary.distanceM, locale),
+                        RideSummaryFormat.duration(ride.summary.totalS),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                )
+                Text(
+                    text = if (favoriteName == null) {
+                        folderName
+                    } else {
+                        stringResource(R.string.rides_row_place, folderName, favoriteName)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -289,96 +305,124 @@ private fun RideRow(ride: SavedRide, folderName: String, favoriteName: String?, 
 
 @Composable
 private fun FolderItem(row: FolderRow, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    val resources = LocalContext.current.resources
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClickLabel = stringResource(R.string.rides_open_folder), onClick = onOpen)
-                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = row.folder.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = resources.getQuantityString(R.plurals.rides_count, row.rideCount, row.rideCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            // "Senza cartella" (system) can be renamed but never deleted.
-            RowMenu(
-                contentDescription = stringResource(R.string.rides_folder_options, row.folder.name),
-                canDelete = !row.folder.isSystem,
-                onRename = onRename,
-                onDelete = onDelete,
-            )
-        }
+    PlaceRow(
+        icon = Icons.Filled.FolderIcon,
+        name = row.folder.name,
+        detail = null,
+        rideCount = row.rideCount,
+        openLabel = stringResource(R.string.rides_open_folder),
+        onOpen = onOpen,
+    ) {
+        // "Senza cartella" (system) can be renamed but never deleted.
+        RowMenu(
+            contentDescription = stringResource(R.string.rides_folder_options, row.folder.name),
+            canDelete = !row.folder.isSystem,
+            onRename = onRename,
+            onDelete = onDelete,
+        )
     }
 }
 
 @Composable
 private fun FavoriteItem(row: FavoriteRow, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    val resources = LocalContext.current.resources
     val zone = remember { ZoneId.systemDefault() }
-    val locale = remember { Locale.getDefault() }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val locale = currentLocale()
+    // Derived from the favorite's rides: it can be a ride of another motorcycle.
+    val reference = row.reference
+    PlaceRow(
+        icon = Icons.Filled.Star,
+        name = row.favorite.name,
+        detail = if (reference == null) {
+            stringResource(R.string.rides_favorite_no_reference)
+        } else {
+            stringResource(
+                R.string.rides_favorite_reference,
+                RideSummaryFormat.date(reference.startedAt, zone),
+                RideSummaryFormat.distanceKm(reference.summary.distanceM, locale),
+            )
+        },
+        rideCount = row.rideCount,
+        openLabel = stringResource(R.string.rides_open_favorite),
+        onOpen = onOpen,
+    ) {
+        RowMenu(
+            contentDescription = stringResource(R.string.rides_favorite_options, row.favorite.name),
+            canDelete = true,
+            onRename = onRename,
+            onDelete = onDelete,
+        )
+    }
+}
+
+/** A folder or a favorite: icon tile, name, details and number of rides, then its menu. */
+@Composable
+private fun PlaceRow(
+    icon: ImageVector,
+    name: String,
+    detail: String?,
+    rideCount: Int,
+    openLabel: String,
+    onOpen: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tileShape = RoundedCornerShape(12.dp)
+    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp),
+                .heightIn(min = 72.dp)
+                .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(onClickLabel = stringResource(R.string.rides_open_favorite), onClick = onOpen)
-                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .pitlaneClickable(
+                        onClick = onOpen,
+                        shape = RoundedCornerShape(16.dp),
+                        onClickLabel = openLabel,
+                        pressedScale = PitlaneMotion.CARD_PRESSED_SCALE,
+                    )
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = row.favorite.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // Derived from the favorite's rides: it can be a ride of another motorcycle.
-                val reference = row.reference
-                Text(
-                    text = if (reference == null) {
-                        stringResource(R.string.rides_favorite_no_reference)
-                    } else {
-                        stringResource(
-                            R.string.rides_favorite_reference,
-                            RideSummaryFormat.date(reference.startedAt, zone),
-                            RideSummaryFormat.distanceKm(reference.summary.distanceM, locale),
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(tileShape)
+                        .background(primary.copy(alpha = 0.1f))
+                        .border(1.dp, primary.copy(alpha = 0.2f), tileShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(imageVector = icon, contentDescription = null, tint = primary)
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (detail != null) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = resources.getQuantityString(R.plurals.rides_count, row.rideCount, row.rideCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                    }
+                    Text(
+                        text = pluralStringResource(R.plurals.rides_count, rideCount, rideCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            RowMenu(
-                contentDescription = stringResource(R.string.rides_favorite_options, row.favorite.name),
-                canDelete = true,
-                onRename = onRename,
-                onDelete = onDelete,
-            )
+            menu()
         }
     }
 }
