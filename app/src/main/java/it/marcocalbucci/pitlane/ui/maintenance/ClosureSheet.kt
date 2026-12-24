@@ -43,6 +43,11 @@ import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.usecase.ClosurePreview
 import it.marcocalbucci.pitlane.domain.usecase.CounterProposal
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassSwitch
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
+import it.marcocalbucci.pitlane.ui.components.GlassWideButton
 import it.marcocalbucci.pitlane.ui.components.WarningBanner
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 import it.marcocalbucci.pitlane.ui.counters.ReadingDatePickerDialog
@@ -84,15 +89,13 @@ fun ClosureSheet(
         actions = {
             // The other steps have their own buttons.
             if (preview == null) {
-                TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                GlassCancelButton(text = stringResource(R.string.action_cancel), onClick = onDismissRequest)
                 if (onForm) {
-                    Button(
-                        onClick = viewModel::proceed,
+                    GlassPrimaryButton(
+                        text = stringResource(R.string.closure_next),
+                        onClick = { viewModel.proceed() },
                         enabled = !state.busy,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.closure_next)) }
+                    )
                 }
             }
         },
@@ -192,16 +195,14 @@ private fun ClosureFields(
 
     // Read-only field with a transparent layer on top: a tap opens the date picker.
     Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        GlassTextField(
             value = OdometerFormat.formatDate(form.date),
             onValueChange = {},
             readOnly = true,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.closure_field_date)) },
+            label = stringResource(R.string.closure_field_date),
             trailingIcon = { Icon(imageVector = Icons.Filled.DateRange, contentDescription = null) },
-            isError = ReadingFormError.DateInFuture in form.errors,
-            supportingText = if (ReadingFormError.DateInFuture in form.errors) {
-                { Text(stringResource(R.string.reading_error_date_future)) }
+            error = if (ReadingFormError.DateInFuture in form.errors) {
+                stringResource(R.string.reading_error_date_future)
             } else {
                 null
             },
@@ -216,19 +217,12 @@ private fun ClosureFields(
     val kmError = form.errors.firstOrNull {
         it == ReadingFormError.KmEmpty || it == ReadingFormError.KmInvalid || it == ReadingFormError.KmTooHigh
     }
-    OutlinedTextField(
+    GlassTextField(
         value = form.km,
         onValueChange = onKmChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.reading_field_km)) },
-        suffix = { Text(stringResource(R.string.unit_km)) },
-        singleLine = true,
-        isError = kmError != null,
-        supportingText = if (kmError != null) {
-            { Text(stringResource(kmErrorText(kmError))) }
-        } else {
-            null
-        },
+        label = stringResource(R.string.reading_field_km),
+        suffix = stringResource(R.string.unit_km),
+        error = kmError?.let { stringResource(kmErrorText(it)) },
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Number,
             imeAction = if (usesHours) ImeAction.Next else ImeAction.Done,
@@ -239,19 +233,12 @@ private fun ClosureFields(
         val hoursError = form.errors.firstOrNull {
             it == ReadingFormError.HoursInvalid || it == ReadingFormError.HoursTooHigh
         }
-        OutlinedTextField(
+        GlassTextField(
             value = form.hours,
             onValueChange = onHoursChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.reading_field_hours)) },
-            suffix = { Text(stringResource(R.string.unit_hours)) },
-            singleLine = true,
-            isError = hoursError != null,
-            supportingText = if (hoursError != null) {
-                { Text(stringResource(hoursErrorText(hoursError))) }
-            } else {
-                null
-            },
+            label = stringResource(R.string.reading_field_hours),
+            suffix = stringResource(R.string.unit_hours),
+            error = hoursError?.let { stringResource(hoursErrorText(it)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         )
     }
@@ -360,7 +347,7 @@ private fun CounterSwitch(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+            GlassSwitch(checked = checked)
         }
         if (proposal.lower.any) {
             Text(
@@ -397,7 +384,7 @@ private fun CreateWorkSwitch(checked: Boolean, enabled: Boolean, onCheckedChange
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        GlassSwitch(checked = checked)
     }
 }
 
@@ -410,55 +397,52 @@ private fun ClosureButtons(
     onConfirm: (Boolean?) -> Unit,
     onBack: () -> Unit,
 ) {
-    val buttonModifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 56.dp)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (closureCase) {
-            ClosureCase.NotPeriodic, ClosureCase.Automatic ->
-                Button(onClick = { onConfirm(null) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(
-                        stringResource(
-                            if (createWork) R.string.closure_continue else R.string.maintenance_action_close,
-                        ),
-                    )
-                }
+            ClosureCase.NotPeriodic, ClosureCase.Automatic -> GlassWideButton(
+                text = stringResource(
+                    if (createWork) R.string.closure_continue else R.string.maintenance_action_close,
+                ),
+                onClick = { onConfirm(null) },
+                enabled = enabled,
+            )
 
             ClosureCase.Ask -> {
-                Button(onClick = { onConfirm(true) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(stringResource(if (createWork) R.string.closure_keep_continue else R.string.closure_keep))
-                }
-                OutlinedButton(onClick = { onConfirm(false) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(
-                        stringResource(if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend),
-                    )
-                }
+                GlassWideButton(
+                    text = stringResource(if (createWork) R.string.closure_keep_continue else R.string.closure_keep),
+                    onClick = { onConfirm(true) },
+                    enabled = enabled,
+                )
+                GlassWideButton(
+                    text = stringResource(
+                        if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend,
+                    ),
+                    onClick = { onConfirm(false) },
+                    enabled = enabled,
+                    secondary = true,
+                )
             }
 
-            ClosureCase.NoNextDue ->
-                Button(onClick = { onConfirm(false) }, enabled = enabled, modifier = buttonModifier) {
-                    Text(
-                        stringResource(if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend),
-                    )
-                }
-        }
-        TextButton(
-            onClick = onBack,
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-        ) {
-            Text(
-                stringResource(
-                    if (closureCase == ClosureCase.NoNextDue && usesHours) {
-                        R.string.closure_back_add_hours
-                    } else {
-                        R.string.closure_back
-                    },
+            ClosureCase.NoNextDue -> GlassWideButton(
+                text = stringResource(
+                    if (createWork) R.string.closure_suspend_continue else R.string.closure_suspend,
                 ),
+                onClick = { onConfirm(false) },
+                enabled = enabled,
             )
         }
+        GlassWideButton(
+            text = stringResource(
+                if (closureCase == ClosureCase.NoNextDue && usesHours) {
+                    R.string.closure_back_add_hours
+                } else {
+                    R.string.closure_back
+                },
+            ),
+            onClick = onBack,
+            enabled = enabled,
+            secondary = true,
+        )
     }
 }
 

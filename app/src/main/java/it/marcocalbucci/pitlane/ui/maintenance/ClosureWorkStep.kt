@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
 import it.marcocalbucci.pitlane.domain.usecase.WorkDestination
 import it.marcocalbucci.pitlane.ui.works.DestinationKind
 import it.marcocalbucci.pitlane.ui.works.DestinationRow
@@ -94,20 +96,16 @@ internal fun ClosureWorkStep(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
-                onClick = viewModel::back,
+            GlassCancelButton(
+                text = stringResource(R.string.closure_back),
+                onClick = { viewModel.back() },
                 enabled = state.canAct,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.closure_back))
-            }
-            Button(
-                onClick = viewModel::saveWork,
+            )
+            GlassPrimaryButton(
+                text = stringResource(R.string.closure_work_save),
+                onClick = { viewModel.saveWork() },
                 enabled = state.canAct,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.closure_work_save))
-            }
+            )
         }
     }
 }

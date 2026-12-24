@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassPrimaryButton
+import it.marcocalbucci.pitlane.ui.components.GlassTextField
 
 /** Notes of a saved ride (free text, no limit). It closes itself once saved. */
 @Composable
@@ -55,19 +58,12 @@ fun RideNotesSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val error = state.error
-            OutlinedTextField(
+            GlassTextField(
                 value = state.text,
                 onValueChange = viewModel::onTextChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.ride_notes_field)) },
-                minLines = 3,
-                maxLines = 8,
-                isError = error != null,
-                supportingText = if (error != null) {
-                    { Text(stringResource(changeErrorRes(error))) }
-                } else {
-                    null
-                },
+                label = stringResource(R.string.ride_notes_field),
+                singleLine = false,
+                error = error?.let { stringResource(changeErrorRes(it)) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             Row(
@@ -75,16 +71,15 @@ fun RideNotesSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (error?.blocking == true) R.string.action_close else R.string.action_cancel))
-                }
-                Button(
-                    onClick = viewModel::save,
+                GlassCancelButton(
+                    text = stringResource(if (error?.blocking == true) R.string.action_close else R.string.action_cancel),
+                    onClick = onDismissRequest,
+                )
+                GlassPrimaryButton(
+                    text = stringResource(R.string.ride_notes_save),
+                    onClick = { viewModel.save() },
                     enabled = state.canSave,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.ride_notes_save))
-                }
+                )
             }
         }
     }
@@ -113,9 +108,7 @@ fun RideChoiceSheet(
         ),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(onClick = onDismissRequest, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_close))
-            }
+            GlassCancelButton(text = stringResource(R.string.action_close), onClick = onDismissRequest)
         },
     ) {
         Column(

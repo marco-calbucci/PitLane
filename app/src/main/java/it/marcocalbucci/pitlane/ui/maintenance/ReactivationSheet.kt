@@ -27,6 +27,8 @@ import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.model.DueUnit
 import it.marcocalbucci.pitlane.domain.rules.ReactivationMode
 import it.marcocalbucci.pitlane.ui.components.BottomSheetForm
+import it.marcocalbucci.pitlane.ui.components.GlassCancelButton
+import it.marcocalbucci.pitlane.ui.components.GlassWideButton
 import it.marcocalbucci.pitlane.ui.components.WarningBanner
 import it.marcocalbucci.pitlane.ui.counters.currentLocale
 
@@ -51,13 +53,11 @@ fun ReactivationSheet(
         title = stringResource(R.string.reactivation_title),
         onDismissRequest = onDismissRequest,
         actions = {
-            TextButton(
+            GlassCancelButton(
+                text = stringResource(R.string.action_cancel),
                 onClick = onDismissRequest,
                 enabled = !state.busy,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            )
         },
     ) {
         val blocked = state.blocked
@@ -123,22 +123,16 @@ fun ReactivationSheet(
                         option.dues.forEach { due ->
                             Text(text = nextDueText(due, locale), style = MaterialTheme.typography.bodyLarge)
                         }
-                        Button(
+                        GlassWideButton(
+                            text = stringResource(
+                                when (option.mode) {
+                                    ReactivationMode.Now -> R.string.reactivation_now_action
+                                    ReactivationMode.AfterInterval -> R.string.reactivation_after_action
+                                },
+                            ),
                             onClick = { viewModel.reactivate(option.mode) },
                             enabled = !state.busy && !state.done,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (option.mode) {
-                                        ReactivationMode.Now -> R.string.reactivation_now_action
-                                        ReactivationMode.AfterInterval -> R.string.reactivation_after_action
-                                    },
-                                ),
-                            )
-                        }
+                        )
                     }
                 }
                 if (state.failed) {

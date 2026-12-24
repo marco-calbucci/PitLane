@@ -36,6 +36,7 @@ import it.marcocalbucci.pitlane.ride.FinishDiscardOnly
 import it.marcocalbucci.pitlane.ride.FinishNotice
 import it.marcocalbucci.pitlane.ride.FinishPhase
 import it.marcocalbucci.pitlane.ride.RideFinishState
+import it.marcocalbucci.pitlane.ui.components.GlassWideButton
 import it.marcocalbucci.pitlane.ui.components.WarningBanner
 import it.marcocalbucci.pitlane.ui.counters.OdometerFormat
 import java.time.ZoneId
@@ -305,14 +306,7 @@ private fun SummaryRow(label: String, value: String) {
 
 @Composable
 private fun DialogButton(@StringRes text: Int, onClick: () -> Unit, emphasized: Boolean = true) {
-    val modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = 48.dp)
-    if (emphasized) {
-        Button(onClick = onClick, modifier = modifier) { Text(stringResource(text)) }
-    } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(stringResource(text)) }
-    }
+    GlassWideButton(text = stringResource(text), onClick = onClick, secondary = !emphasized)
 }
 
 /** Why no odometer reading is proposed, or null when the user simply left the switch off. */
