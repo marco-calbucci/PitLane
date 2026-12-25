@@ -20,6 +20,26 @@ L'interfaccia è in italiano.
 
 I dati restano sul telefono. La connessione a internet serve solo a scaricare le tessere della mappa da OpenStreetMap, che quindi riceve le richieste relative alla zona visualizzata. La posizione si usa durante la registrazione di un giro. Il database e gli allegati sono esclusi dal backup automatico di Android.
 
+## Installare l'app
+
+Serve un telefono con Android 8.0 o superiore. La 0.1.0 è pensata come anteprima (pre-release) per chi vuole provarla.
+
+1. Apri la pagina [Releases](https://github.com/marco-calbucci/PitLane/releases) dal telefono. Se è vuota, l'APK non è ancora stato pubblicato.
+2. Scarica il file `.apk`.
+3. Apri il file scaricato.
+4. Se Android lo chiede, consenti l'installazione da quella fonte.
+5. Apri PitLane e inserisci il nome della tua prima moto.
+
+### Permessi
+
+| Permesso | A cosa serve |
+| --- | --- |
+| Posizione | Registrare i giri. L'app non chiede la posizione in background. |
+| Notifiche | Mostrare la notifica mentre un giro è in registrazione. |
+| Internet | Scaricare la mappa. |
+
+Per le foto l'app usa la fotocamera di sistema e non chiede il permesso fotocamera.
+
 ## Compilare l'app
 
 Servono Android Studio (o l'SDK di Android) e Android 8.0 (API 26) o superiore sul dispositivo.
@@ -94,6 +114,10 @@ Sono idee **da valutare**, non funzioni promesse.
 - Esportazione PDF.
 - Interfaccia in inglese.
 
+## Contribuire
+
+Vedi [CONTRIBUTING.md](CONTRIBUTING.md). Le modifiche sono elencate nel [CHANGELOG](CHANGELOG.md).
+
 ## Licenza
 
-[MIT](LICENSE). I dati delle mappe sono © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+[MIT](LICENSE). Le librerie usate sono elencate in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). I dati delle mappe sono © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
