@@ -24,8 +24,8 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // R8 off for 0.1.0: partial optimization crashed at startup.
+                enable = false
             }
         }
     }

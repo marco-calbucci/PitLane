@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (non ancora pubblicata)
+## 0.1.0 (26-12-2026)
 
 Prima anteprima.
 
