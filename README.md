@@ -24,7 +24,7 @@ I dati restano sul telefono. La connessione a internet serve solo a scaricare le
 
 Serve un telefono con Android 8.0 o superiore. La 0.1.0 è pensata come anteprima (pre-release) per chi vuole provarla.
 
-1. Apri la pagina [Releases](https://github.com/marco-calbucci/PitLane/releases) dal telefono. Se è vuota, l'APK non è ancora stato pubblicato.
+1. Apri la pagina [Releases](https://github.com/marco-calbucci/PitLane/releases) dal telefono.
 2. Scarica il file `.apk`.
 3. Apri il file scaricato.
 4. Se Android lo chiede, consenti l'installazione da quella fonte.
