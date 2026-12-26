@@ -1,6 +1,7 @@
 package it.marcocalbucci.pitlane.data
 
 import android.content.Context
+import it.marcocalbucci.pitlane.data.backup.ZipBackupExporter
 import it.marcocalbucci.pitlane.data.db.DatabaseDriverFactory
 import it.marcocalbucci.pitlane.data.db.PitlaneDatabase
 import it.marcocalbucci.pitlane.data.files.AttachmentFileStore
@@ -21,6 +22,7 @@ import it.marcocalbucci.pitlane.data.repository.SqlDelightRideRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkRepository
 import it.marcocalbucci.pitlane.data.repository.SqlDelightWorkSearchRepository
 import it.marcocalbucci.pitlane.domain.repository.AttachmentRepository
+import it.marcocalbucci.pitlane.domain.repository.BackupExporter
 import it.marcocalbucci.pitlane.domain.repository.ChecklistRepository
 import it.marcocalbucci.pitlane.domain.repository.DisassemblyRepository
 import it.marcocalbucci.pitlane.domain.repository.FavoriteRouteRepository
@@ -77,6 +79,9 @@ class PitlaneData(context: Context) {
     val attachmentFileStore: AttachmentFileStore by lazy {
         AttachmentFileStore(File(appContext.filesDir, ATTACHMENTS_DIRECTORY))
     }
+
+    /** Manual export of the whole database and of the attachments to a ZIP. */
+    val backupExporter: BackupExporter by lazy { ZipBackupExporter(database, attachmentFileStore) }
 
     /** Reduces the picked photos to the stored JPEG, without EXIF data. */
     val photoProcessor: PhotoProcessor by lazy { PhotoProcessor() }

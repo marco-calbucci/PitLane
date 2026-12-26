@@ -1,0 +1,56 @@
+-- Letture per l'esportazione del backup: tutte le righe non purgate, eliminate logicamente incluse.
+-- Unica esclusione: i giri 'recording' e i loro punti. Vedi _ai/modello-dati.md, "Formato del backup".
+
+selectMotorcycles:
+SELECT * FROM motorcycle ORDER BY id;
+
+selectOdometerReadings:
+SELECT * FROM odometer_reading ORDER BY id;
+
+selectMaintenances:
+SELECT * FROM maintenance ORDER BY id;
+
+selectMaintenanceDues:
+SELECT * FROM maintenance_due ORDER BY id;
+
+selectMaintenanceHistory:
+SELECT * FROM maintenance_history ORDER BY id;
+
+selectFolders:
+SELECT * FROM folder ORDER BY id;
+
+selectWorks:
+SELECT * FROM work ORDER BY id;
+
+selectWorkAttributes:
+SELECT * FROM work_attribute ORDER BY id;
+
+selectChecklistItems:
+SELECT * FROM work_checklist_item ORDER BY id;
+
+selectDisassemblySections:
+SELECT * FROM disassembly_section ORDER BY id;
+
+selectDisassemblySteps:
+SELECT * FROM disassembly_step ORDER BY id;
+
+selectAttachments:
+SELECT * FROM attachment ORDER BY id;
+
+selectRideFolders:
+SELECT * FROM ride_folder ORDER BY id;
+
+selectFavoriteRoutes:
+SELECT * FROM favorite_route ORDER BY id;
+
+selectSavedRides:
+SELECT * FROM ride WHERE status = 'saved' ORDER BY id;
+
+selectSavedRidePoints:
+SELECT ride_point.* FROM ride_point
+JOIN ride ON ride.id = ride_point.ride_id
+WHERE ride.status = 'saved'
+ORDER BY ride_point.ride_id, ride_point.seq;
+
+selectAppSettings:
+SELECT * FROM app_setting ORDER BY key;

@@ -36,6 +36,8 @@ dependencies {
     implementation(libs.sqldelight.android.driver)
     implementation(libs.sqldelight.coroutines.extensions)
     implementation(libs.kotlinx.coroutines.core)
+    // Backup data.json and manifest.json, built as a JSON tree (no compiler plugin).
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.exifinterface)
 
     // JVM/JDBC tests only: no androidTest dependencies in :data.
