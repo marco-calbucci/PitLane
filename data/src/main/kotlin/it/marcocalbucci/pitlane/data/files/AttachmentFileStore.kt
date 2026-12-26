@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -83,6 +84,38 @@ class AttachmentFileStore(
         }
 
     /**
+     * A folder where an import puts the files before the database is written. The leftovers of an
+     * interrupted import are removed: one import at a time.
+     */
+    fun newImportStaging(): ImportStaging {
+        directory.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith(STAGING_PREFIX) }
+            .forEach { it.deleteRecursively() }
+        return ImportStaging(File(directory, STAGING_PREFIX + UUID.randomUUID()))
+    }
+
+    inner class ImportStaging internal constructor(private val folder: File) {
+        fun write(fileName: String, source: InputStream) {
+            if (!AttachmentValidator.isValidFileName(fileName)) return
+            if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create ${folder.name}")
+            // The source is not closed: it is the whole ZIP.
+            File(folder, fileName).outputStream().use { output -> source.copyTo(output) }
+        }
+
+        /** Puts a staged file in place; one already there is kept. False if the file is nowhere. */
+        fun moveIn(fileName: String): Boolean {
+            val target = fileOf(fileName) ?: return false
+            if (target.isFile) return true
+            val staged = File(folder, fileName)
+            return staged.isFile && staged.renameTo(target)
+        }
+
+        fun discard() {
+            folder.deleteRecursively()
+        }
+    }
+
+    /**
      * Where the attachment [fileName] lives, for reading it; null if the name is not one of this
      * store. The file is not checked for existence.
      */
@@ -133,5 +166,6 @@ class AttachmentFileStore(
 
     private companion object {
         const val ORPHAN_MIN_AGE_HOURS = 24L
+        const val STAGING_PREFIX = "import-staging-"
     }
 }

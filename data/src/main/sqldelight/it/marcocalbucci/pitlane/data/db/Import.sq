@@ -1,0 +1,152 @@
+-- Scritture dell'importazione del backup (sostituzione). Aggiornamento e inserimento separati:
+-- SQLite di Android 8 non ha l'upsert e INSERT OR REPLACE cancellerebbe la riga.
+
+countRecordingRides:
+SELECT count(*) FROM ride WHERE status = 'recording';
+
+insertMotorcycle:
+INSERT INTO motorcycle(id, name, brand, model, plate, year, uses_hours, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMotorcycle:
+UPDATE motorcycle SET name = ?, brand = ?, model = ?, plate = ?, year = ?, uses_hours = ?,
+    created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertOdometerReading:
+INSERT INTO odometer_reading(id, motorcycle_id, reading_date, km_m, hours_s, notes, source, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateOdometerReading:
+UPDATE odometer_reading SET motorcycle_id = ?, reading_date = ?, km_m = ?, hours_s = ?, notes = ?, source = ?,
+    created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertMaintenance:
+INSERT INTO maintenance(id, motorcycle_id, title, notes, status, periodicity_state, ask_keep_periodicity, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMaintenance:
+UPDATE maintenance SET motorcycle_id = ?, title = ?, notes = ?, status = ?, periodicity_state = ?,
+    ask_keep_periodicity = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertMaintenanceDue:
+INSERT INTO maintenance_due(id, maintenance_id, unit, target_date, target_amount, warning, interval_amount, interval_date_unit, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMaintenanceDue:
+UPDATE maintenance_due SET maintenance_id = ?, unit = ?, target_date = ?, target_amount = ?, warning = ?,
+    interval_amount = ?, interval_date_unit = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertMaintenanceHistory:
+INSERT INTO maintenance_history(id, motorcycle_id, maintenance_id, title, closed_on, km_m, hours_s, work_id, had_linked_work, periodicity_choice, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMaintenanceHistory:
+UPDATE maintenance_history SET motorcycle_id = ?, maintenance_id = ?, title = ?, closed_on = ?, km_m = ?,
+    hours_s = ?, work_id = ?, had_linked_work = ?, periodicity_choice = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertFolder:
+INSERT INTO folder(id, motorcycle_id, parent_id, name, is_system, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateFolder:
+UPDATE folder SET motorcycle_id = ?, parent_id = ?, name = ?, is_system = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertWork:
+INSERT INTO work(id, motorcycle_id, folder_id, title, notes, status, km_m, hours_s, work_date, archived_at, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateWork:
+UPDATE work SET motorcycle_id = ?, folder_id = ?, title = ?, notes = ?, status = ?, km_m = ?, hours_s = ?,
+    work_date = ?, archived_at = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertWorkAttribute:
+INSERT INTO work_attribute(id, work_id, name, value_type, value_date, value_number, value_text, unit, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateWorkAttribute:
+UPDATE work_attribute SET work_id = ?, name = ?, value_type = ?, value_date = ?, value_number = ?, value_text = ?,
+    unit = ?, position = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertChecklistItem:
+INSERT INTO work_checklist_item(id, work_id, text, is_done, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateChecklistItem:
+UPDATE work_checklist_item SET work_id = ?, text = ?, is_done = ?, position = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertSection:
+INSERT INTO disassembly_section(id, work_id, title, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateSection:
+UPDATE disassembly_section SET work_id = ?, title = ?, position = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertStep:
+INSERT INTO disassembly_step(id, section_id, title, notes, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateStep:
+UPDATE disassembly_step SET section_id = ?, title = ?, notes = ?, position = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertAttachment:
+INSERT INTO attachment(id, motorcycle_id, work_id, step_id, kind, file_name, mime_type, size_bytes, width, height, duration_s, position, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateAttachment:
+UPDATE attachment SET motorcycle_id = ?, work_id = ?, step_id = ?, kind = ?, file_name = ?, mime_type = ?,
+    size_bytes = ?, width = ?, height = ?, duration_s = ?, position = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertRideFolder:
+INSERT INTO ride_folder(id, motorcycle_id, name, is_system, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateRideFolder:
+UPDATE ride_folder SET motorcycle_id = ?, name = ?, is_system = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertFavoriteRoute:
+INSERT INTO favorite_route(id, name, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?);
+
+updateFavoriteRoute:
+UPDATE favorite_route SET name = ?, created_at = ?, updated_at = ?, deleted_at = ?
+WHERE id = ?;
+
+insertRide:
+INSERT INTO ride(id, motorcycle_id, ride_folder_id, favorite_route_id, status, started_at, ended_at, ride_date, distance_m, total_s, moving_s, elevation_gain_m, point_count, max_speed_mps, update_odometer, odometer_reading_id, notes, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateRide:
+UPDATE ride SET motorcycle_id = ?, ride_folder_id = ?, favorite_route_id = ?, status = ?, started_at = ?,
+    ended_at = ?, ride_date = ?, distance_m = ?, total_s = ?, moving_s = ?, elevation_gain_m = ?, point_count = ?,
+    max_speed_mps = ?, update_odometer = ?, odometer_reading_id = ?, notes = ?, created_at = ?, updated_at = ?,
+    deleted_at = ?
+WHERE id = ?;
+
+deletePointsOfRide:
+DELETE FROM ride_point WHERE ride_id = ?;
+
+insertRidePoint:
+INSERT INTO ride_point(ride_id, seq, t_ms, lat, lon, altitude_m, speed_mps, accuracy_m)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+insertSetting:
+INSERT INTO app_setting(key, value, updated_at) VALUES (?, ?, ?);
+
+updateSetting:
+UPDATE app_setting SET value = ?, updated_at = ? WHERE key = ?;
+
+deleteSetting:
+DELETE FROM app_setting WHERE key = ?;
