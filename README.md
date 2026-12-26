@@ -4,7 +4,7 @@
 
 App Android per tenere sotto controllo la propria moto: chilometri e ore, manutenzioni, lavori in officina e giri registrati con il GPS. Funziona senza account e senza server.
 
-> **Versione 0.1.0, in sviluppo.** L'esportazione e l'importazione dei dati non sono ancora disponibili: disinstallando l'app o cancellandone i dati si perde tutto.
+> **Versione 0.2.0, in sviluppo.** Disinstallando l'app o cancellandone i dati si perde tutto: esporta prima un backup dalle Impostazioni.
 
 ## Cosa fa
 
@@ -12,6 +12,7 @@ App Android per tenere sotto controllo la propria moto: chilometri e ore, manute
 - **Manutenzioni** con scadenze a data, chilometri e ore, ripetizione periodica, chiusura e storico.
 - **Lavori** organizzati in cartelle, con stato, checklist, smontaggio a passi, foto e video, ricerca e archivio.
 - **Giri** registrati con il GPS: statistiche, mappa, cartelle, percorsi preferiti e proposta di aggiornamento dei chilometri.
+- **Backup** manuale in un file ZIP, con allegati: esportazione e importazione per sostituzione.
 - Tema chiaro e scuro.
 
 L'interfaccia è in italiano.
@@ -22,7 +23,7 @@ I dati restano sul telefono. La connessione a internet serve solo a scaricare le
 
 ## Installare l'app
 
-Serve un telefono con Android 8.0 o superiore. La 0.1.0 è pensata come anteprima (pre-release) per chi vuole provarla.
+Serve un telefono con Android 8.0 o superiore. La 0.2.0 è pensata come anteprima (pre-release) per chi vuole provarla.
 
 1. Apri la pagina [Releases](https://github.com/marco-calbucci/PitLane/releases) dal telefono.
 2. Scarica il file `.apk`.
@@ -74,7 +75,7 @@ Sono idee **da valutare**, non funzioni promesse.
 
 **Dati**
 
-- Esportazione e importazione manuale (backup).
+- Fusione di un backup con i dati presenti.
 - Promemoria periodico per il backup.
 
 **Fogli per ricambi e acquisti**
