@@ -39,6 +39,7 @@ import it.marcocalbucci.pitlane.AppContainer
 import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.recovery.RideRecoveryState
 import it.marcocalbucci.pitlane.ride.RideFinishState
+import it.marcocalbucci.pitlane.ui.backup.BackupImportDialog
 import it.marcocalbucci.pitlane.ui.counters.CountersScreen
 import it.marcocalbucci.pitlane.ui.counters.CountersViewModel
 import it.marcocalbucci.pitlane.ui.counters.HomeViewModel
@@ -145,6 +146,25 @@ fun PitlaneApp(container: AppContainer) {
     // The check for a ride left in `recording` (7k) starts here; its dialog is drawn by MainContent (7l).
     val recovery: RideRecoveryViewModel = viewModel(factory = RideRecoveryViewModel.factory(container))
 
+    // Import of a backup: picker and dialogs live at the root, so they survive the switch from Welcome
+    // to the app. A null motorcycle (Welcome) replaces nothing.
+    val importController = container.backupImportController
+    val importState by importController.state.collectAsStateWithLifecycle()
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importController.start(uri.toString(), (sessionState as? MotoSessionState.Ready)?.active?.id)
+        }
+    }
+    val importBackup: () -> Unit = {
+        try {
+            openBackup.launch(
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
+            )
+        } catch (_: ActivityNotFoundException) {
+            importController.onPickerUnavailable()
+        }
+    }
+
     when (val current = sessionState) {
         MotoSessionState.Loading -> Box(modifier = Modifier.fillMaxSize())
 
@@ -156,7 +176,7 @@ fun PitlaneApp(container: AppContainer) {
                 key = "welcome-$formKey",
                 factory = MotoFormViewModel.factory(container, null),
             )
-            WelcomeScreen(viewModel = formViewModel)
+            WelcomeScreen(viewModel = formViewModel, onImportBackup = importBackup)
         }
 
         is MotoSessionState.Ready -> MainContent(
@@ -164,8 +184,15 @@ fun PitlaneApp(container: AppContainer) {
             session = session,
             recovery = recovery,
             state = current,
+            onImportBackup = importBackup,
         )
     }
+
+    BackupImportDialog(
+        state = importState,
+        onConfirm = importController::confirm,
+        onDismiss = importController::dismiss,
+    )
 }
 
 @Composable
@@ -174,6 +201,7 @@ private fun MainContent(
     session: MotoSessionViewModel,
     recovery: RideRecoveryViewModel,
     state: MotoSessionState.Ready,
+    onImportBackup: () -> Unit,
 ) {
     val navController = rememberNavController()
 
@@ -1027,11 +1055,25 @@ private fun MainContent(
             composable<SettingsRoute> {
                 val settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
                 val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
+                val backupState by settingsViewModel.backupState.collectAsStateWithLifecycle()
+                // The system picker: it returns null if the user cancels.
+                val createBackup = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/zip"),
+                ) { uri -> if (uri != null) settingsViewModel.exportBackup(uri.toString()) }
                 SettingsScreen(
                     appVersionName = container.appVersionName,
                     themeMode = themeMode,
                     onThemeModeChange = settingsViewModel::setThemeMode,
                     onOpenMotorcycles = { navController.navigate(MotorcyclesRoute) },
+                    backupState = backupState,
+                    onImportBackup = onImportBackup,
+                    onExportBackup = {
+                        try {
+                            createBackup.launch("pitlane-backup-${container.timeProvider.today()}.zip")
+                        } catch (_: ActivityNotFoundException) {
+                            settingsViewModel.onBackupPickerUnavailable()
+                        }
+                    },
                     onBack = { navController.popBackStack() },
                 )
             }

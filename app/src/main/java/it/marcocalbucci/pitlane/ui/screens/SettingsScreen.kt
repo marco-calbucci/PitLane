@@ -28,13 +28,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.marcocalbucci.pitlane.R
+import it.marcocalbucci.pitlane.backup.BackupExportState
 import it.marcocalbucci.pitlane.domain.model.ThemeMode
+import it.marcocalbucci.pitlane.ui.components.GlassWideButton
 import it.marcocalbucci.pitlane.ui.components.PitlaneMotion
 import it.marcocalbucci.pitlane.ui.components.pitlaneClickable
 import it.marcocalbucci.pitlane.ui.maintenance.GlassSection
@@ -43,8 +49,8 @@ import it.marcocalbucci.pitlane.ui.maintenance.RoundIconButton
 import it.marcocalbucci.pitlane.ui.theme.pitlaneBackground
 
 /**
- * Settings (secondary screen: back button, no bottom bar) in the glass style: motorcycles, theme and
- * app version.
+ * Settings (secondary screen: back button, no bottom bar) in the glass style: motorcycles, theme,
+ * backup and app version.
  */
 @Composable
 fun SettingsScreen(
@@ -52,6 +58,9 @@ fun SettingsScreen(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     onOpenMotorcycles: () -> Unit,
+    backupState: BackupExportState,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -110,12 +119,69 @@ fun SettingsScreen(
                 }
             }
 
+            GlassSection(
+                kicker = stringResource(R.string.backup_kicker),
+                title = stringResource(R.string.backup_title),
+            ) {
+                BackupContent(state = backupState, onExport = onExportBackup, onImport = onImportBackup)
+            }
+
             Text(
                 text = stringResource(R.string.settings_version, appVersionName).uppercase(),
                 style = kickerStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** Export and import buttons and outcome of the last export. */
+@Composable
+private fun BackupContent(state: BackupExportState, onExport: () -> Unit, onImport: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val running = state == BackupExportState.Running
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.backup_hint),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        GlassWideButton(
+            text = stringResource(if (running) R.string.backup_running else R.string.backup_export),
+            onClick = onExport,
+            enabled = !running,
+        )
+        GlassWideButton(
+            text = stringResource(R.string.backup_import),
+            onClick = onImport,
+            enabled = !running,
+        )
+        val outcome = when (state) {
+            BackupExportState.Idle, BackupExportState.Running -> null
+            is BackupExportState.Succeeded -> if (state.missingAttachments == 0) {
+                stringResource(R.string.backup_done)
+            } else {
+                pluralStringResource(
+                    R.plurals.backup_done_missing,
+                    state.missingAttachments,
+                    state.missingAttachments,
+                )
+            }
+            is BackupExportState.Failed -> stringResource(
+                if (state.fileLeftBehind) R.string.backup_failed_file_left else R.string.backup_failed,
+            )
+            BackupExportState.PickerUnavailable -> stringResource(R.string.backup_picker_unavailable)
+        }
+        if (outcome != null) {
+            Text(
+                text = outcome,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state is BackupExportState.Succeeded) colors.onSurface else colors.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

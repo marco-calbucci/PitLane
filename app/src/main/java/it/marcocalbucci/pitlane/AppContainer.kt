@@ -1,12 +1,16 @@
 package it.marcocalbucci.pitlane
 
 import android.content.Context
+import android.net.Uri
 import android.os.SystemClock
 import it.marcocalbucci.pitlane.attachments.AttachmentImporter
 import it.marcocalbucci.pitlane.attachments.CameraCapture
 import it.marcocalbucci.pitlane.attachments.FullPhotoLoader
 import it.marcocalbucci.pitlane.attachments.ThumbnailLoader
 import it.marcocalbucci.pitlane.attachments.VideoOpener
+import it.marcocalbucci.pitlane.backup.AndroidBackupDestination
+import it.marcocalbucci.pitlane.backup.BackupExportController
+import it.marcocalbucci.pitlane.backup.BackupImportController
 import it.marcocalbucci.pitlane.data.PitlaneData
 import it.marcocalbucci.pitlane.data.purge.PurgeResult
 import it.marcocalbucci.pitlane.domain.model.FavoriteRoute
@@ -124,6 +128,15 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
 
     val localPreferences: LocalPreferences get() = data.localPreferences
 
+    /** Export of the backup: it lives here so it goes on when the user leaves Settings. */
+    val backupExportController = BackupExportController(
+        // In the lambda, so the database is not opened while the container is built.
+        export = { output, appVersion -> data.backupExporter.export(output, appVersion) },
+        destination = AndroidBackupDestination(appContext),
+        appVersion = appVersionName,
+        scope = applicationScope,
+    )
+
     /** Physical purge of the trash; the database is opened here if nothing has used it yet. */
     suspend fun purgeTrash(): PurgeResult = data.trashPurger.purge(timeProvider.now())
 
@@ -131,6 +144,14 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
     val systemFolderNames = SystemFolderNames(
         maintenance = appContext.getString(R.string.folder_system_maintenance),
         rides = appContext.getString(R.string.folder_system_rides),
+    )
+
+    /** Import of a backup by replacement: preview first, then the confirmed write. */
+    val backupImportController = BackupImportController(
+        preview = { input, activeId -> data.backupImporter.preview(input, activeId) },
+        replace = { input, activeId -> data.backupImporter.replace(input, activeId, systemFolderNames) },
+        openInput = { uri -> appContext.contentResolver.openInputStream(Uri.parse(uri)) },
+        scope = applicationScope,
     )
 
     val observeMotorcycles = ObserveMotorcycles(data.motorcycleRepository)

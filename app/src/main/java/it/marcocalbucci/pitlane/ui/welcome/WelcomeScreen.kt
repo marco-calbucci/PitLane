@@ -62,6 +62,7 @@ import it.marcocalbucci.pitlane.R
 import it.marcocalbucci.pitlane.domain.rules.MotorcycleValidator
 import it.marcocalbucci.pitlane.ui.components.GlassSurface
 import it.marcocalbucci.pitlane.ui.components.GlassSwitch
+import it.marcocalbucci.pitlane.ui.components.GlassWideButton
 import it.marcocalbucci.pitlane.ui.components.hapticClickable
 import it.marcocalbucci.pitlane.ui.components.pressScale
 import it.marcocalbucci.pitlane.ui.moto.MotoFormError
@@ -82,7 +83,7 @@ private const val STACK_FONT_SCALE = 1.3f
  * no way out. When it is saved the app root switches to the Home by itself.
  */
 @Composable
-fun WelcomeScreen(viewModel: MotoFormViewModel) {
+fun WelcomeScreen(viewModel: MotoFormViewModel, onImportBackup: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.saved) {
@@ -110,6 +111,11 @@ fun WelcomeScreen(viewModel: MotoFormViewModel) {
             ) {
                 Intro()
                 BikeCard(state, viewModel)
+                GlassWideButton(
+                    text = stringResource(R.string.backup_import),
+                    onClick = onImportBackup,
+                    enabled = !state.saving,
+                )
                 PrivacyNote()
             }
         }

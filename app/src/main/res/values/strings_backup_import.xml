@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_import">Importa backup</string>
+    <string name="import_running">Attendi…</string>
+    <string name="import_preview_title">Confermi l’importazione?</string>
+    <string name="import_preview_date">Backup del %1$s</string>
+    <string name="import_preview_replaced">La moto attiva sarà sostituita con «%1$s» del backup.</string>
+    <string name="import_preview_deletes">Attenzione: nel backup «%1$s» risulta eliminata. Importando, la moto attiva verrà eliminata.</string>
+    <string name="import_preview_added_motos">Moto aggiunte: %1$s</string>
+    <string name="import_preview_skipped">Moto lasciate invariate: %1$s. Per sostituirne una, rendila attiva prima di importare.</string>
+    <string name="import_preview_counts">Record nuovi: %1$d, aggiornati: %2$d, eliminati: %3$d</string>
+    <string name="import_preview_no_rides">Il backup non contiene i percorsi: quelli sul telefono restano.</string>
+    <string name="import_preview_missing">Allegati non presenti nel backup: %1$d</string>
+    <string name="import_preview_settings">Impostazioni non valide, ignorate: %1$d</string>
+    <string name="import_confirm">Sostituisci</string>
+    <string name="import_confirm_delete">Elimina e importa</string>
+    <string name="import_cancel">Annulla</string>
+    <string name="import_close">Chiudi</string>
+    <string name="import_done_title">Importazione completata</string>
+    <string name="import_done">I dati del backup sono nell’app.</string>
+    <string name="import_done_missing">I dati sono nell’app. File allegati mancanti: %1$d</string>
+    <string name="import_error_title">Importazione non riuscita</string>
+    <string name="import_error_not_a_backup">Il file scelto non è un backup di PitLane o è danneggiato.</string>
+    <string name="import_error_newer">Il backup è stato creato con una versione più recente dell’app. Aggiorna PitLane.</string>
+    <string name="import_error_invalid">Il backup contiene dati non validi (%1$s). Non è stato importato nulla.</string>
+    <string name="import_error_ride">C’è un giro in registrazione. Terminalo e riprova.</string>
+    <string name="import_error_failed">Non è stato possibile completare l’importazione. Riprova con lo stesso file.</string>
+    <string name="import_error_picker">Il telefono non ha un selettore di file.</string>
+</resources>

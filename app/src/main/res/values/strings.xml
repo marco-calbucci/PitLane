@@ -39,6 +39,21 @@
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
 
+    <!-- Backup -->
+    <string name="backup_kicker">Dati</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_hint">Salva dati e allegati in un file ZIP, nella posizione che scegli tu.</string>
+    <string name="backup_export">Esporta backup</string>
+    <string name="backup_running">Esportazione in corso…</string>
+    <string name="backup_done">Backup esportato.</string>
+    <plurals name="backup_done_missing">
+        <item quantity="one">Backup esportato, ma %1$d allegato non è stato trovato e non è incluso.</item>
+        <item quantity="other">Backup esportato, ma %1$d allegati non sono stati trovati e non sono inclusi.</item>
+    </plurals>
+    <string name="backup_failed">Esportazione non riuscita. Riprova.</string>
+    <string name="backup_failed_file_left">Esportazione non riuscita. Se è rimasto un file incompleto, eliminalo a mano.</string>
+    <string name="backup_picker_unavailable">Nessuna app disponibile per scegliere dove salvare.</string>
+
     <!-- Cartelle di sistema create con ogni moto -->
     <string name="folder_system_maintenance">Manutenzioni</string>
     <string name="folder_system_rides">Senza cartella</string>
